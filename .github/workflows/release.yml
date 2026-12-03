@@ -131,21 +131,25 @@ jobs:
           if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
             TAG="${{ github.event.inputs.tag }}"
           fi
+          cat <<EOF > release_notes.md
+          ## 소재 배합 및 물리적 특성 시뮬레이터 (${TAG})
+
+          ### 플랫폼별 다운로드
+          - **Windows (x64)**: \`*-win-x64-setup.exe\` (설치형) / \`*-win-x64-portable.exe\` (무설치 포터블)
+          - **macOS (Apple Silicon / Intel)**: \`*-mac-arm64.dmg\` / \`*-mac-x64.dmg\` (및 \`.zip\`)
+          - **Linux (x64)**: \`*-linux-x64.AppImage\` / \`*-linux-x64.deb\`
+          - **Android (APK)**: \`*-android.apk\` (Android 7.0 이상, 완전 오프라인 지원)
+
+          ### 주요 기능
+          - 목표 물리적 특성(경도·강성·유연성·인장강도·내열성·경량성) 기반 최적 소재 및 배합 비율 역설계 추천
+          - 비선형 복합재 물성 예측(Halpin-Tsai 모델, 섬유·그래핀·나노실리카 시너지 및 공정성 경고)
+          - 15종 기본 소재 DB + 사용자 커스텀 소재 등록(로컬 자동 저장) 및 라이트/다크 테마 지원
+          EOF
+          sed -i 's/^          //' release_notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
           else
             gh release create "$TAG" release-assets/* \
               --title "MatLab Sim ${TAG}" \
-              --notes "## 소재 배합 및 물리적 특성 시뮬레이터 (${TAG})
-
-### 플랫폼별 다운로드
-- **Windows (x64)**: \`*-win-x64-setup.exe\` (설치형) / \`*-win-x64-portable.exe\` (무설치 포터블)
-- **macOS (Apple Silicon / Intel)**: \`*-mac-arm64.dmg\` / \`*-mac-x64.dmg\` (및 \`.zip\`)
-- **Linux (x64)**: \`*-linux-x64.AppImage\` / \`*-linux-x64.deb\`
-- **Android (APK)**: \`*-android.apk\` (Android 7.0 이상, 완전 오프라인 지원)
-
-### 주요 기능
-- 목표 물리적 특성(경도·강성·유연성·인장강도·내열성·경량성) 기반 최적 소재 및 배합 비율 역설계 추천
-- 비선형 복합재 물성 예측(Halpin-Tsai 모델, 섬유·그래핀·나노실리카 시너지 및 공정성 경고)
-- 15종 기본 소재 DB + 사용자 커스텀 소재 등록(로컬 자동 저장) 및 라이트/다크 테마 지원"
+              --notes-file release_notes.md
           fi
