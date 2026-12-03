@@ -2,88 +2,10 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MatLab Sim — 소재 배합 및 물성 시뮬레이터</title>
-  <meta name="description" content="목표 물리적 특성(경도, 강성, 유연성, 인장강도, 내열성, 경량성)에 맞는 최적 소재 조합과 배합 비율을 역설계하고, 복합재 물성을 예측하는 인터랙티브 소재 시뮬레이터." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%230f766e%27/%3E%3Ctext x=%2716%27 y=%2722%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27system-ui,sans-serif%27 font-weight=%27700%27 font-size=%2718%27%3EM%3C/text%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    :root {
-      --background: #f4f6f9;
-      --content: #ffffff;
-      --card: #ffffff;
-      --sidebar: #eef2f6;
-      --border: #d8e0ea;
-      --card-border: #e5ebf2;
-      --foreground: #0f172a;
-      --muted-foreground: #526074;
-      --placeholder: #8a97a8;
-      --primary: #0f766e;
-      --primary-foreground: #ffffff;
-      --secondary: #e6f4f1;
-      --secondary-foreground: #0f5c56;
-      --accent: #eef2f6;
-      --link: #0284c7;
-      --success: #15803d;
-      --warning: #b45309;
-      --error: #dc2626;
-      --chart-1: #0f766e;
-      --chart-2: #ea580c;
-      --chart-3: #0284c7;
-      --chart-4: #ca8a04;
-      --chart-5: #059669;
-      --chart-6: #475569;
-    }
-    [data-theme="dark"] {
-      --background: #0b111a;
-      --content: #111927;
-      --card: #131d2c;
-      --sidebar: #0e1623;
-      --border: #253449;
-      --card-border: #1d2a3d;
-      --foreground: #f1f5f9;
-      --muted-foreground: #94a3b8;
-      --placeholder: #64748b;
-      --primary: #14b8a6;
-      --primary-foreground: #042f2e;
-      --secondary: #132e35;
-      --secondary-foreground: #5eead4;
-      --accent: #1b283b;
-      --link: #38bdf8;
-      --success: #4ade80;
-      --warning: #fbbf24;
-      --error: #f87171;
-      --chart-1: #14b8a6;
-      --chart-2: #fb923c;
-      --chart-3: #38bdf8;
-      --chart-4: #facc15;
-      --chart-5: #34d399;
-      --chart-6: #94a3b8;
-    }
-    body {
-      font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 14px;
-    }
-    .font-mono {
-      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-    input[type="range"] {
-      accent-color: var(--primary);
-    }
-    .tab-strip::-webkit-scrollbar {
-      height: 4px;
-    }
-    .tab-strip::-webkit-scrollbar-thumb {
-      background: var(--border);
-      border-radius: 9999px;
-    }
-    .radar-poly {
-      transition: all 180ms ease-out;
-    }
-  </style>
+  <meta name="description" content="목표 물리적 특성에 맞는 최적 소재 조합과 배합 비율을 역설계하고 복합재 물성을 예측하는 오프라인 소재 시뮬레이터." />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
   <div class="max-w-7xl mx-auto px-3 sm:px-5 py-4 sm:py-6 space-y-5 min-w-0">
@@ -1862,7 +1784,10 @@
         warnings: sim.warnings
       };
       const text = JSON.stringify(payload, null, 2);
-      if (navigator.clipboard && navigator.clipboard.writeText) {
+      if (window.AndroidBridge && typeof window.AndroidBridge.copyText === "function") {
+        window.AndroidBridge.copyText(text);
+        showToast('배합 결과 JSON이 클립보드에 복사되었습니다.');
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => showToast('배합 결과 JSON이 클립보드에 복사되었습니다.'));
       } else {
         showToast('JSON 생성 완료');
