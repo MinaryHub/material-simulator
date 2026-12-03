@@ -81,3 +81,39 @@ input[type="range"] {
 .radar-poly {
   transition: all 180ms ease-out;
 }
+
+/* Official PDF / Print Report Formatting */
+#print-report-root {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  #app-shell,
+  #toast {
+    display: none !important;
+  }
+  #print-report-root {
+    display: block !important;
+    padding: 16px;
+    color: #0f172a !important;
+  }
+  #print-report-root table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    font-size: 12px;
+  }
+  #print-report-root th,
+  #print-report-root td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 8px;
+    text-align: left;
+  }
+  #print-report-root th {
+    background: #f1f5f9 !important;
+  }
+}

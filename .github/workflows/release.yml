@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.0.0)'
+        description: 'Release tag (e.g. v2.0.0)'
         required: true
-        default: 'v1.0.0'
+        default: 'v2.0.0'
 
 permissions:
   contents: write
@@ -23,10 +23,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run dist:win
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.WIN_CSC_LINK != '' && 'true' || 'false' }}
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v4
         with:
           name: windows-dist
@@ -42,10 +44,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run dist:mac
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.APPLE_CSC_LINK != '' && 'true' || 'false' }}
+          CSC_LINK: ${{ secrets.APPLE_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.APPLE_CSC_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v4
         with:
           name: macos-dist
@@ -62,7 +66,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run dist:linux
       - uses: actions/upload-artifact@v4
         with:
@@ -87,28 +91,41 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.11.1
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run build:css && npm run sync:android
-      - name: Generate Android Release Keystore
+      - name: Prepare Android Release Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          keytool -genkeypair -v \
-            -keystore android/app/release.keystore \
-            -alias matlabsim \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass matlabsim2026 -keypass matlabsim2026 \
-            -dname "CN=MatLab Sim, OU=Engineering, O=knoxxr, L=Seoul, C=KR"
-      - name: Build Signed Release APK
+          if [[ -n "$KEYSTORE_B64" ]]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/app/release.keystore
+          else
+            keytool -genkeypair -v \
+              -keystore android/app/release.keystore \
+              -alias matlabsim \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass matlabsim2026 -keypass matlabsim2026 \
+              -dname "CN=MatLab Sim, OU=Engineering, O=knoxxr, L=Seoul, C=KR"
+          fi
+      - name: Build Signed Release APK & Play Store AAB
         working-directory: android
-        run: gradle assembleRelease --no-daemon
-      - name: Rename Release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle assembleRelease bundleRelease --no-daemon
+      - name: Collect Android Release Artifacts
         run: |
           VERSION=$(node -p "require('./package.json').version")
           mkdir -p dist-android
           cp android/app/build/outputs/apk/release/app-release.apk "dist-android/MatLab-Sim-${VERSION}-android.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "dist-android/MatLab-Sim-${VERSION}-android.aab"
       - uses: actions/upload-artifact@v4
         with:
           name: android-dist
-          path: dist-android/*.apk
+          path: |
+            dist-android/*.apk
+            dist-android/*.aab
           if-no-files-found: error
 
   publish-release:
@@ -132,24 +149,25 @@ jobs:
             TAG="${{ github.event.inputs.tag }}"
           fi
           cat <<EOF > release_notes.md
-          ## 소재 배합 및 물리적 특성 시뮬레이터 (${TAG})
+          ## MatLab Sim Pro (${TAG}) — 상용 수준 소재 배합 · 역설계 · DOE 시뮬레이터
 
           ### 플랫폼별 다운로드
           - **Windows (x64)**: \`*-win-x64-setup.exe\` (설치형) / \`*-win-x64-portable.exe\` (무설치 포터블)
           - **macOS (Apple Silicon / Intel)**: \`*-mac-arm64.dmg\` / \`*-mac-x64.dmg\` (및 \`.zip\`)
           - **Linux (x64)**: \`*-linux-x64.AppImage\` / \`*-linux-x64.deb\`
-          - **Android (APK)**: \`*-android.apk\` (Android 7.0 이상, 완전 오프라인 지원)
+          - **Android**: \`*-android.apk\` (직접 설치용) / \`*-android.aab\` (Google Play 배포용 App Bundle)
 
-          ### 주요 기능
-          - 목표 물리적 특성(경도·강성·유연성·인장강도·내열성·경량성) 기반 최적 소재 및 배합 비율 역설계 추천
-          - 비선형 복합재 물성 예측(Halpin-Tsai 모델, 섬유·그래핀·나노실리카 시너지 및 공정성 경고)
-          - 15종 기본 소재 DB + 사용자 커스텀 소재 등록(로컬 자동 저장) 및 라이트/다크 테마 지원
+          ### v2.0.0 주요 업그레이드
+          1. **물성 예측 엔진 고도화**: ASTM/ISO 실측 단위 직접 입력 모드, 성형공정(사출·압출·압축·3D프린팅)·섬유 배향(3D/2D/1D)·운용 온도(-40~200°C)·습도(%RH) 반영, Izod 충격강도(kJ/m²) 및 가공 온도 창 예측
+          2. **파레토 프론티어 다목적 최적화**: 적합도 vs 원가, 강성 vs 유연성, 경량성 vs 탄소발자국(CO₂), 내열성 vs 원가 트레이드오프 2D 인터랙티브 차트
+          3. **Physics-Informed GP 머신러닝 보정 & Mixture DOE**: 실측 CSV/샘플 데이터로 잔차 학습(LOOCV RMSE 개선율 및 95% 신뢰구간 ±σ 제공) + 베이지안 UCB 다음 시편 실험 5건 자동 설계
+          4. **Monte Carlo 양산 공차 · 민감도 분석**: 500회 확률 시뮬레이션으로 규격 합격률(%), Cp/Cpk, 분포 히스토그램, 민감도 토네이도 차트 산출
+          5. **ESG · 규제 · 상용화제 자동 처방 · 리포팅**: 21종 상용 그레이드 TDS DB, 탄소발자국(LCA)·RoHS/REACH/FDA/UL94 V-0/친환경 제약, 상용화제 원클릭 자동 처방, 프로젝트 버전 비교표, 배치 BOM CSV 및 공식 기술 성적서 PDF 인쇄
           EOF
-          sed -i 's/^          //' release_notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
           else
             gh release create "$TAG" release-assets/* \
-              --title "MatLab Sim ${TAG}" \
+              --title "MatLab Sim Pro ${TAG}" \
               --notes-file release_notes.md
           fi
