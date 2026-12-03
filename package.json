@@ -10,9 +10,9 @@
     "build:css": "tailwindcss -i ./web/input.css -o ./web/styles.css --minify",
     "sync:android": "node scripts/sync-android.js",
     "start": "npm run build:css && electron .",
-    "dist:linux": "npm run build:css && electron-builder --linux",
-    "dist:win": "npm run build:css && electron-builder --win",
-    "dist:mac": "npm run build:css && electron-builder --mac"
+    "dist:linux": "npm run build:css && electron-builder --linux --publish never",
+    "dist:win": "npm run build:css && electron-builder --win --publish never",
+    "dist:mac": "npm run build:css && electron-builder --mac --publish never"
   },
   "build": {
     "appId": "com.knoxxr.materialsimulator",
