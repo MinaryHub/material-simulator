@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>MatLab Sim Pro v2.0 — 상용 소재 배합 · 역설계 · DOE 시뮬레이터</title>
-  <meta name="description" content="목표 물리적 특성 기반 역설계, 파레토 최적화, Physics-Informed ML 실험 보정, Monte Carlo 양산 공차 분석, Mixture DOE, ESG·BOM 리포팅을 지원하는 크로스 플랫폼 소재 시뮬레이터." />
+  <title>MatLab Sim Pro v2.1 — 상용 소재 배합 · 역설계 · DOE 시뮬레이터</title>
+  <meta name="description" content="목표 물리적 특성 기반 역설계, 파레토 최적화, Physics-Informed ML 실험 보정, Monte Carlo 양산 공차 분석, Mixture DOE, ESG·BOM 리포팅을 지원하는 초경량 크로스 플랫폼 소재 시뮬레이터." />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -22,7 +22,7 @@
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">MatLab Sim Pro</h1>
-              <span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-mono font-bold shrink-0">v2.0</span>
+              <span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-mono font-bold shrink-0">v2.1</span>
               <span id="hdr-ml-badge" class="hidden px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--primary)] text-[var(--primary)] text-xs font-semibold shrink-0">ML 보정 활성</span>
             </div>
             <p class="text-xs text-[var(--muted-foreground)] truncate">
@@ -32,6 +32,10 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="checkAppUpdate()"
+            class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-semibold hover:bg-[var(--accent)] transition-colors">
+            업데이트 확인
+          </button>
           <button type="button" onclick="printTechnicalReport()"
             class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-semibold hover:bg-[var(--accent)] transition-colors">
             PDF 리포트

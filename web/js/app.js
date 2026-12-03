@@ -1590,8 +1590,29 @@
     event.target.value = '';
   }
 
+  const APP_VERSION = '2.1.0';
+  async function checkAppUpdate() {
+    showToast('최신 릴리즈 확인 중...');
+    try {
+      const resp = await fetch('https://api.github.com/repos/knoxxr/material-simulator/releases/latest', {
+        headers: { Accept: 'application/vnd.github+json' }
+      });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const data = await resp.json();
+      const latest = String(data.tag_name || '').replace(/^v/, '');
+      if (!latest || latest === APP_VERSION) {
+        showToast(`현재 최신 버전 (v${APP_VERSION})을 사용 중입니다.`);
+      } else {
+        showToast(`새 버전 v${latest} 출시! GitHub Releases에서 다운로드하세요.`);
+      }
+    } catch (_) {
+      showToast(`오프라인 상태이거나 확인 불가 (현재 버전: v${APP_VERSION})`);
+    }
+  }
+
   // Expose handlers to global scope for inline HTML event attributes
   Object.assign(global, {
+    checkAppUpdate,
     toggleTheme,
     switchTab,
     updateProcessCond,

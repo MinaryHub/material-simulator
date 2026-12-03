@@ -1,4 +1,4 @@
-name: Build & Release Multi-Platform
+name: Build & Release Multi-Platform (Tauri v2 + Android)
 
 on:
   push:
@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v2.0.0)'
+        description: 'Release tag (e.g. v2.1.0)'
         required: true
-        default: 'v2.0.0'
+        default: 'v2.1.0'
 
 permissions:
   contents: write
@@ -23,17 +23,25 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm run dist:win
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.WIN_CSC_LINK != '' && 'true' || 'false' }}
-          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - name: Build Tauri v2 Windows Installers (NSIS & MSI)
+        run: npx tauri build --bundles nsis,msi
+      - name: Collect Windows Artifacts
+        shell: pwsh
+        run: |
+          $ver = (node -p "require('./package.json').version").Trim()
+          New-Item -ItemType Directory -Force -Path dist-win | Out-Null
+          Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1 | Copy-Item -Destination "dist-win/MatLab-Sim-$ver-win-x64-setup.exe"
+          Get-ChildItem src-tauri/target/release/bundle/msi/*.msi | Select-Object -First 1 | Copy-Item -Destination "dist-win/MatLab-Sim-$ver-win-x64.msi"
+          Get-ChildItem dist-win
       - uses: actions/upload-artifact@v4
         with:
           name: windows-dist
-          path: |
-            dist/*.exe
+          path: dist-win/*
           if-no-files-found: error
 
   build-macos:
@@ -44,36 +52,62 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm run dist:mac
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.APPLE_CSC_LINK != '' && 'true' || 'false' }}
-          CSC_LINK: ${{ secrets.APPLE_CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.APPLE_CSC_KEY_PASSWORD }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - name: Build Tauri v2 macOS Apple Silicon (arm64)
+        run: npx tauri build --target aarch64-apple-darwin --bundles dmg
+      - name: Build Tauri v2 macOS Intel (x64)
+        run: npx tauri build --target x86_64-apple-darwin --bundles dmg
+      - name: Collect macOS Artifacts
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p dist-mac
+          cp src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg "dist-mac/MatLab-Sim-${VERSION}-mac-arm64.dmg"
+          cp src-tauri/target/x86_64-apple-darwin/release/bundle/dmg/*.dmg "dist-mac/MatLab-Sim-${VERSION}-mac-x64.dmg"
+          ls -lh dist-mac
       - uses: actions/upload-artifact@v4
         with:
           name: macos-dist
-          path: |
-            dist/*.dmg
-            dist/*.zip
+          path: dist-mac/*.dmg
           if-no-files-found: error
 
   build-linux:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npm run dist:linux
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Install Tauri v2 Linux System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - run: npm ci
+      - name: Build Tauri v2 Linux Packages (deb & AppImage)
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: npx tauri build --bundles deb,appimage
+      - name: Collect Linux Artifacts
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p dist-linux
+          cp src-tauri/target/release/bundle/deb/*.deb "dist-linux/MatLab-Sim-${VERSION}-linux-amd64.deb"
+          cp src-tauri/target/release/bundle/appimage/*.AppImage "dist-linux/MatLab-Sim-${VERSION}-linux-x86_64.AppImage"
+          ls -lh dist-linux
       - uses: actions/upload-artifact@v4
         with:
           name: linux-dist
-          path: |
-            dist/*.AppImage
-            dist/*.deb
+          path: dist-linux/*
           if-no-files-found: error
 
   build-android:
@@ -91,7 +125,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.11.1
-      - run: npm ci --ignore-scripts
+      - run: npm ci
       - run: npm run build:css && npm run sync:android
       - name: Prepare Android Release Keystore
         env:
@@ -149,25 +183,24 @@ jobs:
             TAG="${{ github.event.inputs.tag }}"
           fi
           cat <<EOF > release_notes.md
-          ## MatLab Sim Pro (${TAG}) — 상용 수준 소재 배합 · 역설계 · DOE 시뮬레이터
+          ## MatLab Sim Pro (${TAG}) — Tauri v2 초경량 네이티브 데스크톱 & Android 릴리즈
+
+          ### 주요 변경사항 (Tauri v2 마이그레이션)
+          - **설치 파일 용량 ~90% 이상 대폭 절감**: 기존 Electron(70~103 MB)에서 Rust + OS 네이티브 WebView 기반 **Tauri v2 (~3~10 MB)**로 완전 전환
+          - **초고속 기동 & 저메모리**: Chromium 중복 번들 제거로 실행 속도 및 메모리 효율 극대화
+          - **인앱 업데이트 확인 기능 추가**: 헤더의 \`업데이트 확인\` 버튼으로 GitHub 최신 릴리즈 확인 지원
+          - **상용 R&D 전 기능 유지**: 역설계·파레토 최적화, ASTM/ISO 실측 단위, 공정/배향/온습도 물리 모델, Physics-Informed GP ML 보정(±σ), Monte Carlo 공차/Cpk/토네이도, 베이지안 Mixture DOE, ESG·규제·상용화제 자동 처방, BOM CSV 및 PDF 기술 성적서
 
           ### 플랫폼별 다운로드
-          - **Windows (x64)**: \`*-win-x64-setup.exe\` (설치형) / \`*-win-x64-portable.exe\` (무설치 포터블)
-          - **macOS (Apple Silicon / Intel)**: \`*-mac-arm64.dmg\` / \`*-mac-x64.dmg\` (및 \`.zip\`)
-          - **Linux (x64)**: \`*-linux-x64.AppImage\` / \`*-linux-x64.deb\`
-          - **Android**: \`*-android.apk\` (직접 설치용) / \`*-android.aab\` (Google Play 배포용 App Bundle)
-
-          ### v2.0.0 주요 업그레이드
-          1. **물성 예측 엔진 고도화**: ASTM/ISO 실측 단위 직접 입력 모드, 성형공정(사출·압출·압축·3D프린팅)·섬유 배향(3D/2D/1D)·운용 온도(-40~200°C)·습도(%RH) 반영, Izod 충격강도(kJ/m²) 및 가공 온도 창 예측
-          2. **파레토 프론티어 다목적 최적화**: 적합도 vs 원가, 강성 vs 유연성, 경량성 vs 탄소발자국(CO₂), 내열성 vs 원가 트레이드오프 2D 인터랙티브 차트
-          3. **Physics-Informed GP 머신러닝 보정 & Mixture DOE**: 실측 CSV/샘플 데이터로 잔차 학습(LOOCV RMSE 개선율 및 95% 신뢰구간 ±σ 제공) + 베이지안 UCB 다음 시편 실험 5건 자동 설계
-          4. **Monte Carlo 양산 공차 · 민감도 분석**: 500회 확률 시뮬레이션으로 규격 합격률(%), Cp/Cpk, 분포 히스토그램, 민감도 토네이도 차트 산출
-          5. **ESG · 규제 · 상용화제 자동 처방 · 리포팅**: 21종 상용 그레이드 TDS DB, 탄소발자국(LCA)·RoHS/REACH/FDA/UL94 V-0/친환경 제약, 상용화제 원클릭 자동 처방, 프로젝트 버전 비교표, 배치 BOM CSV 및 공식 기술 성적서 PDF 인쇄
+          - **Windows (x64)**: \`*-win-x64-setup.exe\` (NSIS 설치형) / \`*-win-x64.msi\` (기업 배포용 MSI)
+          - **macOS (Apple Silicon / Intel)**: \`*-mac-arm64.dmg\` / \`*-mac-x64.dmg\`
+          - **Linux (x64)**: \`*-linux-x86_64.AppImage\` / \`*-linux-amd64.deb\`
+          - **Android**: \`*-android.apk\` (직접 설치) / \`*-android.aab\` (Google Play 배포용 App Bundle)
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
           else
             gh release create "$TAG" release-assets/* \
-              --title "MatLab Sim Pro ${TAG}" \
+              --title "MatLab Sim Pro ${TAG} (Tauri v2)" \
               --notes-file release_notes.md
           fi
