@@ -1,0 +1,1981 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MatLab Sim — 소재 배합 및 물성 시뮬레이터</title>
+  <meta name="description" content="목표 물리적 특성(경도, 강성, 유연성, 인장강도, 내열성, 경량성)에 맞는 최적 소재 조합과 배합 비율을 역설계하고, 복합재 물성을 예측하는 인터랙티브 소재 시뮬레이터." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%230f766e%27/%3E%3Ctext x=%2716%27 y=%2722%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27system-ui,sans-serif%27 font-weight=%27700%27 font-size=%2718%27%3EM%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f4f6f9;
+      --content: #ffffff;
+      --card: #ffffff;
+      --sidebar: #eef2f6;
+      --border: #d8e0ea;
+      --card-border: #e5ebf2;
+      --foreground: #0f172a;
+      --muted-foreground: #526074;
+      --placeholder: #8a97a8;
+      --primary: #0f766e;
+      --primary-foreground: #ffffff;
+      --secondary: #e6f4f1;
+      --secondary-foreground: #0f5c56;
+      --accent: #eef2f6;
+      --link: #0284c7;
+      --success: #15803d;
+      --warning: #b45309;
+      --error: #dc2626;
+      --chart-1: #0f766e;
+      --chart-2: #ea580c;
+      --chart-3: #0284c7;
+      --chart-4: #ca8a04;
+      --chart-5: #059669;
+      --chart-6: #475569;
+    }
+    [data-theme="dark"] {
+      --background: #0b111a;
+      --content: #111927;
+      --card: #131d2c;
+      --sidebar: #0e1623;
+      --border: #253449;
+      --card-border: #1d2a3d;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --placeholder: #64748b;
+      --primary: #14b8a6;
+      --primary-foreground: #042f2e;
+      --secondary: #132e35;
+      --secondary-foreground: #5eead4;
+      --accent: #1b283b;
+      --link: #38bdf8;
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --chart-1: #14b8a6;
+      --chart-2: #fb923c;
+      --chart-3: #38bdf8;
+      --chart-4: #facc15;
+      --chart-5: #34d399;
+      --chart-6: #94a3b8;
+    }
+    body {
+      font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+    }
+    .font-mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    input[type="range"] {
+      accent-color: var(--primary);
+    }
+    .tab-strip::-webkit-scrollbar {
+      height: 4px;
+    }
+    .tab-strip::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 9999px;
+    }
+    .radar-poly {
+      transition: all 180ms ease-out;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto px-3 sm:px-5 py-4 sm:py-6 space-y-5 min-w-0">
+
+    <!-- Header & Navigation -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-sm shrink-0">
+            M
+          </div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight truncate">소재 배합 시뮬레이터</h1>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">
+          목표 물리적 특성 기반 최적 소재·비율 역설계 및 복합재 배합 물성 예측
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0 min-w-0">
+        <nav class="tab-strip flex items-center gap-1.5 overflow-x-auto whitespace-nowrap bg-[var(--card)] border border-[var(--border)] p-1 rounded-xl min-w-0" role="tablist">
+        <button id="tab-recommend" type="button" role="tab" onclick="switchTab('recommend')"
+          class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
+          목표 물성 → 배합 추천
+        </button>
+        <button id="tab-mixer" type="button" role="tab" onclick="switchTab('mixer')"
+          class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
+          배합 조합 → 물성 예측
+        </button>
+        <button id="tab-library" type="button" role="tab" onclick="switchTab('library')"
+          class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
+          소재 DB · 커스텀 등록
+        </button>
+        </nav>
+        <button id="theme-toggle" type="button" onclick="toggleTheme()" title="라이트/다크 테마 전환"
+          class="px-2.5 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--accent)] transition-colors shrink-0">
+          다크
+        </button>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: INVERSE DESIGN / TARGET PROPERTY RECOMMENDER                -->
+    <!-- =================================================================== -->
+    <section id="view-recommend" class="space-y-4">
+      <!-- Quick Scenario Presets -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-[var(--muted-foreground)]">개발 시나리오 프리셋</span>
+          <span class="text-xs text-[var(--muted-foreground)]">프리셋을 선택하거나 아래 슬라이더로 목표 물성을 직접 설정하세요</span>
+        </div>
+        <div id="preset-buttons" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Left: Target Controls & Constraints -->
+        <div class="lg:col-span-5 space-y-4 min-w-0">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
+              <div>
+                <h2 class="text-sm font-bold">목표 물리적 특성 설정</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">각 특성의 목표치(0~100)와 중요도를 지정하세요</p>
+              </div>
+              <button type="button" onclick="resetTargets()"
+                class="text-xs px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85 transition-opacity shrink-0">
+                초기화
+              </button>
+            </div>
+
+            <div id="target-sliders" class="space-y-3.5"></div>
+          </div>
+
+          <!-- Constraints Panel -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+            <h3 class="text-sm font-bold pb-2 border-b border-[var(--card-border)]">배합 제약 조건</h3>
+
+            <div class="grid grid-cols-2 gap-3">
+              <label class="block space-y-1">
+                <span class="text-xs text-[var(--muted-foreground)]">최대 조합 소재 수</span>
+                <select id="opt-max-mats" onchange="runOptimization()"
+                  class="w-full text-xs px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                  <option value="2">최대 2종 (단순 배합)</option>
+                  <option value="3" selected>최대 3종 (복합 배합)</option>
+                  <option value="4">최대 4종 (고기능 다원계)</option>
+                </select>
+              </label>
+
+              <label class="block space-y-1">
+                <span class="text-xs text-[var(--muted-foreground)]">원가 예산 상한 (₩/kg)</span>
+                <select id="opt-max-cost" onchange="runOptimization()"
+                  class="w-full text-xs px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                  <option value="0" selected>제한 없음</option>
+                  <option value="8000">8,000원 이하 (저가)</option>
+                  <option value="18000">18,000원 이하 (보급형)</option>
+                  <option value="40000">40,000원 이하 (중고가)</option>
+                  <option value="80000">80,000원 이하 (고성능)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="space-y-2 pt-1">
+              <span class="text-xs text-[var(--muted-foreground)] block">허용 소재군 필터</span>
+              <div class="flex flex-wrap gap-2" id="opt-cat-filters"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--card-border)]">
+              <label class="inline-flex items-center gap-2 text-xs cursor-pointer">
+                <input id="opt-feasible" type="checkbox" checked onchange="runOptimization()" class="accent-[var(--primary)] w-3.5 h-3.5" />
+                <span>공정 가능 배합만 추천</span>
+              </label>
+              <label class="inline-flex items-center gap-2 text-xs cursor-pointer">
+                <input id="opt-cost-priority" type="checkbox" onchange="runOptimization()" class="accent-[var(--primary)] w-3.5 h-3.5" />
+                <span>가성비(저비용) 가중치</span>
+              </label>
+            </div>
+
+            <button type="button" onclick="runOptimization(true)"
+              class="w-full py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 transition-opacity">
+              최적 소재 및 배합 비율 다시 탐색
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Recommendations & Visual Comparison -->
+        <div class="lg:col-span-7 space-y-4 min-w-0">
+          <!-- Selected Recommendation Detail + Radar -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
+              <div>
+                <h2 class="text-sm font-bold">추천 배합 분석 결과</h2>
+                <p id="opt-status-text" class="text-xs text-[var(--muted-foreground)]">최적화 엔진이 탐색한 상위 배합입니다</p>
+              </div>
+              <div class="flex items-center gap-3 text-xs">
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-3 h-0.5 bg-[var(--chart-2)] inline-block"></span>
+                  <span class="text-[var(--muted-foreground)]">목표치</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                  <span class="w-3 h-2 rounded-sm bg-[var(--chart-1)] inline-block opacity-80"></span>
+                  <span class="text-[var(--muted-foreground)]">추천 예측치</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+              <div class="md:col-span-6 flex justify-center">
+                <div id="rec-radar-container" class="w-full max-w-[330px]"></div>
+              </div>
+              <div id="rec-selected-summary" class="md:col-span-6 space-y-3 min-w-0"></div>
+            </div>
+          </div>
+
+          <!-- Top Candidate Cards -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold">추천 후보 배합 리스트 (클릭하여 상세 비교)</h3>
+              <span id="opt-eval-badge" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
+            </div>
+            <div id="rec-cards-list" class="grid grid-cols-1 gap-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: FORWARD MIXING SIMULATOR (COMPOSITE LAB)                    -->
+    <!-- =================================================================== -->
+    <section id="view-mixer" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Left: Composition Builder -->
+        <div class="lg:col-span-5 space-y-4 min-w-0">
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
+              <div>
+                <h2 class="text-sm font-bold">소재 배합 구성 (총합 100%)</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">소재를 추가하고 질량 비율(%)을 조절하세요</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="normalizeMix()"
+                  class="text-xs px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85">
+                  100% 정규화
+                </button>
+                <button type="button" onclick="saveBaseline()"
+                  class="text-xs px-2.5 py-1 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)]">
+                  비교 기준 저장
+                </button>
+              </div>
+            </div>
+
+            <!-- Stacked Composition Bar -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-[var(--muted-foreground)]">배합 비율 시각화</span>
+                <span id="mix-total-badge" class="font-mono font-semibold">합계: 100%</span>
+              </div>
+              <div id="mix-stacked-bar" class="h-3.5 w-full rounded-full overflow-hidden flex bg-[var(--background)] border border-[var(--border)]"></div>
+            </div>
+
+            <!-- Active Materials List -->
+            <div id="mix-items-list" class="space-y-3"></div>
+
+            <!-- Add Material Selector -->
+            <div class="pt-3 border-t border-[var(--card-border)] flex gap-2">
+              <select id="mix-add-select"
+                class="flex-1 min-w-0 text-xs px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></select>
+              <button type="button" onclick="addMaterialToMix()"
+                class="px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 shrink-0">
+                + 소재 추가
+              </button>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)] text-xs">
+              <button type="button" onclick="copyMixToTargets()"
+                class="text-[var(--link)] hover:underline">
+                현재 물성을 목표로 역탐색 →
+              </button>
+              <button type="button" onclick="exportMixJSON()"
+                class="text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+                배합 JSON 복사
+              </button>
+            </div>
+          </div>
+
+          <!-- Diagnostics: Synergy & Processability -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+            <h3 class="text-sm font-bold pb-2 border-b border-[var(--card-border)]">상호작용 · 공정성 진단</h3>
+            <div id="mix-diagnostics" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- Right: Predicted Physical Properties -->
+        <div class="lg:col-span-7 space-y-4 min-w-0">
+          <!-- Radar + Key KPIs -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
+              <div>
+                <h2 class="text-sm font-bold">예측 물리적 특성 프로파일</h2>
+                <p class="text-xs text-[var(--muted-foreground)]">Halpin-Tsai 복합재 모델 + 상보강 시너지 반영</p>
+              </div>
+              <div id="baseline-indicator" class="flex items-center gap-2 text-xs"></div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+              <div class="md:col-span-6 flex justify-center">
+                <div id="mix-radar-container" class="w-full max-w-[330px]"></div>
+              </div>
+              <div class="md:col-span-6 space-y-3 min-w-0">
+                <!-- Key Engineering Summary Cards -->
+                <div id="mix-kpi-grid" class="grid grid-cols-2 gap-2.5"></div>
+                <div id="mix-classification" class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs space-y-1"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Detailed 6 Property Breakdown -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <h3 class="text-sm font-bold pb-2 border-b border-[var(--card-border)]">세부 물성 지표 및 공학적 환산치</h3>
+            <div id="mix-props-detail" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 3: MATERIAL DATABASE & CUSTOM MATERIAL REGISTRATION            -->
+    <!-- =================================================================== -->
+    <section id="view-library" class="hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <!-- Material Table / Cards -->
+        <div class="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
+            <div>
+              <h2 class="text-sm font-bold">등록된 기본 소재 데이터베이스</h2>
+              <p class="text-xs text-[var(--muted-foreground)]">각 소재의 기준 물성 지수(0~100), 밀도, 예상 단가</p>
+            </div>
+            <div class="flex items-center gap-1.5" id="lib-filter-bar"></div>
+          </div>
+          <div id="lib-table-wrap" class="overflow-x-auto"></div>
+        </div>
+
+        <!-- Custom Material Form -->
+        <div class="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5 min-w-0">
+          <div class="pb-2 border-b border-[var(--card-border)]">
+            <h3 class="text-sm font-bold">신규 커스텀 소재 등록</h3>
+            <p class="text-xs text-[var(--muted-foreground)]">등록 즉시 추천 엔진과 배합 시뮬레이터에 반영됩니다</p>
+          </div>
+
+          <form id="custom-mat-form" onsubmit="handleAddCustomMaterial(event)" class="space-y-3 text-xs">
+            <label class="block space-y-1">
+              <span class="text-[var(--muted-foreground)]">소재명</span>
+              <input id="cm-name" type="text" required placeholder="예: 바이오 셀룰로오스 나노섬유"
+                class="w-full px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]" />
+            </label>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <label class="block space-y-1">
+                <span class="text-[var(--muted-foreground)]">분류</span>
+                <select id="cm-cat"
+                  class="w-full px-2 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                  <option value="matrix">고분자 매트릭스</option>
+                  <option value="elastomer">탄성체 / 연질</option>
+                  <option value="fiber">강화 섬유</option>
+                  <option value="additive">기능성 필러/첨가제</option>
+                </select>
+              </label>
+              <label class="block space-y-1">
+                <span class="text-[var(--muted-foreground)]">밀도 (g/cm³)</span>
+                <input id="cm-density" type="number" step="0.05" min="0.5" max="4.0" value="1.25" required
+                  class="w-full px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] font-mono" />
+              </label>
+            </div>
+
+            <label class="block space-y-1">
+              <span class="text-[var(--muted-foreground)]">예상 단가 (₩/kg)</span>
+              <input id="cm-cost" type="number" step="500" min="500" max="1000000" value="15000" required
+                class="w-full px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)] font-mono" />
+            </label>
+
+            <div id="cm-sliders" class="space-y-2.5 pt-1"></div>
+
+            <button type="submit"
+              class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold hover:opacity-90 transition-opacity">
+              + 커스텀 소재 등록
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-3.5 py-2 rounded-lg bg-[var(--foreground)] text-[var(--background)] text-xs font-semibold shadow-lg"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. MATERIAL DATABASE & PHYSICAL PROPERTY DEFINITIONS
+    // =========================================================================
+    const CATEGORIES = {
+      matrix: { label: '고분자 수지', badge: '수지', desc: '구조적 기지(Matrix) 역할' },
+      elastomer: { label: '탄성체/고무', badge: '탄성체', desc: '유연성·충격 흡수 부여' },
+      fiber: { label: '강화 섬유', badge: '섬유', desc: '강성·인장강도 대폭 보강' },
+      additive: { label: '기능성 필러', badge: '첨가제', desc: '소량 첨가로 경도·유연성·내열성 조절' }
+    };
+
+    const CHART_COLORS = [
+      'var(--chart-1)',
+      'var(--chart-2)',
+      'var(--chart-3)',
+      'var(--chart-4)',
+      'var(--chart-5)',
+      'var(--chart-6)'
+    ];
+
+    function densityToLightweight(density) {
+      return clamp(100 - ((density - 0.85) / 1.75) * 100, 0, 100);
+    }
+
+    const PROPS = [
+      {
+        id: 'hardness',
+        label: '경도',
+        en: 'Hardness',
+        desc: '표면 압입 및 스크래치 저항성',
+        formatReal: (v) => v < 45
+          ? `Shore A ${Math.round(25 + v * 1.5)}`
+          : `Shore D ${Math.round(35 + (v - 45) * 1.09)}`
+      },
+      {
+        id: 'stiffness',
+        label: '강성',
+        en: 'Stiffness',
+        desc: '외력에 의한 휨·변형 저항(탄성계수)',
+        formatReal: (v) => {
+          const gpa = 0.005 * Math.pow(46000, v / 100);
+          return gpa < 1 ? `${Math.round(gpa * 1000)} MPa` : `${gpa.toFixed(gpa >= 20 ? 1 : 2)} GPa`;
+        }
+      },
+      {
+        id: 'flexibility',
+        label: '유연성',
+        en: 'Flexibility',
+        desc: '파단 없이 굽히고 늘어나는 능력',
+        formatReal: (v) => {
+          const pct = 0.5 * Math.pow(1300, v / 100);
+          return pct < 10 ? `신율 ${pct.toFixed(1)}%` : `신율 ${Math.round(pct)}%`;
+        }
+      },
+      {
+        id: 'tensile',
+        label: '인장강도',
+        en: 'Tensile',
+        desc: '당기는 힘에 버티는 최대 파괴 강도',
+        formatReal: (v) => {
+          const mpa = 5 * Math.pow(700, v / 100);
+          return `${Math.round(mpa).toLocaleString()} MPa`;
+        }
+      },
+      {
+        id: 'thermal',
+        label: '내열성',
+        en: 'Thermal',
+        desc: '고온에서 물성을 유지하는 내열 한계',
+        formatReal: (v) => `${Math.round(40 + v * 2.8)} °C`
+      },
+      {
+        id: 'lightweight',
+        label: '경량성',
+        en: 'Lightweight',
+        desc: '밀도가 낮아 가벼운 정도',
+        formatReal: (v, sim) => sim ? `${sim.density.toFixed(2)} g/cm³` : `${(0.85 + ((100 - v) / 100) * 1.75).toFixed(2)} g/cm³`
+      }
+    ];
+
+    const MATERIALS = [
+      {
+        id: 'epoxy', name: '에폭시 수지 (Epoxy)', short: '에폭시', category: 'matrix',
+        density: 1.20, cost: 12000,
+        props: { hardness: 84, stiffness: 66, flexibility: 18, tensile: 58, thermal: 70 },
+        note: '높은 경도·접착력·내화학성, 단독 사용 시 취성'
+      },
+      {
+        id: 'pc', name: '폴리카보네이트 (PC)', short: 'PC', category: 'matrix',
+        density: 1.20, cost: 6500,
+        props: { hardness: 70, stiffness: 58, flexibility: 52, tensile: 54, thermal: 64 },
+        note: '내충격성과 투명성이 우수한 균형형 엔지니어링 플라스틱'
+      },
+      {
+        id: 'pp', name: '폴리프로필렌 (PP)', short: 'PP', category: 'matrix',
+        density: 0.90, cost: 2200,
+        props: { hardness: 54, stiffness: 46, flexibility: 62, tensile: 38, thermal: 44 },
+        note: '초경량·저비용 범용 수지, 내피로성 우수'
+      },
+      {
+        id: 'pa66', name: '나일론 66 (PA66)', short: 'PA66', category: 'matrix',
+        density: 1.14, cost: 5800,
+        props: { hardness: 72, stiffness: 60, flexibility: 46, tensile: 62, thermal: 76 },
+        note: '내마모·내열·기계적 강도 균형, 섬유 복합재 모재로 인기'
+      },
+      {
+        id: 'peek', name: 'PEEK (슈퍼 엔프라)', short: 'PEEK', category: 'matrix',
+        density: 1.32, cost: 110000,
+        props: { hardness: 88, stiffness: 72, flexibility: 34, tensile: 70, thermal: 95 },
+        note: '초고내열·고강성 항공/의료급 고기능 수지'
+      },
+      {
+        id: 'pla', name: 'PLA (바이오 폴리머)', short: 'PLA', category: 'matrix',
+        density: 1.24, cost: 3800,
+        props: { hardness: 76, stiffness: 64, flexibility: 14, tensile: 48, thermal: 24 },
+        note: '식물 유래 친환경 수지, 강성은 높으나 내열성·유연성 낮음'
+      },
+      {
+        id: 'tpu', name: 'TPU (열가소성 우레탄)', short: 'TPU', category: 'elastomer',
+        density: 1.18, cost: 8500,
+        props: { hardness: 44, stiffness: 22, flexibility: 86, tensile: 46, thermal: 48 },
+        note: '뛰어난 탄성 복원력·내마모성·유연성'
+      },
+      {
+        id: 'silicone', name: '실리콘 고무 (Silicone)', short: '실리콘', category: 'elastomer',
+        density: 1.15, cost: 15000,
+        props: { hardness: 24, stiffness: 10, flexibility: 95, tensile: 24, thermal: 88 },
+        note: '극강의 유연성과 넓은 내열 온도 범위'
+      },
+      {
+        id: 'epdm', name: 'EPDM 탄성 고무', short: 'EPDM', category: 'elastomer',
+        density: 0.92, cost: 4200,
+        props: { hardness: 30, stiffness: 14, flexibility: 92, tensile: 28, thermal: 58 },
+        note: '초경량·저비용 탄성체, 우수한 충격 흡수·내후성'
+      },
+      {
+        id: 'cf', name: '탄소섬유 (Carbon Fiber)', short: '탄소섬유', category: 'fiber',
+        density: 1.76, cost: 48000,
+        props: { hardness: 94, stiffness: 99, flexibility: 6, tensile: 99, thermal: 92 },
+        note: '최고 수준의 비강성·비강도, 경량 구조재 핵심 보강재'
+      },
+      {
+        id: 'gf', name: '유리섬유 (Glass Fiber)', short: '유리섬유', category: 'fiber',
+        density: 2.54, cost: 4500,
+        props: { hardness: 88, stiffness: 86, flexibility: 10, tensile: 84, thermal: 86 },
+        note: '가성비 최고의 강성·내열 보강 섬유 (밀도 높음)'
+      },
+      {
+        id: 'aramid', name: '아라미드 섬유 (Kevlar)', short: '아라미드', category: 'fiber',
+        density: 1.44, cost: 42000,
+        props: { hardness: 80, stiffness: 90, flexibility: 22, tensile: 95, thermal: 90 },
+        note: '방탄/고인성 섬유, 탄소섬유 대비 높은 충격·인열 저항'
+      },
+      {
+        id: 'silica', name: '나노 실리카 (Nano-Silica)', short: '나노실리카', category: 'additive',
+        density: 2.20, cost: 28000,
+        props: { hardness: 98, stiffness: 82, flexibility: 5, tensile: 50, thermal: 96 },
+        note: '소량(3~12%) 첨가 시 표면 경도 및 내열성 시너지 극대화'
+      },
+      {
+        id: 'graphene', name: '그래핀 나노시트 (Graphene)', short: '그래핀', category: 'additive',
+        density: 2.10, cost: 350000,
+        props: { hardness: 96, stiffness: 100, flexibility: 15, tensile: 100, thermal: 98 },
+        note: '극소량(1~6%) 분산만으로 강성·강도·내열성 대폭 향상'
+      },
+      {
+        id: 'plasticizer', name: '유연화제 / 내충격 개질제', short: '유연화제', category: 'additive',
+        density: 0.98, cost: 7200,
+        props: { hardness: 12, stiffness: 6, flexibility: 98, tensile: 16, thermal: 32 },
+        note: '경질 수지의 취성을 줄이고 유연성·가공성을 개선'
+      }
+    ];
+
+    const PRESETS = [
+      {
+        id: 'phone_case',
+        name: '스마트폰 보호 케이스',
+        desc: '적당한 표면 경도 + 높은 유연성·충격흡수 + 경량',
+        targets: { hardness: 58, stiffness: 38, flexibility: 74, tensile: 48, thermal: 50, lightweight: 84 },
+        weights: { hardness: 2, stiffness: 1, flexibility: 3, tensile: 1, thermal: 0, lightweight: 2 }
+      },
+      {
+        id: 'drone_frame',
+        name: '초경량 드론 프레임',
+        desc: '극강의 강성·인장강도 + 높은 경량성',
+        targets: { hardness: 84, stiffness: 90, flexibility: 18, tensile: 88, thermal: 75, lightweight: 72 },
+        weights: { hardness: 2, stiffness: 3, flexibility: 1, tensile: 3, thermal: 1, lightweight: 3 }
+      },
+      {
+        id: 'wearable_strap',
+        name: '고내열 웨어러블 스트랩',
+        desc: '부드러운 유연성 + 높은 내열/내땀성 + 가벼움',
+        targets: { hardness: 32, stiffness: 16, flexibility: 90, tensile: 32, thermal: 78, lightweight: 82 },
+        weights: { hardness: 2, stiffness: 2, flexibility: 3, tensile: 1, thermal: 2, lightweight: 2 }
+      },
+      {
+        id: 'auto_housing',
+        name: '자동차 엔진룸 하우징',
+        desc: '고내열 + 높은 경도·강성 + 균형 잡힌 내충격 유연성',
+        targets: { hardness: 80, stiffness: 76, flexibility: 34, tensile: 74, thermal: 84, lightweight: 62 },
+        weights: { hardness: 2, stiffness: 3, flexibility: 2, tensile: 2, thermal: 3, lightweight: 1 }
+      },
+      {
+        id: 'flex_armor',
+        name: '유연 방호 기어',
+        desc: '높은 인장강도 + 유연성 양립 (강인화 복합재)',
+        targets: { hardness: 62, stiffness: 58, flexibility: 62, tensile: 76, thermal: 68, lightweight: 78 },
+        weights: { hardness: 1, stiffness: 2, flexibility: 3, tensile: 3, thermal: 1, lightweight: 2 }
+      }
+    ];
+
+    function clamp(v, lo, hi) {
+      return Math.max(lo, Math.min(hi, v));
+    }
+
+    function getMaterialById(id) {
+      return MATERIALS.find((m) => m.id === id);
+    }
+
+    // =========================================================================
+    // 2. NON-LINEAR COMPOSITE PHYSICS SIMULATION ENGINE
+    // =========================================================================
+    function simulateBlend(items) {
+      // items: [{ id, weight }] (weight can be any positive number; normalized internally)
+      const valid = items
+        .map((it) => ({ mat: getMaterialById(it.id), rawW: Number(it.weight) || 0 }))
+        .filter((it) => it.mat && it.rawW > 0);
+
+      if (valid.length === 0) {
+        return {
+          items: [],
+          props: { hardness: 0, stiffness: 0, flexibility: 0, tensile: 0, thermal: 0, lightweight: 0 },
+          density: 0,
+          cost: 0,
+          synergies: [],
+          warnings: ['소재를 1개 이상 추가해 주세요.'],
+          feasible: false
+        };
+      }
+
+      const sumW = valid.reduce((a, b) => a + b.rawW, 0);
+      const norm = valid.map((it) => ({ mat: it.mat, w: it.rawW / sumW }));
+
+      // Category mass fractions
+      let fMatrix = 0, fElastomer = 0, fFiber = 0, fAdditive = 0;
+      const byId = {};
+      for (const { mat, w } of norm) {
+        byId[mat.id] = (byId[mat.id] || 0) + w;
+        if (mat.category === 'matrix') fMatrix += w;
+        else if (mat.category === 'elastomer') fElastomer += w;
+        else if (mat.category === 'fiber') fFiber += w;
+        else fAdditive += w;
+      }
+      const fBinder = fMatrix + fElastomer;
+
+      // Exact mass-fraction mixture density: rho = 1 / sum(w_i / rho_i)
+      const invRho = norm.reduce((acc, { mat, w }) => acc + w / mat.density, 0);
+      const density = 1 / invRho;
+      const lightweight = densityToLightweight(density);
+      const cost = norm.reduce((acc, { mat, w }) => acc + w * mat.cost, 0);
+
+      // Base properties
+      let linHard = 0, linStiff = 0, invStiff = 0;
+      let linFlex = 0, logFlex = 0;
+      let linTens = 0, linTherm = 0;
+
+      for (const { mat, w } of norm) {
+        const p = mat.props;
+        linHard += w * p.hardness;
+        linStiff += w * p.stiffness;
+        invStiff += w / Math.max(p.stiffness, 4);
+        linFlex += w * p.flexibility;
+        logFlex += w * Math.log(Math.max(p.flexibility, 2));
+        linTens += w * p.tensile;
+        linTherm += w * p.thermal;
+      }
+
+      const reussStiff = 1 / invStiff;
+      const geoFlex = Math.exp(logFlex);
+
+      // Halpin-Tsai inspired Voigt-Reuss stiffness weighting
+      let alphaStiff = 0.68;
+      if (fFiber > 0.05 && fBinder >= 0.25) alphaStiff = 0.78;
+      if (fElastomer > 0.45) alphaStiff = 0.50;
+
+      let stiffness = alphaStiff * linStiff + (1 - alphaStiff) * reussStiff;
+      let hardness = linHard;
+      let flexibility = 0.62 * linFlex + 0.38 * geoFlex;
+      let tensile = linTens;
+      let thermal = linTherm;
+
+      // Fiber percolation lowers flexibility slightly faster than linear
+      if (fFiber > 0.30) {
+        flexibility -= (fFiber - 0.30) * 18;
+      }
+
+      // Soft elastomer continuous phase lowers surface hardness slightly
+      if (fElastomer > 0.35 && fMatrix > 0.15) {
+        hardness -= Math.min(5, (fElastomer - 0.35) * 10);
+      }
+
+      // Synergies & Processability Diagnostics
+      const synergies = [];
+      const warnings = [];
+
+      // 1. Fiber-Matrix Composite Load-Transfer Synergy
+      if (fFiber >= 0.08 && fFiber <= 0.65 && fBinder >= 0.30) {
+        const peak = Math.sin(((fFiber - 0.08) / 0.57) * Math.PI);
+        const sBonus = +(3.5 + peak * 5.0).toFixed(1);
+        const tBonus = +(4.0 + peak * 6.0).toFixed(1);
+        const thBonus = +(2.0 + peak * 3.5).toFixed(1);
+        stiffness += sBonus;
+        tensile += tBonus;
+        thermal += thBonus;
+        synergies.push(`섬유-매트릭스 복합 보강 시너지 (강성 +${sBonus}, 인장강도 +${tBonus}, 내열 +${thBonus})`);
+      }
+
+      // 2. Graphene Nano-Dispersion Synergy
+      const wGraph = byId.graphene || 0;
+      if (wGraph >= 0.01 && wGraph <= 0.09 && fBinder >= 0.40) {
+        const gPeak = Math.sin((wGraph / 0.09) * Math.PI);
+        const gBoost = +(4.0 + gPeak * 6.5).toFixed(1);
+        stiffness += gBoost;
+        tensile += gBoost;
+        thermal += +(gBoost * 0.7).toFixed(1);
+        hardness += +(gBoost * 0.5).toFixed(1);
+        synergies.push(`그래핀 최적 나노 분산 시너지 (강성·강도 +${gBoost})`);
+      } else if (wGraph > 0.12) {
+        const pen = Math.min(22, (wGraph - 0.12) * 55);
+        tensile -= pen;
+        flexibility -= pen * 0.7;
+        warnings.push('그래핀 함량이 12%를 초과하여 입자 응집(Agglomeration) 및 취성 위험이 높습니다.');
+      }
+
+      // 3. Nano-Silica Surface Hardening Synergy
+      const wSilica = byId.silica || 0;
+      if (wSilica >= 0.02 && wSilica <= 0.18 && fBinder >= 0.40) {
+        const siPeak = Math.sin((wSilica / 0.18) * Math.PI);
+        const hBoost = +(3.5 + siPeak * 5.0).toFixed(1);
+        const thBoost = +(2.0 + siPeak * 4.0).toFixed(1);
+        hardness += hBoost;
+        thermal += thBoost;
+        synergies.push(`나노실리카 표면 경화 시너지 (경도 +${hBoost}, 내열 +${thBoost})`);
+      } else if (wSilica > 0.25) {
+        const pen = Math.min(18, (wSilica - 0.25) * 40);
+        tensile -= pen;
+        flexibility -= pen * 0.6;
+        warnings.push('나노실리카 비율이 25%를 초과하여 점도 상승 및 분산 불량 위험이 있습니다.');
+      }
+
+      // 4. Elastomer / Impact Modifier Toughening Synergy
+      const wPlastic = byId.plasticizer || 0;
+      const toughenFrac = fElastomer + wPlastic;
+      if (fMatrix >= 0.40 && toughenFrac >= 0.10 && toughenFrac <= 0.38) {
+        const fBoost = +(4.0 + Math.sin(((toughenFrac - 0.10) / 0.28) * Math.PI) * 4.5).toFixed(1);
+        flexibility += fBoost;
+        synergies.push(`매트릭스 강인화(Toughening) 효과 (유연성 +${fBoost}, 취성 완화)`);
+      }
+
+      // 5. Processability & Compatibility Warnings
+      if (fBinder < 0.25) {
+        const pen = (0.25 - fBinder) * 85;
+        tensile -= pen;
+        hardness -= pen * 0.4;
+        warnings.push('바인더(수지/탄성체) 비율이 25% 미만으로 성형성 및 계면 결합력이 급격히 저하됩니다.');
+      }
+      if (wPlastic > 0.30) {
+        thermal -= (wPlastic - 0.30) * 35;
+        warnings.push('유연화제 함량이 30%를 초과하여 표면 블리딩(이행) 및 내열성 저하가 우려됩니다.');
+      }
+      const wSilicone = byId.silicone || 0;
+      const wRigidPolar = (byId.epoxy || 0) + (byId.pc || 0) + (byId.pla || 0);
+      if (wSilicone >= 0.15 && wRigidPolar >= 0.20) {
+        tensile -= 6;
+        warnings.push('실리콘과 경질 수지 간 상분리 경향이 있어 실란 커플링제(상용화제) 적용이 권장됩니다.');
+      }
+
+      return {
+        items: norm.map(({ mat, w }) => ({ id: mat.id, mat, weight: w })),
+        props: {
+          hardness: +clamp(hardness, 0, 100).toFixed(1),
+          stiffness: +clamp(stiffness, 0, 100).toFixed(1),
+          flexibility: +clamp(flexibility, 0, 100).toFixed(1),
+          tensile: +clamp(tensile, 0, 100).toFixed(1),
+          thermal: +clamp(thermal, 0, 100).toFixed(1),
+          lightweight: +clamp(lightweight, 0, 100).toFixed(1)
+        },
+        density,
+        cost,
+        synergies,
+        warnings,
+        feasible: warnings.length === 0
+      };
+    }
+
+    // =========================================================================
+    // 3. INVERSE OPTIMIZATION ENGINE (TARGET PROPERTIES -> OPTIMAL BLENDS)
+    // =========================================================================
+    function evaluateCandidate(items, target, weights, opts) {
+      const sim = simulateBlend(items);
+      let wSum = 0;
+      let sqErr = 0;
+      for (const p of PROPS) {
+        const w = weights[p.id] || 0;
+        if (w <= 0) continue;
+        const diff = sim.props[p.id] - target[p.id];
+        sqErr += w * diff * diff;
+        wSum += w;
+      }
+      const rmse = wSum > 0 ? Math.sqrt(sqErr / wSum) : 0;
+
+      let penalty = 0;
+      if (opts.strictFeasible && sim.warnings.length > 0) {
+        penalty += sim.warnings.length * 16;
+      }
+      if (opts.maxCost > 0 && sim.cost > opts.maxCost) {
+        penalty += 12 + ((sim.cost - opts.maxCost) / opts.maxCost) * 28;
+      }
+      if (opts.costPriority) {
+        penalty += Math.min(10, (sim.cost / 45000) * 6);
+      }
+
+      const loss = rmse + penalty;
+      const matchScore = clamp(Math.round((1 - rmse / 55) * 1000) / 10, 0, 100);
+      return { sim, rmse, loss, matchScore };
+    }
+
+    function refineWeights(ids, initW, target, weights, opts) {
+      let curW = initW.slice();
+      const normalizeArr = (arr) => {
+        const s = arr.reduce((a, b) => a + b, 0);
+        return arr.map((v) => v / s);
+      };
+      curW = normalizeArr(curW);
+      let best = evaluateCandidate(ids.map((id, i) => ({ id, weight: curW[i] })), target, weights, opts);
+
+      const steps = [0.08, 0.04, 0.02, 0.01];
+      for (const step of steps) {
+        let improved = true;
+        let iter = 0;
+        while (improved && iter < 12) {
+          improved = false;
+          iter++;
+          for (let i = 0; i < ids.length; i++) {
+            for (let j = 0; j < ids.length; j++) {
+              if (i === j) continue;
+              if (curW[j] - step < 0.02) continue;
+              const nextW = curW.slice();
+              nextW[i] += step;
+              nextW[j] -= step;
+              const cand = evaluateCandidate(ids.map((id, idx) => ({ id, weight: nextW[idx] })), target, weights, opts);
+              if (cand.loss + 1e-6 < best.loss) {
+                curW = nextW;
+                best = cand;
+                improved = true;
+              }
+            }
+          }
+        }
+      }
+
+      // Snap to clean integers summing to 100 (drop <2% components)
+      let pairs = ids.map((id, i) => ({ id, pct: Math.round(curW[i] * 100) }))
+        .filter((x) => x.pct >= 2)
+        .sort((a, b) => b.pct - a.pct);
+
+      if (pairs.length === 0) pairs = [{ id: ids[0], pct: 100 }];
+      const total = pairs.reduce((a, b) => a + b.pct, 0);
+      pairs[0].pct += (100 - total);
+
+      const finalEval = evaluateCandidate(
+        pairs.map((p) => ({ id: p.id, weight: p.pct })),
+        target,
+        weights,
+        opts
+      );
+      const key = pairs.map((p) => p.id).slice().sort().join('+');
+      return {
+        key,
+        ids: pairs.map((p) => p.id),
+        pcts: pairs.map((p) => p.pct),
+        ...finalEval
+      };
+    }
+
+    function recommendFormulations(target, weights, opts) {
+      const t0 = performance.now();
+      let evalCount = 0;
+      const allowed = MATERIALS.filter((m) => opts.allowedCats.includes(m.category));
+      if (allowed.length === 0) return { results: [], evalCount: 0, elapsedMs: 0 };
+
+      const pool = [];
+
+      // 1. Single materials
+      for (const m of allowed) {
+        const res = evaluateCandidate([{ id: m.id, weight: 100 }], target, weights, opts);
+        evalCount++;
+        pool.push({ ids: [m.id], initW: [1], loss: res.loss });
+      }
+
+      // 2. All 2-material pairs
+      const pairRatios = [0.05, 0.15, 0.25, 0.35, 0.50, 0.65, 0.75, 0.85, 0.95];
+      const topPairs = [];
+      if (opts.maxMaterials >= 2) {
+        for (let i = 0; i < allowed.length; i++) {
+          for (let j = i + 1; j < allowed.length; j++) {
+            let bestPair = null;
+            for (const r of pairRatios) {
+              const res = evaluateCandidate(
+                [{ id: allowed[i].id, weight: r }, { id: allowed[j].id, weight: 1 - r }],
+                target, weights, opts
+              );
+              evalCount++;
+              if (!bestPair || res.loss < bestPair.loss) {
+                bestPair = { ids: [allowed[i].id, allowed[j].id], initW: [r, 1 - r], loss: res.loss };
+              }
+            }
+            if (bestPair) {
+              pool.push(bestPair);
+              topPairs.push(bestPair);
+            }
+          }
+        }
+      }
+
+      topPairs.sort((a, b) => a.loss - b.loss);
+
+      // 3. Smart 3-material triplets
+      const topTriplets = [];
+      if (opts.maxMaterials >= 3 && allowed.length >= 3) {
+        const seedPairs = topPairs.slice(0, 26);
+        const triWeights = [
+          [0.65, 0.25, 0.10],
+          [0.50, 0.35, 0.15],
+          [0.45, 0.30, 0.25],
+          [0.75, 0.20, 0.05],
+          [0.60, 0.35, 0.05],
+          [0.35, 0.50, 0.15],
+          [0.35, 0.35, 0.30],
+          [0.25, 0.60, 0.15]
+        ];
+        const seenTri = new Set();
+        for (const pair of seedPairs) {
+          for (const m of allowed) {
+            if (pair.ids.includes(m.id)) continue;
+            const tIds = [pair.ids[0], pair.ids[1], m.id];
+            const tKey = tIds.slice().sort().join('+');
+            if (seenTri.has(tKey)) continue;
+            seenTri.add(tKey);
+
+            let bestTri = null;
+            for (const tw of triWeights) {
+              const res = evaluateCandidate(
+                [{ id: tIds[0], weight: tw[0] }, { id: tIds[1], weight: tw[1] }, { id: tIds[2], weight: tw[2] }],
+                target, weights, opts
+              );
+              evalCount++;
+              if (!bestTri || res.loss < bestTri.loss) {
+                bestTri = { ids: tIds, initW: tw, loss: res.loss };
+              }
+            }
+            if (bestTri) {
+              pool.push(bestTri);
+              topTriplets.push(bestTri);
+            }
+          }
+        }
+      }
+
+      topTriplets.sort((a, b) => a.loss - b.loss);
+
+      // 4. Smart 4-material blends
+      if (opts.maxMaterials >= 4 && allowed.length >= 4) {
+        const seedTri = topTriplets.slice(0, 14);
+        const quadAdd = [0.05, 0.12, 0.20];
+        const seenQuad = new Set();
+        for (const tri of seedTri) {
+          for (const m of allowed) {
+            if (tri.ids.includes(m.id)) continue;
+            const qIds = [...tri.ids, m.id];
+            const qKey = qIds.slice().sort().join('+');
+            if (seenQuad.has(qKey)) continue;
+            seenQuad.add(qKey);
+
+            let bestQ = null;
+            for (const a of quadAdd) {
+              const scale = 1 - a;
+              const qw = [tri.initW[0] * scale, tri.initW[1] * scale, tri.initW[2] * scale, a];
+              const res = evaluateCandidate(
+                qIds.map((id, idx) => ({ id, weight: qw[idx] })),
+                target, weights, opts
+              );
+              evalCount++;
+              if (!bestQ || res.loss < bestQ.loss) {
+                bestQ = { ids: qIds, initW: qw, loss: res.loss };
+              }
+            }
+            if (bestQ) pool.push(bestQ);
+          }
+        }
+      }
+
+      // Refine top unique candidates
+      pool.sort((a, b) => a.loss - b.loss);
+      const refined = [];
+      const seenKey = new Set();
+
+      for (const cand of pool.slice(0, 60)) {
+        const ref = refineWeights(cand.ids, cand.initW, target, weights, opts);
+        evalCount += 30;
+        if (seenKey.has(ref.key)) continue;
+        seenKey.add(ref.key);
+        refined.push(ref);
+        if (refined.length >= 18) break;
+      }
+
+      refined.sort((a, b) => a.loss - b.loss);
+
+      // Select top 4 diverse results (distinct primary combinations)
+      const selected = [];
+      for (const cand of refined) {
+        if (selected.length === 0) {
+          selected.push({ ...cand, tag: '최적 물성 매칭' });
+          continue;
+        }
+        // Check diversity: don't duplicate exact top-2 material signature
+        const sig = cand.ids.slice(0, 2).sort().join('+');
+        const dupSig = selected.some((s) => s.ids.slice(0, 2).sort().join('+') === sig);
+        if (!dupSig || selected.length < 2) {
+          selected.push(cand);
+        }
+        if (selected.length >= 4) break;
+      }
+
+      // Fill up to 4 if strict diversity left fewer
+      for (const cand of refined) {
+        if (selected.length >= 4) break;
+        if (!selected.some((s) => s.key === cand.key)) {
+          selected.push(cand);
+        }
+      }
+
+      // Assign informative labels to #2..#4
+      if (selected.length > 1) {
+        const minCostIdx = selected.reduce((bi, cur, idx, arr) =>
+          idx > 0 && cur.sim.cost < arr[bi].sim.cost ? idx : bi, 1);
+        const lightestIdx = selected.reduce((bi, cur, idx, arr) =>
+          idx > 0 && cur.sim.density < arr[bi].sim.density ? idx : bi, 1);
+
+        selected.forEach((item, idx) => {
+          if (idx === 0) return;
+          if (idx === minCostIdx && item.sim.cost < selected[0].sim.cost * 0.92) {
+            item.tag = '가성비 우수 대안';
+          } else if (idx === lightestIdx && item.sim.density < selected[0].sim.density - 0.04) {
+            item.tag = '초경량 대안';
+          } else if (item.ids.length <= 2) {
+            item.tag = '단순 공정 대안';
+          } else {
+            item.tag = `추천 대안 #${idx + 1}`;
+          }
+        });
+      }
+
+      return {
+        results: selected,
+        evalCount,
+        elapsedMs: Math.round(performance.now() - t0)
+      };
+    }
+
+    // =========================================================================
+    // 4. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      activeTab: 'recommend',
+      targets: { ...PRESETS[0].targets },
+      weights: { ...PRESETS[0].weights },
+      activePreset: PRESETS[0].id,
+      allowedCats: ['matrix', 'elastomer', 'fiber', 'additive'],
+      recommendations: [],
+      selectedRecIdx: 0,
+      lastEvalMeta: { evalCount: 0, elapsedMs: 0 },
+
+      // Forward Mixer State
+      mix: [
+        { id: 'pa66', weight: 55 },
+        { id: 'cf', weight: 25 },
+        { id: 'tpu', weight: 20 }
+      ],
+      baseline: null,
+
+      // Library filter
+      libCatFilter: 'all'
+    };
+
+    // =========================================================================
+    // 5. SVG RADAR CHART COMPONENT (THEME-AWARE, >=12px TEXT)
+    // =========================================================================
+    function renderRadarSVG(primaryProps, overlayProps = null, primaryLabel = '예측치', overlayLabel = '목표치') {
+      const size = 340;
+      const cx = 170;
+      const cy = 158;
+      const rMax = 104;
+      const n = PROPS.length;
+
+      const pt = (idx, val) => {
+        const angle = -Math.PI / 2 + (2 * Math.PI * idx) / n;
+        const r = (clamp(val, 0, 100) / 100) * rMax;
+        return [cx + r * Math.cos(angle), cy + r * Math.sin(angle)];
+      };
+
+      const polyPoints = (propObj) =>
+        PROPS.map((p, i) => pt(i, propObj[p.id] || 0).map((v) => v.toFixed(1)).join(',')).join(' ');
+
+      const rings = [25, 50, 75, 100].map((lvl) => {
+        const pts = PROPS.map((_, i) => pt(i, lvl).map((v) => v.toFixed(1)).join(',')).join(' ');
+        return `<polygon points="${pts}" fill="none" stroke="var(--border)" stroke-width="1" stroke-dasharray="${lvl === 100 ? 'none' : '3,3'}" />`;
+      }).join('');
+
+      const axes = PROPS.map((p, i) => {
+        const [x2, y2] = pt(i, 100);
+        const angle = -Math.PI / 2 + (2 * Math.PI * i) / n;
+        const lx = cx + (rMax + 26) * Math.cos(angle);
+        const ly = cy + (rMax + 22) * Math.sin(angle);
+        const anchor = Math.abs(Math.cos(angle)) < 0.2 ? 'middle' : (Math.cos(angle) > 0 ? 'start' : 'end');
+        return `
+          <line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--border)" stroke-width="1" />
+          <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="${anchor}" fill="var(--foreground)" font-size="12" font-weight="600">${p.label}</text>
+        `;
+      }).join('');
+
+      const overlaySvg = overlayProps ? `
+        <polygon class="radar-poly" points="${polyPoints(overlayProps)}"
+          fill="var(--chart-2)" fill-opacity="0.14"
+          stroke="var(--chart-2)" stroke-width="2" stroke-dasharray="5,4" />
+      ` : '';
+
+      const primarySvg = `
+        <polygon class="radar-poly" points="${polyPoints(primaryProps)}"
+          fill="var(--chart-1)" fill-opacity="0.24"
+          stroke="var(--chart-1)" stroke-width="2.5" />
+      `;
+
+      const dotsSvg = PROPS.map((p, i) => {
+        const val = primaryProps[p.id] || 0;
+        const [x, y] = pt(i, val);
+        return `
+          <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="var(--chart-1)" stroke="var(--card)" stroke-width="1.5">
+            <title>${p.label} (${primaryLabel}): ${val}</title>
+          </circle>
+        `;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 ${size} 316" class="w-full h-auto select-none" role="img" aria-label="물리적 특성 레이더 차트">
+          ${rings}
+          ${axes}
+          ${overlaySvg}
+          ${primarySvg}
+          ${dotsSvg}
+          <text x="${cx + 4}" y="${cy - rMax * 0.5 + 4}" fill="var(--muted-foreground)" font-size="12">50</text>
+          <text x="${cx + 4}" y="${cy - rMax + 12}" fill="var(--muted-foreground)" font-size="12">100</text>
+        </svg>
+      `;
+    }
+
+    function renderStackedBar(items) {
+      return items.map((it, idx) => {
+        const pct = Math.round(it.weight * 100);
+        const color = CHART_COLORS[idx % CHART_COLORS.length];
+        return `<div style="width:${pct}%; background:${color};" title="${it.mat.name}: ${pct}%" class="h-full transition-all duration-150"></div>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. RENDERERS — TAB 1 (RECOMMEND)
+    // =========================================================================
+    function renderPresets() {
+      const wrap = document.getElementById('preset-buttons');
+      wrap.innerHTML = PRESETS.map((pr) => {
+        const active = state.activePreset === pr.id;
+        return `
+          <button type="button" onclick="applyPreset('${pr.id}')"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+              active
+                ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+                : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--accent)]'
+            }">
+            ${pr.name}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderTargetSliders() {
+      const wrap = document.getElementById('target-sliders');
+      const prioLabels = ['무관', '보통', '중요', '핵심'];
+      wrap.innerHTML = PROPS.map((p) => {
+        const val = state.targets[p.id];
+        const w = state.weights[p.id];
+        const disabledClass = w === 0 ? 'opacity-45' : '';
+        return `
+          <div class="space-y-1.5 ${disabledClass} transition-opacity">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-xs font-bold">${p.label}</span>
+                <span id="tgt-real-${p.id}" class="text-xs text-[var(--muted-foreground)] font-mono">${p.formatReal(val)}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span id="tgt-val-${p.id}" class="text-xs font-mono font-bold w-7 text-right">${val}</span>
+                <div class="inline-flex rounded-md border border-[var(--border)] overflow-hidden text-xs">
+                  ${prioLabels.map((lbl, idx) => `
+                    <button type="button" onclick="setWeight('${p.id}', ${idx})"
+                      class="px-2 py-0.5 transition-colors ${
+                        w === idx
+                          ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold'
+                          : 'bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+                      }">
+                      ${lbl}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+            <input type="range" min="0" max="100" step="1" value="${val}"
+              oninput="setTarget('${p.id}', this.value)"
+              class="w-full h-1.5 rounded-lg cursor-pointer" />
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCategoryFilters() {
+      const wrap = document.getElementById('opt-cat-filters');
+      wrap.innerHTML = Object.entries(CATEGORIES).map(([key, cat]) => {
+        const checked = state.allowedCats.includes(key);
+        return `
+          <button type="button" onclick="toggleCategoryFilter('${key}')"
+            class="px-2.5 py-1 rounded-lg text-xs border transition-colors ${
+              checked
+                ? 'bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--primary)] font-semibold'
+                : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]'
+            }">
+            ${checked ? '✓ ' : ''}${cat.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderRecommendations() {
+      const listEl = document.getElementById('rec-cards-list');
+      const radarEl = document.getElementById('rec-radar-container');
+      const summaryEl = document.getElementById('rec-selected-summary');
+      const metaEl = document.getElementById('opt-eval-badge');
+
+      metaEl.textContent = `${state.lastEvalMeta.evalCount.toLocaleString()}개 조합 평가 (${state.lastEvalMeta.elapsedMs}ms)`;
+
+      if (!state.recommendations.length) {
+        radarEl.innerHTML = renderRadarSVG({ hardness: 0, stiffness: 0, flexibility: 0, tensile: 0, thermal: 0, lightweight: 0 }, state.targets);
+        summaryEl.innerHTML = `<p class="text-xs text-[var(--warning)]">조건을 만족하는 소재가 없습니다. 허용 소재군 필터를 넓혀주세요.</p>`;
+        listEl.innerHTML = '';
+        return;
+      }
+
+      if (state.selectedRecIdx >= state.recommendations.length) state.selectedRecIdx = 0;
+      const sel = state.recommendations[state.selectedRecIdx];
+      const sim = sel.sim;
+
+      // Radar comparison
+      radarEl.innerHTML = renderRadarSVG(sim.props, state.targets, '추천 예측', '목표치');
+
+      // Selected Summary
+      const propRows = PROPS.map((p) => {
+        const active = (state.weights[p.id] || 0) > 0;
+        const pred = sim.props[p.id];
+        const tgt = state.targets[p.id];
+        const delta = +(pred - tgt).toFixed(1);
+        const absD = Math.abs(delta);
+        const deltaColor = !active
+          ? 'text-[var(--muted-foreground)]'
+          : (absD <= 6 ? 'text-[var(--success)]' : (absD <= 14 ? 'text-[var(--warning)]' : 'text-[var(--error)]'));
+        return `
+          <div class="flex items-center justify-between text-xs py-1 border-b border-[var(--card-border)] last:border-b-0 ${active ? '' : 'opacity-55'}">
+            <span class="font-medium">${p.label}</span>
+            <div class="flex items-center gap-2 font-mono">
+              <span class="text-[var(--muted-foreground)]">${tgt}</span>
+              <span>→</span>
+              <span class="font-bold">${pred}</span>
+              <span class="w-11 text-right ${deltaColor}">${delta >= 0 ? '+' : ''}${delta}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const badges = sim.items.map((it, idx) => `
+        <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${CHART_COLORS[idx % CHART_COLORS.length]}"></span>
+          <span class="font-semibold">${it.mat.short}</span>
+          <span class="font-mono text-[var(--muted-foreground)]">${Math.round(it.weight * 100)}%</span>
+        </span>
+      `).join('');
+
+      summaryEl.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-bold">${sel.tag || '추천 배합'}</span>
+          <span class="text-sm font-bold font-mono text-[var(--primary)]">적합도 ${sel.matchScore.toFixed(1)}%</span>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">${badges}</div>
+
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5">
+          ${propRows}
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+          <span>예상 밀도 <strong class="text-[var(--foreground)] font-mono">${sim.density.toFixed(2)} g/cm³</strong></span>
+          <span>예상 원가 <strong class="text-[var(--foreground)] font-mono">₩${Math.round(sim.cost).toLocaleString()}/kg</strong></span>
+        </div>
+
+        ${sim.synergies.length ? `
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--success)] space-y-0.5">
+            ${sim.synergies.map((s) => `<div>• ${s}</div>`).join('')}
+          </div>
+        ` : ''}
+
+        ${sim.warnings.length ? `
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--warning)] space-y-0.5">
+            ${sim.warnings.map((w) => `<div>⚠ ${w}</div>`).join('')}
+          </div>
+        ` : ''}
+
+        <button type="button" onclick="loadRecToMixer(${state.selectedRecIdx})"
+          class="w-full py-2 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 transition-opacity">
+          이 배합을 시뮬레이터로 불러와 미세조정 →
+        </button>
+      `;
+
+      // Candidate cards
+      listEl.innerHTML = state.recommendations.map((rec, idx) => {
+        const isSel = idx === state.selectedRecIdx;
+        const rSim = rec.sim;
+        const scoreColor = rec.matchScore >= 85
+          ? 'text-[var(--success)]'
+          : (rec.matchScore >= 70 ? 'text-[var(--primary)]' : 'text-[var(--warning)]');
+
+        return `
+          <div onclick="selectRecommendation(${idx})"
+            class="cursor-pointer rounded-xl p-3.5 border transition-all ${
+              isSel
+                ? 'bg-[var(--card)] border-[var(--primary)] ring-1 ring-[var(--primary)]'
+                : 'bg-[var(--card)] border-[var(--border)] hover:border-[var(--muted-foreground)]'
+            }">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-5 h-5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                <span class="text-xs font-bold truncate">${rSim.items.map((it) => `${it.mat.short} ${Math.round(it.weight * 100)}%`).join(' + ')}</span>
+                <span class="px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] shrink-0">${rec.tag || ''}</span>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="text-xs font-mono text-[var(--muted-foreground)]">₩${Math.round(rSim.cost).toLocaleString()}/kg</span>
+                <span class="text-xs font-mono font-bold ${scoreColor}">${rec.matchScore.toFixed(1)}% 일치</span>
+              </div>
+            </div>
+
+            <div class="h-2.5 w-full rounded-full overflow-hidden flex bg-[var(--background)] mb-2.5">
+              ${renderStackedBar(rSim.items)}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+              <div class="flex flex-wrap gap-x-3 gap-y-1 font-mono">
+                <span>경도 ${rSim.props.hardness}</span>
+                <span>강성 ${rSim.props.stiffness}</span>
+                <span>유연성 ${rSim.props.flexibility}</span>
+                <span>인장 ${rSim.props.tensile}</span>
+                <span>내열 ${rSim.props.thermal}</span>
+                <span>밀도 ${rSim.density.toFixed(2)}</span>
+              </div>
+              <button type="button" onclick="event.stopPropagation(); loadRecToMixer(${idx})"
+                class="text-xs font-semibold text-[var(--link)] hover:underline">
+                시뮬레이터 적용 →
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. RENDERERS — TAB 2 (FORWARD MIXER)
+    // =========================================================================
+    function renderMixer(rebuildInputs = true) {
+      const sim = simulateBlend(state.mix);
+      const totalRaw = state.mix.reduce((a, b) => a + (Number(b.weight) || 0), 0);
+
+      // Total badge
+      const totalBadge = document.getElementById('mix-total-badge');
+      totalBadge.textContent = `입력 합계: ${Math.round(totalRaw)}%`;
+      totalBadge.className = `font-mono font-semibold text-xs ${Math.abs(totalRaw - 100) <= 0.5 ? 'text-[var(--success)]' : 'text-[var(--warning)]'}`;
+
+      // Stacked bar
+      document.getElementById('mix-stacked-bar').innerHTML = renderStackedBar(sim.items);
+
+      // Mix items list (rebuild only when structure changes, update labels live while dragging)
+      const itemsWrap = document.getElementById('mix-items-list');
+      if (rebuildInputs) {
+        itemsWrap.innerHTML = state.mix.map((entry, idx) => {
+          const mat = getMaterialById(entry.id);
+          if (!mat) return '';
+          const normPct = totalRaw > 0 ? Math.round((entry.weight / totalRaw) * 100) : 0;
+          const color = CHART_COLORS[idx % CHART_COLORS.length];
+          return `
+            <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-3 h-3 rounded-full shrink-0" style="background:${color}"></span>
+                  <span class="text-xs font-bold truncate">${mat.name}</span>
+                  <span class="text-xs px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] shrink-0">${CATEGORIES[mat.category].badge}</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span id="mix-norm-${idx}" class="text-xs text-[var(--muted-foreground)] font-mono">비중 ${normPct}%</span>
+                  ${state.mix.length > 1 ? `
+                    <button type="button" onclick="removeMixItem(${idx})" title="제거"
+                      class="text-xs px-1.5 py-0.5 rounded text-[var(--error)] hover:bg-[var(--card)]">✕</button>
+                  ` : ''}
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <input id="mix-range-${idx}" type="range" min="1" max="100" step="1" value="${entry.weight}"
+                  oninput="updateMixWeight(${idx}, this.value, 'range')"
+                  class="flex-1 h-1.5 cursor-pointer" />
+                <input id="mix-num-${idx}" type="number" min="0" max="100" step="1" value="${entry.weight}"
+                  oninput="updateMixWeight(${idx}, this.value, 'num')"
+                  class="w-16 text-xs font-mono text-right px-2 py-1 rounded-md bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]" />
+                <span class="text-xs text-[var(--muted-foreground)]">%</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Populate add-material dropdown
+        const select = document.getElementById('mix-add-select');
+        const existingIds = new Set(state.mix.map((m) => m.id));
+        const available = MATERIALS.filter((m) => !existingIds.has(m.id));
+        select.innerHTML = available.length
+          ? available.map((m) => `<option value="${m.id}">[${CATEGORIES[m.category].badge}] ${m.name}</option>`).join('')
+          : `<option value="">모든 소재가 추가되었습니다</option>`;
+      } else {
+        state.mix.forEach((entry, idx) => {
+          const normPct = totalRaw > 0 ? Math.round((entry.weight / totalRaw) * 100) : 0;
+          const normEl = document.getElementById(`mix-norm-${idx}`);
+          if (normEl) normEl.textContent = `비중 ${normPct}%`;
+        });
+      }
+
+      // Radar Chart
+      document.getElementById('mix-radar-container').innerHTML = renderRadarSVG(
+        sim.props,
+        state.baseline ? state.baseline.props : null,
+        '현재 배합',
+        '비교 기준'
+      );
+
+      // Baseline indicator
+      const baseEl = document.getElementById('baseline-indicator');
+      if (state.baseline) {
+        baseEl.innerHTML = `
+          <span class="inline-flex items-center gap-1.5 text-[var(--muted-foreground)]">
+            <span class="w-3 h-0.5 bg-[var(--chart-2)] inline-block"></span>비교 기준 표시 중
+          </span>
+          <button type="button" onclick="clearBaseline()" class="text-[var(--error)] hover:underline">해제</button>
+        `;
+      } else {
+        baseEl.innerHTML = `<span class="text-[var(--muted-foreground)]">기준 배합을 저장하면 전후 비교가 가능합니다</span>`;
+      }
+
+      // KPI Grid
+      const kpiWrap = document.getElementById('mix-kpi-grid');
+      const baseCostDiff = state.baseline ? Math.round(sim.cost - state.baseline.cost) : null;
+      kpiWrap.innerHTML = `
+        <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">예측 밀도</div>
+          <div class="text-base font-bold font-mono mt-0.5">${sim.density.toFixed(2)} <span class="text-xs font-normal text-[var(--muted-foreground)]">g/cm³</span></div>
+        </div>
+        <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">예상 원재료 단가</div>
+          <div class="text-base font-bold font-mono mt-0.5">₩${Math.round(sim.cost).toLocaleString()} <span class="text-xs font-normal text-[var(--muted-foreground)]">/kg</span></div>
+          ${baseCostDiff !== null ? `<div class="text-xs font-mono ${baseCostDiff <= 0 ? 'text-[var(--success)]' : 'text-[var(--warning)]'}">${baseCostDiff >= 0 ? '+' : ''}₩${baseCostDiff.toLocaleString()}</div>` : ''}
+        </div>
+        <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">공정 적합성</div>
+          <div class="text-sm font-bold mt-1 ${sim.feasible ? 'text-[var(--success)]' : 'text-[var(--warning)]'}">
+            ${sim.feasible ? '양호 (성형 가능)' : `주의 (${sim.warnings.length}건)`}
+          </div>
+        </div>
+        <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)]">
+          <div class="text-xs text-[var(--muted-foreground)]">활성 시너지</div>
+          <div class="text-sm font-bold mt-1 ${sim.synergies.length ? 'text-[var(--primary)]' : 'text-[var(--muted-foreground)]'}">
+            ${sim.synergies.length ? `${sim.synergies.length}개 보강 효과` : '선형 혼합 구간'}
+          </div>
+        </div>
+      `;
+
+      // Engineering Classification Summary
+      const p = sim.props;
+      let profileType = '균형형 엔지니어링 복합재';
+      let useCases = '범용 구조 하우징, 소비자 전자제품 외장';
+      if (p.stiffness >= 78 && p.tensile >= 75) {
+        profileType = '초고강성 구조용 복합재 (High-Modulus Composite)';
+        useCases = '드론/항공 프레임, 로보틱스 암, 스포츠 경량 부품';
+      } else if (p.flexibility >= 72 && p.hardness <= 55) {
+        profileType = '고유연 탄성체 컴파운드 (Flexible Elastomer)';
+        useCases = '웨어러블 밴드, 충격 흡수 댐퍼, 소프트 씰링';
+      } else if (p.thermal >= 82 && p.hardness >= 70) {
+        profileType = '고내열 산업용 엔지니어링 소재';
+        useCases = '자동차 엔진룸 부품, 반도체/전기 절연 하우징';
+      } else if (p.flexibility >= 52 && p.hardness >= 58) {
+        profileType = '강인화 하이브리드 소재 (Toughened Hybrid)';
+        useCases = '스마트폰 보호 케이스, 방호 기어, 내충격 범퍼';
+      }
+
+      document.getElementById('mix-classification').innerHTML = `
+        <div class="font-bold text-[var(--foreground)]">${profileType}</div>
+        <div class="text-[var(--muted-foreground)]">추천 응용 분야: ${useCases}</div>
+      `;
+
+      // Detailed 6 properties
+      document.getElementById('mix-props-detail').innerHTML = PROPS.map((prop) => {
+        const val = sim.props[prop.id];
+        const baseVal = state.baseline ? state.baseline.props[prop.id] : null;
+        const diff = baseVal !== null ? +(val - baseVal).toFixed(1) : null;
+        return `
+          <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-bold">${prop.label}</span>
+                <span class="text-xs text-[var(--muted-foreground)] ml-1.5">${prop.en}</span>
+              </div>
+              <div class="flex items-center gap-1.5 font-mono">
+                <span class="text-sm font-bold">${val}</span>
+                <span class="text-xs text-[var(--muted-foreground)]">/100</span>
+                ${diff !== null ? `<span class="text-xs ${diff > 0 ? 'text-[var(--success)]' : (diff < 0 ? 'text-[var(--error)]' : 'text-[var(--muted-foreground)]')}">(${diff >= 0 ? '+' : ''}${diff})</span>` : ''}
+              </div>
+            </div>
+            <div class="h-2 w-full rounded-full bg-[var(--card)] overflow-hidden">
+              <div class="h-full rounded-full bg-[var(--primary)] transition-all duration-150" style="width:${val}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+              <span class="truncate">${prop.desc}</span>
+              <span class="font-mono font-semibold text-[var(--foreground)] shrink-0 ml-2">${prop.formatReal(val, sim)}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Diagnostics
+      const diagWrap = document.getElementById('mix-diagnostics');
+      const itemsHtml = [];
+      for (const s of sim.synergies) {
+        itemsHtml.push(`<div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--success)]">✦ ${s}</div>`);
+      }
+      for (const w of sim.warnings) {
+        itemsHtml.push(`<div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--warning)]">⚠ ${w}</div>`);
+      }
+      if (itemsHtml.length === 0) {
+        itemsHtml.push(`<div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">특이 공정 경고 없이 안정적으로 혼합 가능한 조합입니다. 섬유(10~55%)나 나노 필러(2~12%)를 매트릭스에 조합하면 시너지 보강 효과를 확인할 수 있습니다.</div>`);
+      }
+      diagWrap.innerHTML = itemsHtml.join('');
+    }
+
+    // =========================================================================
+    // 8. RENDERERS — TAB 3 (MATERIAL LIBRARY & CUSTOM REGISTRATION)
+    // =========================================================================
+    function renderLibrary() {
+      const filterBar = document.getElementById('lib-filter-bar');
+      const filters = [['all', '전체'], ...Object.entries(CATEGORIES).map(([k, v]) => [k, v.badge])];
+      filterBar.innerHTML = filters.map(([k, lbl]) => `
+        <button type="button" onclick="setLibFilter('${k}')"
+          class="px-2.5 py-1 rounded-lg text-xs border transition-colors ${
+            state.libCatFilter === k
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold'
+              : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]'
+          }">
+          ${lbl}
+        </button>
+      `).join('');
+
+      const rows = MATERIALS.filter((m) => state.libCatFilter === 'all' || m.category === state.libCatFilter);
+      document.getElementById('lib-table-wrap').innerHTML = `
+        <table class="w-full text-xs text-left border-collapse min-w-[640px]">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+              <th class="py-2 pr-3 font-semibold">소재명</th>
+              <th class="py-2 px-2 font-semibold">분류</th>
+              <th class="py-2 px-2 font-semibold text-right">경도</th>
+              <th class="py-2 px-2 font-semibold text-right">강성</th>
+              <th class="py-2 px-2 font-semibold text-right">유연성</th>
+              <th class="py-2 px-2 font-semibold text-right">인장</th>
+              <th class="py-2 px-2 font-semibold text-right">내열</th>
+              <th class="py-2 px-2 font-semibold text-right">밀도</th>
+              <th class="py-2 pl-2 font-semibold text-right">단가(₩/kg)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--card-border)]">
+            ${rows.map((m) => `
+              <tr class="hover:bg-[var(--background)] transition-colors">
+                <td class="py-2.5 pr-3">
+                  <div class="font-bold text-[var(--foreground)]">${m.name}</div>
+                  <div class="text-[var(--muted-foreground)]">${m.note}</div>
+                </td>
+                <td class="py-2.5 px-2 whitespace-nowrap">
+                  <span class="px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">${CATEGORIES[m.category].badge}</span>
+                </td>
+                <td class="py-2.5 px-2 text-right font-mono">${m.props.hardness}</td>
+                <td class="py-2.5 px-2 text-right font-mono">${m.props.stiffness}</td>
+                <td class="py-2.5 px-2 text-right font-mono">${m.props.flexibility}</td>
+                <td class="py-2.5 px-2 text-right font-mono">${m.props.tensile}</td>
+                <td class="py-2.5 px-2 text-right font-mono">${m.props.thermal}</td>
+                <td class="py-2.5 px-2 text-right font-mono">${m.density.toFixed(2)}</td>
+                <td class="py-2.5 pl-2 text-right font-mono">₩${m.cost.toLocaleString()}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderCustomFormSliders() {
+      const wrap = document.getElementById('cm-sliders');
+      const editProps = PROPS.filter((p) => p.id !== 'lightweight');
+      wrap.innerHTML = editProps.map((p) => `
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-[var(--muted-foreground)]">${p.label}</span>
+            <span id="cm-val-${p.id}" class="font-mono font-bold">55</span>
+          </div>
+          <input id="cm-${p.id}" type="range" min="0" max="100" value="55"
+            oninput="document.getElementById('cm-val-${p.id}').textContent = this.value"
+            class="w-full h-1.5 cursor-pointer" />
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 9. INTERACTION HANDLERS
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['recommend', 'mixer', 'library'].forEach((t) => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] transition-colors';
+        } else {
+          btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors';
+        }
+      });
+      if (tab === 'mixer') renderMixer();
+      if (tab === 'library') renderLibrary();
+    }
+
+    let optTimer = null;
+    function scheduleOptimization() {
+      clearTimeout(optTimer);
+      optTimer = setTimeout(() => runOptimization(), 40);
+    }
+
+    function runOptimization(showNotify = false) {
+      const opts = {
+        maxMaterials: Number(document.getElementById('opt-max-mats').value) || 3,
+        maxCost: Number(document.getElementById('opt-max-cost').value) || 0,
+        strictFeasible: document.getElementById('opt-feasible').checked,
+        costPriority: document.getElementById('opt-cost-priority').checked,
+        allowedCats: state.allowedCats
+      };
+      const out = recommendFormulations(state.targets, state.weights, opts);
+      state.recommendations = out.results;
+      state.lastEvalMeta = { evalCount: out.evalCount, elapsedMs: out.elapsedMs };
+      state.selectedRecIdx = 0;
+      renderRecommendations();
+      if (showNotify) showToast(`최적 배합 탐색 완료 (${out.elapsedMs}ms)`);
+    }
+
+    function applyPreset(presetId) {
+      const pr = PRESETS.find((p) => p.id === presetId);
+      if (!pr) return;
+      state.activePreset = pr.id;
+      state.targets = { ...pr.targets };
+      state.weights = { ...pr.weights };
+      renderPresets();
+      renderTargetSliders();
+      runOptimization();
+    }
+
+    function resetTargets() {
+      state.activePreset = null;
+      state.targets = { hardness: 60, stiffness: 60, flexibility: 50, tensile: 60, thermal: 60, lightweight: 70 };
+      state.weights = { hardness: 2, stiffness: 2, flexibility: 2, tensile: 1, thermal: 1, lightweight: 1 };
+      renderPresets();
+      renderTargetSliders();
+      runOptimization();
+    }
+
+    function setTarget(propId, val) {
+      const numVal = Number(val);
+      if (state.activePreset !== null) {
+        state.activePreset = null;
+        renderPresets();
+      }
+      state.targets[propId] = numVal;
+      const valEl = document.getElementById(`tgt-val-${propId}`);
+      if (valEl) valEl.textContent = numVal;
+      const realEl = document.getElementById(`tgt-real-${propId}`);
+      const propDef = PROPS.find((p) => p.id === propId);
+      if (realEl && propDef) realEl.textContent = propDef.formatReal(numVal);
+      scheduleOptimization();
+    }
+
+    function setWeight(propId, w) {
+      state.activePreset = null;
+      state.weights[propId] = w;
+      renderPresets();
+      renderTargetSliders();
+      runOptimization();
+    }
+
+    function toggleCategoryFilter(cat) {
+      if (state.allowedCats.includes(cat)) {
+        if (state.allowedCats.length <= 1) {
+          showToast('최소 1개 이상의 소재군을 선택해야 합니다.');
+          return;
+        }
+        state.allowedCats = state.allowedCats.filter((c) => c !== cat);
+      } else {
+        state.allowedCats = [...state.allowedCats, cat];
+      }
+      renderCategoryFilters();
+      runOptimization();
+    }
+
+    function selectRecommendation(idx) {
+      state.selectedRecIdx = idx;
+      renderRecommendations();
+    }
+
+    function loadRecToMixer(idx) {
+      const rec = state.recommendations[idx];
+      if (!rec) return;
+      state.mix = rec.sim.items.map((it) => ({ id: it.id, weight: Math.round(it.weight * 100) }));
+      switchTab('mixer');
+      showToast('추천 배합을 시뮬레이터로 불러왔습니다.');
+    }
+
+    function updateMixWeight(idx, val, source = 'range') {
+      const clamped = clamp(Number(val) || 0, 0, 100);
+      state.mix[idx].weight = clamped;
+      if (source === 'range') {
+        const numEl = document.getElementById(`mix-num-${idx}`);
+        if (numEl) numEl.value = clamped;
+      } else {
+        const rangeEl = document.getElementById(`mix-range-${idx}`);
+        if (rangeEl) rangeEl.value = clamped;
+      }
+      renderMixer(false);
+    }
+
+    function normalizeMix() {
+      const sum = state.mix.reduce((a, b) => a + (Number(b.weight) || 0), 0);
+      if (sum <= 0) return;
+      let acc = 0;
+      state.mix.forEach((it, idx) => {
+        if (idx === state.mix.length - 1) {
+          it.weight = Math.max(0, 100 - acc);
+        } else {
+          it.weight = Math.round((it.weight / sum) * 100);
+          acc += it.weight;
+        }
+      });
+      renderMixer();
+      showToast('비율을 합계 100%로 정규화했습니다.');
+    }
+
+    function addMaterialToMix() {
+      const sel = document.getElementById('mix-add-select');
+      const id = sel.value;
+      if (!id) return;
+      if (state.mix.length >= 6) {
+        showToast('최대 6종까지 동시 배합할 수 있습니다.');
+        return;
+      }
+      // Take 15% proportionally from existing items
+      const total = state.mix.reduce((a, b) => a + b.weight, 0) || 100;
+      state.mix.forEach((it) => {
+        it.weight = Math.max(1, Math.round((it.weight / total) * 85));
+      });
+      const newSum = state.mix.reduce((a, b) => a + b.weight, 0);
+      state.mix.push({ id, weight: Math.max(5, 100 - newSum) });
+      renderMixer();
+    }
+
+    function removeMixItem(idx) {
+      if (state.mix.length <= 1) return;
+      state.mix.splice(idx, 1);
+      normalizeMix();
+    }
+
+    function saveBaseline() {
+      state.baseline = simulateBlend(state.mix);
+      renderMixer();
+      showToast('현재 배합을 비교 기준으로 저장했습니다.');
+    }
+
+    function clearBaseline() {
+      state.baseline = null;
+      renderMixer();
+    }
+
+    function copyMixToTargets() {
+      const sim = simulateBlend(state.mix);
+      state.activePreset = null;
+      for (const p of PROPS) {
+        state.targets[p.id] = Math.round(sim.props[p.id]);
+        state.weights[p.id] = 2;
+      }
+      renderPresets();
+      renderTargetSliders();
+      switchTab('recommend');
+      runOptimization();
+      showToast('현재 배합 물성 기준으로 대체 배합을 탐색했습니다.');
+    }
+
+    function exportMixJSON() {
+      const sim = simulateBlend(state.mix);
+      const payload = {
+        formulation: sim.items.map((it) => ({
+          id: it.id,
+          name: it.mat.name,
+          ratioPercent: Math.round(it.weight * 100)
+        })),
+        predictedProperties: sim.props,
+        density_g_cm3: +sim.density.toFixed(3),
+        estimatedCost_KRW_per_kg: Math.round(sim.cost),
+        synergies: sim.synergies,
+        warnings: sim.warnings
+      };
+      const text = JSON.stringify(payload, null, 2);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('배합 결과 JSON이 클립보드에 복사되었습니다.'));
+      } else {
+        showToast('JSON 생성 완료');
+      }
+    }
+
+    function setLibFilter(cat) {
+      state.libCatFilter = cat;
+      renderLibrary();
+    }
+
+    function handleAddCustomMaterial(e) {
+      e.preventDefault();
+      const name = document.getElementById('cm-name').value.trim();
+      if (!name) return;
+      const category = document.getElementById('cm-cat').value;
+      const density = Number(document.getElementById('cm-density').value) || 1.2;
+      const cost = Number(document.getElementById('cm-cost').value) || 10000;
+      const newMat = {
+        id: 'custom_' + Date.now(),
+        name,
+        short: name.slice(0, 8),
+        category,
+        density,
+        cost,
+        props: {
+          hardness: Number(document.getElementById('cm-hardness').value),
+          stiffness: Number(document.getElementById('cm-stiffness').value),
+          flexibility: Number(document.getElementById('cm-flexibility').value),
+          tensile: Number(document.getElementById('cm-tensile').value),
+          thermal: Number(document.getElementById('cm-thermal').value)
+        },
+        note: '사용자 커스텀 등록 소재'
+      };
+      MATERIALS.push(newMat);
+      savePersistedCustomMaterials();
+      document.getElementById('custom-mat-form').reset();
+      renderCustomFormSliders();
+      renderLibrary();
+      runOptimization();
+      showToast(`'${name}' 소재가 데이터베이스에 등록되었습니다.`);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+
+    // =========================================================================
+    // 9.5 THEME & LOCALSTORAGE PERSISTENCE
+    // =========================================================================
+    const CUSTOM_STORAGE_KEY = "matlab_sim_custom_materials_v1";
+    const THEME_STORAGE_KEY = "matlab_sim_theme_v1";
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      const btn = document.getElementById("theme-toggle");
+      if (btn) btn.textContent = theme === "dark" ? "라이트" : "다크";
+      try { localStorage.setItem(THEME_STORAGE_KEY, theme); } catch (_) {}
+    }
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute("data-theme") || "light";
+      applyTheme(cur === "dark" ? "light" : "dark");
+    }
+
+    function loadPersistedCustomMaterials() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          for (const m of parsed) {
+            if (m && m.id && m.name && !MATERIALS.some((x) => x.id === m.id)) {
+              MATERIALS.push(m);
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    function savePersistedCustomMaterials() {
+      try {
+        const customOnly = MATERIALS.filter((m) => String(m.id).startsWith("custom_"));
+        localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(customOnly));
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // 10. INITIALIZE
+    // =========================================================================
+    function init() {
+      let initTheme = "light";
+      try {
+        initTheme = localStorage.getItem(THEME_STORAGE_KEY) ||
+          (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      } catch (_) {}
+      applyTheme(initTheme);
+      loadPersistedCustomMaterials();
+      renderPresets();
+      renderTargetSliders();
+      renderCategoryFilters();
+      renderCustomFormSliders();
+      switchTab('recommend');
+      runOptimization();
+    }
+
+    init();
+  </script>
+</body>
+</html>
