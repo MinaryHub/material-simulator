@@ -127,20 +127,15 @@ jobs:
           gradle-version: 8.11.1
       - run: npm ci
       - run: npm run build:css && npm run sync:android
-      - name: Prepare Android Release Keystore
+      - name: Prepare Persistent Android Release Keystore
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          if [[ -n "$KEYSTORE_B64" ]]; then
-            echo "$KEYSTORE_B64" | base64 -d > android/app/release.keystore
-          else
-            keytool -genkeypair -v \
-              -keystore android/app/release.keystore \
-              -alias matlabsim \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass matlabsim2026 -keypass matlabsim2026 \
-              -dname "CN=MatLab Sim, OU=Engineering, O=knoxxr, L=Seoul, C=KR"
+          if [[ -z "$KEYSTORE_B64" ]]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 secret is missing! Refusing to generate an ephemeral key that would break in-place updates."
+            exit 1
           fi
+          echo "$KEYSTORE_B64" | base64 -d > android/app/release.keystore
       - name: Build Signed Release APK & Play Store AAB
         working-directory: android
         env:
@@ -148,12 +143,14 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle assembleRelease bundleRelease --no-daemon
-      - name: Collect Android Release Artifacts
+      - name: Verify APK Signature & Collect Artifacts
         run: |
           VERSION=$(node -p "require('./package.json').version")
           mkdir -p dist-android
           cp android/app/build/outputs/apk/release/app-release.apk "dist-android/MatLab-Sim-${VERSION}-android.apk"
           cp android/app/build/outputs/bundle/release/app-release.aab "dist-android/MatLab-Sim-${VERSION}-android.aab"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --print-certs "dist-android/MatLab-Sim-${VERSION}-android.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: android-dist
@@ -185,17 +182,18 @@ jobs:
           cat <<EOF > release_notes.md
           ## MatLab Sim Pro (${TAG}) — Tauri v2 초경량 네이티브 데스크톱 & Android 릴리즈
 
-          ### 주요 변경사항 (Tauri v2 마이그레이션)
-          - **설치 파일 용량 ~90% 이상 대폭 절감**: 기존 Electron(70~103 MB)에서 Rust + OS 네이티브 WebView 기반 **Tauri v2 (~3~10 MB)**로 완전 전환
-          - **초고속 기동 & 저메모리**: Chromium 중복 번들 제거로 실행 속도 및 메모리 효율 극대화
-          - **인앱 업데이트 확인 기능 추가**: 헤더의 \`업데이트 확인\` 버튼으로 GitHub 최신 릴리즈 확인 지원
-          - **상용 R&D 전 기능 유지**: 역설계·파레토 최적화, ASTM/ISO 실측 단위, 공정/배향/온습도 물리 모델, Physics-Informed GP ML 보정(±σ), Monte Carlo 공차/Cpk/토네이도, 베이지안 Mixture DOE, ESG·규제·상용화제 자동 처방, BOM CSV 및 PDF 기술 성적서
+          ### 주요 변경사항
+          - **Android 기존 앱 덮어쓰기(인플레이스) 업데이트 지원**: 고정 릴리즈 서명 키스토어(GitHub Secrets) + SemVer 연동 자동 증가 \`versionCode\`(v2.1.1 → \`20101\`) + 인앱 APK 다운로드/설치 연동(\`업데이트 확인\` 버튼)
+          - **초경량 Tauri v2 데스크톱**: Windows \`1.18 MB\`, macOS \`1.8~1.9 MB\`, Linux \`.deb\` \`1.60 MB\` 네이티브 바이너리
+          - **상용 R&D 전 기능**: 역설계·파레토 최적화, ASTM/ISO 실측 단위, 공정/배향/온습도 물리 모델, Physics-Informed GP ML 보정(±σ), Monte Carlo 공차/Cpk/토네이도, 베이지안 Mixture DOE, ESG·규제·상용화제 자동 처방, BOM CSV 및 PDF 기술 성적서
+
+          > **Android 업데이트 안내**: \`v2.1.1\`부터 영구 고정 서명 키(\`SHA-256: 7C:55:72:23:1A:CC:2D:B9:...\`)가 적용됩니다. 이전 임시 서명 빌드(\`v1.0.0\`~\`v2.1.0\`)가 설치된 경우 **이번 1회만 기존 앱 삭제 후 설치**하시면, 이후 모든 버전(\`v2.1.2\`, \`v2.2.0\`...)은 데이터 손실 없이 기존 앱 위로 바로 업데이트됩니다.
 
           ### 플랫폼별 다운로드
           - **Windows (x64)**: \`*-win-x64-setup.exe\` (NSIS 설치형) / \`*-win-x64.msi\` (기업 배포용 MSI)
           - **macOS (Apple Silicon / Intel)**: \`*-mac-arm64.dmg\` / \`*-mac-x64.dmg\`
           - **Linux (x64)**: \`*-linux-x86_64.AppImage\` / \`*-linux-amd64.deb\`
-          - **Android**: \`*-android.apk\` (직접 설치) / \`*-android.aab\` (Google Play 배포용 App Bundle)
+          - **Android**: \`*-android.apk\` (직접 설치·업데이트) / \`*-android.aab\` (Google Play 배포용 App Bundle)
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber

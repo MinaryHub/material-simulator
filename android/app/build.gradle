@@ -2,6 +2,13 @@ plugins {
     id 'com.android.application'
 }
 
+def pkgFile = file('../../package.json')
+def pkgJson = new groovy.json.JsonSlurper().parseText(pkgFile.text)
+def appVerName = pkgJson.version.toString()
+def verParts = appVerName.split('\\.').collect { it.replaceAll('[^0-9]', '') as Integer }
+def computedVerCode = (verParts[0] * 10000) + ((verParts.size() > 1 ? verParts[1] : 0) * 100) + (verParts.size() > 2 ? verParts[2] : 0)
+def appVerCode = System.getenv('ANDROID_VERSION_CODE') ? (System.getenv('ANDROID_VERSION_CODE') as Integer) : computedVerCode
+
 android {
     namespace 'com.knoxxr.materialsimulator'
     compileSdk 35
@@ -10,8 +17,8 @@ android {
         applicationId 'com.knoxxr.materialsimulator'
         minSdk 24
         targetSdk 35
-        versionCode 3
-        versionName '2.1.0'
+        versionCode appVerCode
+        versionName appVerName
     }
 
     signingConfigs {
@@ -21,6 +28,9 @@ android {
             storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD') ?: 'matlabsim2026'
             keyAlias System.getenv('ANDROID_KEY_ALIAS') ?: 'matlabsim'
             keyPassword System.getenv('ANDROID_KEY_PASSWORD') ?: 'matlabsim2026'
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
 

@@ -1590,7 +1590,16 @@
     event.target.value = '';
   }
 
-  const APP_VERSION = '2.1.0';
+  const APP_VERSION = '2.1.1';
+  function compareSemver(a, b) {
+    const pa = String(a || '0').split('.').map((x) => parseInt(x, 10) || 0);
+    const pb = String(b || '0').split('.').map((x) => parseInt(x, 10) || 0);
+    for (let i = 0; i < 3; i++) {
+      if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+    }
+    return 0;
+  }
+
   async function checkAppUpdate() {
     showToast('최신 릴리즈 확인 중...');
     try {
@@ -1600,8 +1609,19 @@
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
       const data = await resp.json();
       const latest = String(data.tag_name || '').replace(/^v/, '');
-      if (!latest || latest === APP_VERSION) {
+      if (!latest || compareSemver(latest, APP_VERSION) <= 0) {
         showToast(`현재 최신 버전 (v${APP_VERSION})을 사용 중입니다.`);
+        return;
+      }
+
+      const assets = Array.isArray(data.assets) ? data.assets : [];
+      const apkAsset = assets.find((a) => a && typeof a.name === 'string' && a.name.endsWith('.apk'));
+
+      if (window.AndroidBridge && typeof window.AndroidBridge.installUpdate === 'function' && apkAsset && apkAsset.browser_download_url) {
+        const ok = window.confirm(`새 버전 v${latest}이 출시되었습니다.\n기존 데이터를 유지한 채 바로 다운로드 및 업데이트할까요?`);
+        if (ok) {
+          window.AndroidBridge.installUpdate(apkAsset.browser_download_url, apkAsset.name);
+        }
       } else {
         showToast(`새 버전 v${latest} 출시! GitHub Releases에서 다운로드하세요.`);
       }
