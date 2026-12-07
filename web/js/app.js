@@ -163,6 +163,24 @@
   // =========================================================================
   // GLOBAL PROCESS & TAB NAVIGATION
   // =========================================================================
+  function updateProcessSummaryText() {
+    const el = document.getElementById('proc-summary-text');
+    if (!el) return;
+    const pShort = { injection: '사출', extrusion: '압출', compression: '압축', fdm: '3D프린팅' }[state.processCond.processType] || '사출';
+    const oShort = { '3d': '3D', '2d': '2D', '1d': '1D UD' }[state.processCond.orientation] || '3D';
+    el.textContent = `${pShort} · ${oShort} · ${state.processCond.ambientTemp}°C · ${state.processCond.humidity}%`;
+  }
+
+  function toggleMobileProcessBar() {
+    const body = document.getElementById('proc-controls-body');
+    const chev = document.getElementById('proc-toggle-chevron');
+    if (!body) return;
+    const isHidden = body.classList.contains('hidden');
+    body.classList.toggle('hidden', !isHidden);
+    body.classList.toggle('flex', isHidden);
+    if (chev) chev.textContent = isHidden ? '접기 ▴' : '설정 ▾';
+  }
+
   function updateProcessCond() {
     state.processCond = {
       processType: document.getElementById('proc-type').value,
@@ -172,6 +190,7 @@
     };
     document.getElementById('proc-temp-val').textContent = `${state.processCond.ambientTemp}°C`;
     document.getElementById('proc-hum-val').textContent = `${state.processCond.humidity}%`;
+    updateProcessSummaryText();
 
     if (MatSim.mlModel.trained) {
       MatSim.trainMLCalibration(state.experiments, state.processCond);
@@ -183,6 +202,7 @@
   }
 
   function switchTab(tab) {
+    const prevTab = state.activeTab;
     state.activeTab = tab;
     const tabs = ['recommend', 'mixer', 'sensitivity', 'mldoe', 'versions', 'library'];
     tabs.forEach((t) => {
@@ -194,6 +214,13 @@
             ? 'tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--primary)] text-[var(--primary-foreground)] transition-colors'
             : 'tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors';
       }
+      const mBtn = document.getElementById(`mnav-${t}`);
+      if (mBtn) {
+        mBtn.className =
+          t === tab
+            ? 'mnav-btn flex flex-col items-center justify-center py-1 rounded-lg transition-colors bg-[var(--secondary)] text-[var(--primary)] font-bold'
+            : 'mnav-btn flex flex-col items-center justify-center py-1 rounded-lg transition-colors text-[var(--muted-foreground)]';
+      }
     });
     if (tab === 'mixer') renderMixer(true);
     else if (tab === 'sensitivity') {
@@ -202,6 +229,10 @@
     } else if (tab === 'mldoe') renderMLDOE();
     else if (tab === 'versions') renderVersions();
     else if (tab === 'library') renderLibrary();
+
+    if (prevTab !== tab && window.innerWidth < 768) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
 
   // =========================================================================
@@ -211,8 +242,8 @@
     state.inputUnitMode = mode;
     const idxBtn = document.getElementById('unit-mode-index');
     const realBtn = document.getElementById('unit-mode-real');
-    idxBtn.className = `px-2.5 py-1 font-semibold ${mode === 'index' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] text-[var(--muted-foreground)]'}`;
-    realBtn.className = `px-2.5 py-1 font-semibold ${mode === 'real' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] text-[var(--muted-foreground)]'}`;
+    idxBtn.className = `px-2.5 py-1.5 sm:py-1 font-semibold ${mode === 'index' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] text-[var(--muted-foreground)]'}`;
+    realBtn.className = `px-2.5 py-1.5 sm:py-1 font-semibold ${mode === 'real' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] text-[var(--muted-foreground)]'}`;
     document.getElementById('target-unit-hint').textContent =
       mode === 'index'
         ? '지수(0~100)와 항목별 중요도를 지정하세요'
@@ -225,9 +256,9 @@
       const active = state.activePreset === pr.id;
       return `
         <button type="button" onclick="applyPreset('${pr.id}')"
-          class="px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+          class="px-3 py-2 sm:py-1.5 rounded-lg text-xs font-medium border whitespace-nowrap shrink-0 transition-colors ${
             active
-              ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold'
               : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--accent)]'
           }">
           ${pr.name}
@@ -246,39 +277,39 @@
       const disabledClass = w === 0 ? 'opacity-45' : '';
       return `
         <div class="space-y-1.5 ${disabledClass} transition-opacity">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="text-xs font-bold">${p.label}</span>
-              <span id="tgt-real-${p.id}" class="text-xs text-[var(--muted-foreground)] font-mono">${p.formatReal(val)}</span>
+              <span class="text-xs font-bold shrink-0">${p.label}</span>
+              <span id="tgt-real-${p.id}" class="text-xs text-[var(--muted-foreground)] font-mono truncate">${p.formatReal(val)}</span>
             </div>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 shrink-0">
               ${
                 state.inputUnitMode === 'real'
                   ? `<input id="tgt-real-in-${p.id}" type="number" step="${p.realStep}" min="${p.realMin}" max="${p.realMax}" value="${realVal}"
                       onchange="setTargetReal('${p.id}', this.value)"
-                      class="w-20 text-xs font-mono text-right px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]" />`
-                  : `<span id="tgt-val-${p.id}" class="text-xs font-mono font-bold w-7 text-right">${val}</span>`
+                      class="w-20 text-xs font-mono text-right px-2 py-1 rounded-md bg-[var(--background)] border border-[var(--border)]" />`
+                  : `<span id="tgt-val-${p.id}" class="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] min-w-[2.2rem] text-center">${val}</span>`
               }
-              <div class="inline-flex rounded-md border border-[var(--border)] overflow-hidden text-xs">
-                ${prioLabels
-                  .map(
-                    (lbl, idx) => `
-                  <button type="button" onclick="setWeight('${p.id}', ${idx})"
-                    class="px-2 py-0.5 transition-colors ${
-                      w === idx
-                        ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold'
-                        : 'bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-                    }">
-                    ${lbl}
-                  </button>`
-                  )
-                  .join('')}
-              </div>
             </div>
           </div>
           <input id="tgt-range-${p.id}" type="range" min="0" max="100" step="1" value="${val}"
             oninput="setTarget('${p.id}', this.value)"
-            class="w-full h-1.5 rounded-lg cursor-pointer" />
+            class="w-full rounded-lg cursor-pointer" />
+          <div class="grid grid-cols-4 rounded-lg border border-[var(--border)] overflow-hidden text-xs">
+            ${prioLabels
+              .map(
+                (lbl, idx) => `
+              <button type="button" onclick="setWeight('${p.id}', ${idx})"
+                class="py-1.5 sm:py-1 transition-colors border-r last:border-r-0 border-[var(--border)] ${
+                  w === idx
+                    ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold'
+                    : 'bg-[var(--background)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+                }">
+                ${lbl}
+              </button>`
+              )
+              .join('')}
+          </div>
         </div>
       `;
     }).join('');
@@ -1210,32 +1241,51 @@
     const tbl = document.getElementById('ml-exp-table');
     tbl.innerHTML = state.experiments.length
       ? `
-        <table class="w-full text-xs border-collapse min-w-[480px]">
-          <thead>
-            <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-              <th class="py-1.5 text-left">시편</th>
-              <th class="py-1.5 text-left">배합</th>
-              <th class="py-1.5 text-right">경도</th>
-              <th class="py-1.5 text-right">강성</th>
-              <th class="py-1.5 text-right">유연</th>
-              <th class="py-1.5 text-right">인장</th>
-              <th class="py-1.5 text-right">내열</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-[var(--card-border)]">
-            ${state.experiments.map((e) => `
-              <tr>
-                <td class="py-1.5 font-semibold">${e.label}</td>
-                <td class="py-1.5 text-[var(--muted-foreground)]">${e.items.map((x) => `${(MatSim.getMaterialById(x.id) || {}).short || x.id} ${x.weight}%`).join('+')}</td>
-                <td class="py-1.5 text-right font-mono">${e.measured.hardness}</td>
-                <td class="py-1.5 text-right font-mono">${e.measured.stiffness}</td>
-                <td class="py-1.5 text-right font-mono">${e.measured.flexibility}</td>
-                <td class="py-1.5 text-right font-mono">${e.measured.tensile}</td>
-                <td class="py-1.5 text-right font-mono">${e.measured.thermal}</td>
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-xs border-collapse min-w-[480px]">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-1.5 text-left">시편</th>
+                <th class="py-1.5 text-left">배합</th>
+                <th class="py-1.5 text-right">경도</th>
+                <th class="py-1.5 text-right">강성</th>
+                <th class="py-1.5 text-right">유연</th>
+                <th class="py-1.5 text-right">인장</th>
+                <th class="py-1.5 text-right">내열</th>
               </tr>
-            `).join('')}
-          </tbody>
-        </table>
+            </thead>
+            <tbody class="divide-y divide-[var(--card-border)]">
+              ${state.experiments.map((e) => `
+                <tr>
+                  <td class="py-1.5 font-semibold">${e.label}</td>
+                  <td class="py-1.5 text-[var(--muted-foreground)]">${e.items.map((x) => `${(MatSim.getMaterialById(x.id) || {}).short || x.id} ${x.weight}%`).join('+')}</td>
+                  <td class="py-1.5 text-right font-mono">${e.measured.hardness}</td>
+                  <td class="py-1.5 text-right font-mono">${e.measured.stiffness}</td>
+                  <td class="py-1.5 text-right font-mono">${e.measured.flexibility}</td>
+                  <td class="py-1.5 text-right font-mono">${e.measured.tensile}</td>
+                  <td class="py-1.5 text-right font-mono">${e.measured.thermal}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="md:hidden space-y-2">
+          ${state.experiments.map((e) => `
+            <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold">${e.label}</span>
+                <span class="text-[var(--muted-foreground)] truncate">${e.items.map((x) => `${(MatSim.getMaterialById(x.id) || {}).short || x.id} ${x.weight}%`).join(' + ')}</span>
+              </div>
+              <div class="grid grid-cols-5 gap-1 text-center font-mono bg-[var(--card)] rounded p-1.5 border border-[var(--card-border)]">
+                <div><span class="block text-[var(--muted-foreground)]">경도</span><strong>${e.measured.hardness}</strong></div>
+                <div><span class="block text-[var(--muted-foreground)]">강성</span><strong>${e.measured.stiffness}</strong></div>
+                <div><span class="block text-[var(--muted-foreground)]">유연</span><strong>${e.measured.flexibility}</strong></div>
+                <div><span class="block text-[var(--muted-foreground)]">인장</span><strong>${e.measured.tensile}</strong></div>
+                <div><span class="block text-[var(--muted-foreground)]">내열</span><strong>${e.measured.thermal}</strong></div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
       `
       : '';
 
@@ -1296,54 +1346,85 @@
   function renderVersions() {
     const wrap = document.getElementById('versions-table-wrap');
     if (!state.versions.length) {
-      wrap.innerHTML = '<p class="text-xs text-[var(--muted-foreground)] py-8 text-center">저장된 버전이 없습니다. 상단 "+ 현재 배합 저장" 또는 배합 랩의 "버전 저장" 버튼으로 시편 대안을 추가해 비교해 보세요.</p>';
+      wrap.innerHTML = '<p class="text-xs text-[var(--muted-foreground)] py-8 text-center">저장된 버전이 없습니다. 상단 "+ 현재 저장" 또는 배합 랩의 "버전 저장" 버튼으로 시편 대안을 추가해 비교해 보세요.</p>';
       return;
     }
     const minCost = Math.min(...state.versions.map((v) => v.cost));
     const minCo2 = Math.min(...state.versions.map((v) => v.co2));
     wrap.innerHTML = `
-      <table class="w-full text-xs border-collapse min-w-[760px]">
-        <thead>
-          <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-            <th class="py-2 pr-3 text-left">버전 / 저장시각</th>
-            <th class="py-2 px-2 text-left">배합 조성</th>
-            <th class="py-2 px-2 text-right">경도</th>
-            <th class="py-2 px-2 text-right">강성</th>
-            <th class="py-2 px-2 text-right">유연</th>
-            <th class="py-2 px-2 text-right">인장</th>
-            <th class="py-2 px-2 text-right">내열</th>
-            <th class="py-2 px-2 text-right">Izod</th>
-            <th class="py-2 px-2 text-right">밀도</th>
-            <th class="py-2 px-2 text-right">원가(₩/kg)</th>
-            <th class="py-2 px-2 text-right">CO₂</th>
-            <th class="py-2 pl-2 text-right">작업</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-[var(--card-border)]">
-          ${state.versions.map((v, idx) => `
-            <tr class="hover:bg-[var(--background)]">
-              <td class="py-2.5 pr-3">
-                <div class="font-bold">${v.name}</div>
-                <div class="text-[var(--muted-foreground)]">${v.savedAt}</div>
-              </td>
-              <td class="py-2.5 px-2 font-medium">${v.summary}</td>
-              <td class="py-2.5 px-2 text-right font-mono">${v.props.hardness}</td>
-              <td class="py-2.5 px-2 text-right font-mono">${v.props.stiffness}</td>
-              <td class="py-2.5 px-2 text-right font-mono">${v.props.flexibility}</td>
-              <td class="py-2.5 px-2 text-right font-mono">${v.props.tensile}</td>
-              <td class="py-2.5 px-2 text-right font-mono">${v.props.thermal}</td>
-              <td class="py-2.5 px-2 text-right font-mono">${v.izod}</td>
-              <td class="py-2.5 px-2 text-right font-mono">${v.density}</td>
-              <td class="py-2.5 px-2 text-right font-mono ${v.cost === minCost ? 'text-[var(--success)] font-bold' : ''}">₩${v.cost.toLocaleString()}</td>
-              <td class="py-2.5 px-2 text-right font-mono ${v.co2 === minCo2 ? 'text-[var(--success)] font-bold' : ''}">${v.co2}</td>
-              <td class="py-2.5 pl-2 text-right whitespace-nowrap">
-                <button type="button" onclick="loadVersionToMixer(${idx})" class="text-[var(--link)] font-semibold hover:underline mr-2">불러오기</button>
-                <button type="button" onclick="deleteVersion(${idx})" class="text-[var(--error)] hover:underline">삭제</button>
-              </td>
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-xs border-collapse min-w-[760px]">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+              <th class="py-2 pr-3 text-left">버전 / 저장시각</th>
+              <th class="py-2 px-2 text-left">배합 조성</th>
+              <th class="py-2 px-2 text-right">경도</th>
+              <th class="py-2 px-2 text-right">강성</th>
+              <th class="py-2 px-2 text-right">유연</th>
+              <th class="py-2 px-2 text-right">인장</th>
+              <th class="py-2 px-2 text-right">내열</th>
+              <th class="py-2 px-2 text-right">Izod</th>
+              <th class="py-2 px-2 text-right">밀도</th>
+              <th class="py-2 px-2 text-right">원가(₩/kg)</th>
+              <th class="py-2 px-2 text-right">CO₂</th>
+              <th class="py-2 pl-2 text-right">작업</th>
             </tr>
-          `).join('')}
-        </tbody>
-      </table>
+          </thead>
+          <tbody class="divide-y divide-[var(--card-border)]">
+            ${state.versions.map((v, idx) => `
+              <tr class="hover:bg-[var(--background)]">
+                <td class="py-2.5 pr-3">
+                  <div class="font-bold">${v.name}</div>
+                  <div class="text-[var(--muted-foreground)]">${v.savedAt}</div>
+                </td>
+                <td class="py-2.5 px-2 font-medium">${v.summary}</td>
+                <td class="py-2.5 px-2 text-right font-mono">${v.props.hardness}</td>
+                <td class="py-2.5 px-2 text-right font-mono">${v.props.stiffness}</td>
+                <td class="py-2.5 px-2 text-right font-mono">${v.props.flexibility}</td>
+                <td class="py-2.5 px-2 text-right font-mono">${v.props.tensile}</td>
+                <td class="py-2.5 px-2 text-right font-mono">${v.props.thermal}</td>
+                <td class="py-2.5 px-2 text-right font-mono">${v.izod}</td>
+                <td class="py-2.5 px-2 text-right font-mono">${v.density}</td>
+                <td class="py-2.5 px-2 text-right font-mono ${v.cost === minCost ? 'text-[var(--success)] font-bold' : ''}">₩${v.cost.toLocaleString()}</td>
+                <td class="py-2.5 px-2 text-right font-mono ${v.co2 === minCo2 ? 'text-[var(--success)] font-bold' : ''}">${v.co2}</td>
+                <td class="py-2.5 pl-2 text-right whitespace-nowrap">
+                  <button type="button" onclick="loadVersionToMixer(${idx})" class="text-[var(--link)] font-semibold hover:underline mr-2">불러오기</button>
+                  <button type="button" onclick="deleteVersion(${idx})" class="text-[var(--error)] hover:underline">삭제</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="md:hidden space-y-2.5">
+        ${state.versions.map((v, idx) => `
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-sm">${v.name}</div>
+                <div class="text-[var(--muted-foreground)]">${v.savedAt}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="loadVersionToMixer(${idx})" class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">불러오기</button>
+                <button type="button" onclick="deleteVersion(${idx})" class="px-2 py-1 rounded-lg text-[var(--error)] border border-[var(--border)]">삭제</button>
+              </div>
+            </div>
+            <div class="font-medium text-[var(--foreground)]">${v.summary}</div>
+            <div class="grid grid-cols-5 gap-1 text-center font-mono bg-[var(--card)] rounded-lg p-2 border border-[var(--card-border)]">
+              <div><span class="block text-[var(--muted-foreground)]">경도</span><strong>${v.props.hardness}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">강성</span><strong>${v.props.stiffness}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">유연</span><strong>${v.props.flexibility}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">인장</span><strong>${v.props.tensile}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">내열</span><strong>${v.props.thermal}</strong></div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[var(--muted-foreground)]">
+              <span>Izod ${v.izod} · 밀도 ${v.density}</span>
+              <span class="${v.cost === minCost ? 'text-[var(--success)] font-bold' : ''}">₩${v.cost.toLocaleString()}/kg</span>
+              <span class="${v.co2 === minCo2 ? 'text-[var(--success)] font-bold' : ''}">${v.co2} CO₂</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
     `;
   }
 
@@ -1366,7 +1447,7 @@
     const root = document.getElementById('print-report-root');
     root.innerHTML = `
       <div style="border-bottom: 2px solid #0f766e; padding-bottom: 10px; margin-bottom: 16px;">
-        <h1 style="font-size: 20px; font-weight: 700; margin: 0;">MatLab Sim Pro — 소재 배합 기술 검토 성적서</h1>
+        <h1 style="font-size: 20px; font-weight: 700; margin: 0;">MatLab Sim Pro v${APP_VERSION} — 소재 배합 기술 검토 성적서</h1>
         <div style="font-size: 12px; color: #475569; margin-top: 4px;">
           발행일시: ${nowStr} | 성형공정: ${MatSim.PROCESS_TYPES[state.processCond.processType].label} | 배향: ${MatSim.ORIENTATION_FACTORS[state.processCond.orientation].label} | 환경: ${state.processCond.ambientTemp}°C / ${state.processCond.humidity}%RH | ML보정: ${sim.mlCalibrated ? '활성' : '미적용'}
         </div>
@@ -1428,7 +1509,7 @@
     const filters = [['all', '전체'], ...Object.entries(MatSim.CATEGORIES).map(([k, v]) => [k, v.badge])];
     document.getElementById('lib-filter-bar').innerHTML = filters.map(([k, lbl]) => `
       <button type="button" onclick="setLibFilter('${k}')"
-        class="px-2 py-1 rounded-lg text-xs border ${
+        class="px-2.5 py-1.5 sm:py-1 rounded-lg text-xs border ${
           state.libCatFilter === k ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold' : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]'
         }">${lbl}</button>
     `).join('');
@@ -1442,43 +1523,70 @@
     });
 
     document.getElementById('lib-table-wrap').innerHTML = `
-      <table class="w-full text-xs text-left border-collapse min-w-[740px]">
-        <thead>
-          <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-            <th class="py-2 pr-2">소재명 / 그레이드</th>
-            <th class="py-2 px-1.5">인증</th>
-            <th class="py-2 px-1.5 text-right">경도</th>
-            <th class="py-2 px-1.5 text-right">강성</th>
-            <th class="py-2 px-1.5 text-right">유연</th>
-            <th class="py-2 px-1.5 text-right">인장</th>
-            <th class="py-2 px-1.5 text-right">내열</th>
-            <th class="py-2 px-1.5 text-right">밀도</th>
-            <th class="py-2 px-1.5 text-right">CO₂</th>
-            <th class="py-2 pl-1.5 text-right">단가</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-[var(--card-border)]">
-          ${rows.map((m) => `
-            <tr class="hover:bg-[var(--background)]">
-              <td class="py-2 pr-2">
-                <div class="font-bold">${m.name}</div>
-                <div class="text-[var(--muted-foreground)]">${m.grade || m.note} · 가공 ${m.procTemp[0]}~${m.procTemp[1]}°C</div>
-              </td>
-              <td class="py-2 px-1.5">
-                <div class="flex flex-wrap gap-1">${(m.tags || []).map((t) => `<span class="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">${t}</span>`).join('')}</div>
-              </td>
-              <td class="py-2 px-1.5 text-right font-mono">${m.props.hardness}</td>
-              <td class="py-2 px-1.5 text-right font-mono">${m.props.stiffness}</td>
-              <td class="py-2 px-1.5 text-right font-mono">${m.props.flexibility}</td>
-              <td class="py-2 px-1.5 text-right font-mono">${m.props.tensile}</td>
-              <td class="py-2 px-1.5 text-right font-mono">${m.props.thermal}</td>
-              <td class="py-2 px-1.5 text-right font-mono">${m.density.toFixed(2)}</td>
-              <td class="py-2 px-1.5 text-right font-mono">${m.co2}</td>
-              <td class="py-2 pl-1.5 text-right font-mono">₩${m.cost.toLocaleString()}</td>
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-xs text-left border-collapse min-w-[740px]">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+              <th class="py-2 pr-2">소재명 / 그레이드</th>
+              <th class="py-2 px-1.5">인증</th>
+              <th class="py-2 px-1.5 text-right">경도</th>
+              <th class="py-2 px-1.5 text-right">강성</th>
+              <th class="py-2 px-1.5 text-right">유연</th>
+              <th class="py-2 px-1.5 text-right">인장</th>
+              <th class="py-2 px-1.5 text-right">내열</th>
+              <th class="py-2 px-1.5 text-right">밀도</th>
+              <th class="py-2 px-1.5 text-right">CO₂</th>
+              <th class="py-2 pl-1.5 text-right">단가</th>
             </tr>
-          `).join('')}
-        </tbody>
-      </table>
+          </thead>
+          <tbody class="divide-y divide-[var(--card-border)]">
+            ${rows.map((m) => `
+              <tr class="hover:bg-[var(--background)]">
+                <td class="py-2 pr-2">
+                  <div class="font-bold">${m.name}</div>
+                  <div class="text-[var(--muted-foreground)]">${m.grade || m.note} · 가공 ${m.procTemp[0]}~${m.procTemp[1]}°C</div>
+                </td>
+                <td class="py-2 px-1.5">
+                  <div class="flex flex-wrap gap-1">${(m.tags || []).map((t) => `<span class="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">${t}</span>`).join('')}</div>
+                </td>
+                <td class="py-2 px-1.5 text-right font-mono">${m.props.hardness}</td>
+                <td class="py-2 px-1.5 text-right font-mono">${m.props.stiffness}</td>
+                <td class="py-2 px-1.5 text-right font-mono">${m.props.flexibility}</td>
+                <td class="py-2 px-1.5 text-right font-mono">${m.props.tensile}</td>
+                <td class="py-2 px-1.5 text-right font-mono">${m.props.thermal}</td>
+                <td class="py-2 px-1.5 text-right font-mono">${m.density.toFixed(2)}</td>
+                <td class="py-2 px-1.5 text-right font-mono">${m.co2}</td>
+                <td class="py-2 pl-1.5 text-right font-mono">₩${m.cost.toLocaleString()}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="md:hidden space-y-2.5">
+        ${rows.map((m) => `
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-[var(--foreground)]">${m.name}</div>
+                <div class="text-[var(--muted-foreground)]">${m.grade || m.note}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] shrink-0">${MatSim.CATEGORIES[m.category].badge}</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1 text-center font-mono bg-[var(--card)] rounded-lg p-1.5 border border-[var(--card-border)]">
+              <div><span class="block text-[var(--muted-foreground)]">경도</span><strong>${m.props.hardness}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">강성</span><strong>${m.props.stiffness}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">유연</span><strong>${m.props.flexibility}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">인장</span><strong>${m.props.tensile}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">내열</span><strong>${m.props.thermal}</strong></div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[var(--muted-foreground)]">
+              <span>밀도 ${m.density.toFixed(2)} · 가공 ${m.procTemp[0]}~${m.procTemp[1]}°C</span>
+              <span class="text-[var(--foreground)] font-semibold">₩${m.cost.toLocaleString()} · ${m.co2} CO₂</span>
+            </div>
+            <div class="flex flex-wrap gap-1">${(m.tags || []).map((t) => `<span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">${t}</span>`).join('')}</div>
+          </div>
+        `).join('')}
+      </div>
     `;
   }
 
@@ -1590,7 +1698,18 @@
     event.target.value = '';
   }
 
-  const APP_VERSION = '2.1.1';
+  const APP_VERSION = '2.2.0';
+  const APP_BUILD_CODE = 20200;
+
+  function renderVersionBadges() {
+    document.querySelectorAll('[data-app-version]').forEach((el) => {
+      el.textContent = `v${APP_VERSION}`;
+    });
+    document.querySelectorAll('[data-app-build]').forEach((el) => {
+      el.textContent = `Build ${APP_BUILD_CODE}`;
+    });
+  }
+
   function compareSemver(a, b) {
     const pa = String(a || '0').split('.').map((x) => parseInt(x, 10) || 0);
     const pb = String(b || '0').split('.').map((x) => parseInt(x, 10) || 0);
@@ -1633,6 +1752,7 @@
   // Expose handlers to global scope for inline HTML event attributes
   Object.assign(global, {
     checkAppUpdate,
+    toggleMobileProcessBar,
     toggleTheme,
     switchTab,
     updateProcessCond,
@@ -1695,6 +1815,8 @@
         (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (_) {}
     applyTheme(initTheme);
+    renderVersionBadges();
+    updateProcessSummaryText();
     loadPersisted();
     initMCPropSelect();
     renderPresets();
