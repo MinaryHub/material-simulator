@@ -1,6 +1,17 @@
-# MatLab Sim Pro v2.1 — 초경량 소재 배합 · 역설계 · ML/DOE 시뮬레이터 (Tauri v2 + Android)
+# MatLab Sim Pro v2.2 — 초경량 소재 배합 · 역설계 · ML/DOE 시뮬레이터 (Tauri v2 + Android)
+
+![MatLab Sim Pro Feature Graphic](screenshots/feature-graphic-1024x500.png)
 
 여러 소재를 조합했을 때 나타나는 물리적 특성을 정밀 예측하고, 목표 물성·원가·탄소발자국(LCA)·규제 조건을 만족하는 최적 배합과 다음 시편 실험 계획(DOE)까지 도출하는 **Rust/Tauri v2 초경량 크로스 플랫폼 오프라인 소재 개발 프로그램**입니다.
+
+### 미리보기
+| 데스크톱 (라이트 · 역설계/파레토) | 데스크톱 (다크 · 배합 랩/BOM) |
+| :---: | :---: |
+| ![Desktop Light](screenshots/desktop-01-inverse-pareto-light.png) | ![Desktop Dark](screenshots/desktop-02-mixer-bom-dark.png) |
+
+| 모바일 · 역설계 | 모바일 · 파레토 | 모바일 · 양산 공차 | 모바일 · 소재 DB |
+| :---: | :---: | :---: | :---: |
+| ![Phone 1](screenshots/phone-01-inverse-recommend.png) | ![Phone 2](screenshots/phone-02-pareto-tradeoff.png) | ![Phone 4](screenshots/phone-04-montecarlo-cpk.png) | ![Phone 6](screenshots/phone-06-material-db.png) |
 
 ## 다운로드 (GitHub Releases)
 

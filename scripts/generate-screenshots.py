@@ -1,0 +1,450 @@
+#!/usr/bin/env python3
+"""
+Generate store-ready screenshots for Google Play, Microsoft Store, macOS, Linux, and GitHub.
+Captures live rendered screens of MatLab Sim Pro v2.2.0 via Playwright Chromium.
+"""
+import base64
+import os
+import shutil
+import tempfile
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB_INDEX = (ROOT / "web" / "index.html").as_uri()
+OUT_DIR = ROOT / "screenshots"
+ICON_PATH = ROOT / "assets" / "icon.png"
+
+
+def img_to_data_uri(path: Path) -> str:
+    data = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f"data:image/png;base64,{data}"
+
+
+def compose_phone_promo(page, raw_img: Path, out_path: Path, badge: str, title: str, subtitle: str, dark_bg: bool):
+    bg_css = (
+        "linear-gradient(155deg, #0b111a 0%, #102530 55%, #0f3b3c 100%)"
+        if dark_bg
+        else "linear-gradient(155deg, #ecfdf5 0%, #e6f4f1 50%, #dbeafe 100%)"
+    )
+    fg = "#f8fafc" if dark_bg else "#0f172a"
+    sub_fg = "#cbd5e1" if dark_bg else "#334155"
+    badge_bg = "rgba(20, 184, 166, 0.18)" if dark_bg else "rgba(15, 118, 110, 0.12)"
+    badge_fg = "#5eead4" if dark_bg else "#0f766e"
+    frame_border = "#1e293b" if dark_bg else "#0f172a"
+    data_uri = img_to_data_uri(raw_img)
+
+    html = f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<style>
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  body {{
+    width: 1080px;
+    height: 1920px;
+    background: {bg_css};
+    font-family: "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 58px 64px 40px 64px;
+    overflow: hidden;
+  }}
+  .badge {{
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 22px;
+    border-radius: 999px;
+    background: {badge_bg};
+    color: {badge_fg};
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin-bottom: 18px;
+  }}
+  h1 {{
+    color: {fg};
+    font-size: 52px;
+    font-weight: 800;
+    line-height: 1.24;
+    text-align: center;
+    letter-spacing: -0.02em;
+    margin-bottom: 14px;
+    word-break: keep-all;
+  }}
+  p {{
+    color: {sub_fg};
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 1.38;
+    text-align: center;
+    margin-bottom: 34px;
+    word-break: keep-all;
+  }}
+  .phone {{
+    width: 756px;
+    height: 1440px;
+    background: {frame_border};
+    border-radius: 54px;
+    padding: 18px;
+    box-shadow: 0 32px 72px rgba(0, 0, 0, 0.35), 0 0 0 2px rgba(255,255,255,0.08) inset;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+  }}
+  .screen {{
+    width: 100%;
+    height: 100%;
+    border-radius: 38px;
+    overflow: hidden;
+    background: #0b111a;
+  }}
+  .screen img {{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+  }}
+</style>
+</head>
+<body>
+  <div class="badge">{badge}</div>
+  <h1>{title}</h1>
+  <p>{subtitle}</p>
+  <div class="phone">
+    <div class="screen"><img src="{data_uri}" alt="App Preview" /></div>
+  </div>
+</body>
+</html>"""
+    page.set_viewport_size({"width": 1080, "height": 1920})
+    page.set_content(html, wait_until="load")
+    page.screenshot(path=str(out_path))
+
+
+def compose_feature_graphic(page, raw_img_1: Path, raw_img_2: Path, out_path: Path):
+    icon_uri = img_to_data_uri(ICON_PATH)
+    shot1_uri = img_to_data_uri(raw_img_1)
+    shot2_uri = img_to_data_uri(raw_img_2)
+
+    html = f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<style>
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  body {{
+    width: 1024px;
+    height: 500px;
+    background: linear-gradient(135deg, #0b1320 0%, #0f2c36 55%, #0f5c56 100%);
+    font-family: "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 48px;
+    overflow: hidden;
+    position: relative;
+  }}
+  .left {{
+    width: 530px;
+    z-index: 2;
+  }}
+  .brand {{
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 18px;
+  }}
+  .brand img {{
+    width: 54px;
+    height: 54px;
+    border-radius: 13px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+  }}
+  .brand-text {{
+    color: #5eead4;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }}
+  .ver {{
+    display: inline-block;
+    margin-left: 8px;
+    padding: 3px 10px;
+    border-radius: 8px;
+    background: rgba(94, 234, 212, 0.16);
+    border: 1px solid rgba(94, 234, 212, 0.35);
+    color: #99f6e4;
+    font-size: 14px;
+    font-weight: 700;
+  }}
+  h1 {{
+    color: #ffffff;
+    font-size: 39px;
+    font-weight: 800;
+    line-height: 1.24;
+    letter-spacing: -0.02em;
+    margin-bottom: 14px;
+    word-break: keep-all;
+  }}
+  .desc {{
+    color: #cbd5e1;
+    font-size: 17px;
+    line-height: 1.45;
+    margin-bottom: 22px;
+    word-break: keep-all;
+  }}
+  .pills {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }}
+  .pill {{
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #f1f5f9;
+    font-size: 13px;
+    font-weight: 600;
+  }}
+  .right {{
+    position: relative;
+    width: 400px;
+    height: 500px;
+  }}
+  .mock {{
+    position: absolute;
+    width: 235px;
+    height: 440px;
+    background: #0f172a;
+    border-radius: 28px;
+    padding: 7px;
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255,255,255,0.14);
+    overflow: hidden;
+  }}
+  .mock img {{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    border-radius: 21px;
+    display: block;
+  }}
+  .mock-back {{
+    right: -12px;
+    top: 46px;
+    transform: rotate(6deg);
+    opacity: 0.92;
+  }}
+  .mock-front {{
+    left: 0;
+    top: 26px;
+    transform: rotate(-3deg);
+    z-index: 3;
+  }}
+</style>
+</head>
+<body>
+  <div class="left">
+    <div class="brand">
+      <img src="{icon_uri}" alt="Icon" />
+      <div class="brand-text">MatLab Sim Pro <span class="ver">v2.2.0</span></div>
+    </div>
+    <h1>소재 배합 · 역설계<br/>물성 시뮬레이터</h1>
+    <div class="desc">원하는 경도·강성·유연성에 맞는 최적 배합 추천부터<br/>파레토 분석·GP 머신러닝 보정·양산 공차 검증까지</div>
+    <div class="pills">
+      <span class="pill">100% 오프라인</span>
+      <span class="pill">파레토 최적화</span>
+      <span class="pill">GP ML · DOE</span>
+      <span class="pill">Monte Carlo Cpk</span>
+    </div>
+  </div>
+  <div class="right">
+    <div class="mock mock-back"><img src="{shot2_uri}" alt="Dark preview" /></div>
+    <div class="mock mock-front"><img src="{shot1_uri}" alt="Light preview" /></div>
+  </div>
+</body>
+</html>"""
+    page.set_viewport_size({"width": 1024, "height": 500})
+    page.set_content(html, wait_until="load")
+    page.screenshot(path=str(out_path))
+
+
+def main():
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ICON_PATH, OUT_DIR / "store-icon-512x512.png")
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+
+            # ------------------------------------------------------------------
+            # 1. CAPTURE MOBILE RAW SCREENS (390x760 @ 3x -> crisp 1170x2280)
+            # ------------------------------------------------------------------
+            m_ctx = browser.new_context(
+                viewport={"width": 390, "height": 760},
+                device_scale_factor=3,
+                has_touch=True,
+                is_mobile=True,
+            )
+            mp = m_ctx.new_page()
+            mp.goto(WEB_INDEX, wait_until="networkidle")
+            mp.wait_for_timeout(400)
+
+            set_theme_js = """(t) => {
+              document.documentElement.setAttribute('data-theme', t);
+              const btn = document.getElementById('theme-toggle');
+              if (btn) btn.textContent = t === 'dark' ? '라이트' : '다크';
+              const toast = document.getElementById('toast');
+              if (toast) toast.classList.add('hidden');
+            }"""
+
+            # Disable smooth scrolling so viewport snaps instantaneously without mid-animation artifacts
+            mp.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; }")
+
+            # Seed sample ML data + 2 saved versions so tabs 4 & 5 look rich
+            mp.evaluate("""() => {
+              loadSampleLabData();
+              quickSaveVersion();
+              applyPreset('drone_frame');
+              loadSelectedCandToMixer();
+              quickSaveVersion();
+              applyPreset('phone_case');
+              switchTab('recommend');
+              window.scrollTo(0, 0);
+              const toast = document.getElementById('toast');
+              if (toast) toast.classList.add('hidden');
+            }""")
+            mp.evaluate(set_theme_js, "light")
+            mp.wait_for_timeout(300)
+
+            # Shot 1: Inverse Design top (Light)
+            mp.evaluate("() => window.scrollTo(0, 0)")
+            mp.wait_for_timeout(150)
+            raw_m1 = tmp / "m1.png"
+            mp.screenshot(path=str(raw_m1))
+
+            # Shot 2: Pareto Trade-off & Candidate Cards (Dark)
+            mp.evaluate(set_theme_js, "dark")
+            mp.evaluate("""() => {
+              const card = document.getElementById('pareto-chart-wrap').closest('.rounded-xl');
+              const y = card.getBoundingClientRect().top + window.scrollY - 12;
+              window.scrollTo(0, y);
+            }""")
+            mp.wait_for_timeout(200)
+            raw_m2 = tmp / "m2.png"
+            mp.screenshot(path=str(raw_m2))
+
+            # Shot 3: Mixer Lab Radar + KPIs + Compliance (Light)
+            mp.evaluate("() => { switchTab('mixer'); }")
+            mp.evaluate(set_theme_js, "light")
+            mp.evaluate("""() => {
+              const card = document.getElementById('mix-radar-container').closest('.rounded-xl');
+              const y = card.getBoundingClientRect().top + window.scrollY - 12;
+              window.scrollTo(0, y);
+            }""")
+            mp.wait_for_timeout(200)
+            raw_m3 = tmp / "m3.png"
+            mp.screenshot(path=str(raw_m3))
+
+            # Shot 4: Monte Carlo Tolerance & Tornado (Dark)
+            mp.evaluate("() => { switchTab('sensitivity'); }")
+            mp.evaluate(set_theme_js, "dark")
+            mp.evaluate("""() => {
+              const el = document.getElementById('mc-kpi-row');
+              const y = el.getBoundingClientRect().top + window.scrollY - 12;
+              window.scrollTo(0, y);
+            }""")
+            mp.wait_for_timeout(200)
+            raw_m4 = tmp / "m4.png"
+            mp.screenshot(path=str(raw_m4))
+
+            # Shot 5: GP ML Calibration & Metrics top (Light)
+            mp.evaluate("() => { switchTab('mldoe'); window.scrollTo(0, 0); }")
+            mp.evaluate(set_theme_js, "light")
+            mp.wait_for_timeout(200)
+            raw_m5 = tmp / "m5.png"
+            mp.screenshot(path=str(raw_m5))
+
+            # Shot 6: Commercial Material DB Mobile Cards (Dark)
+            mp.evaluate("() => { switchTab('library'); window.scrollTo(0, 0); }")
+            mp.evaluate(set_theme_js, "dark")
+            mp.wait_for_timeout(200)
+            raw_m6 = tmp / "m6.png"
+            mp.screenshot(path=str(raw_m6))
+
+            m_ctx.close()
+
+            # ------------------------------------------------------------------
+            # 2. COMPOSE 6 GOOGLE PLAY PHONE PROMO SCREENSHOTS (1080x1920)
+            # ------------------------------------------------------------------
+            comp_ctx = browser.new_context(viewport={"width": 1080, "height": 1920}, device_scale_factor=1)
+            cp = comp_ctx.new_page()
+
+            promos = [
+                (raw_m1, "phone-01-inverse-recommend.png", "역설계 · 목표 물성 추천", "원하는 물성만 입력하면\n최적 소재·비율을 추천", "경도·강성·유연성 목표치와 ASTM 실측 단위 지원", False),
+                (raw_m2, "phone-02-pareto-tradeoff.png", "파레토 다목적 최적화", "성능·원가·탄소발자국\n파레토 곡선으로 비교", "비지배 최적해 위 점을 탭해 최적 절충점 선택", True),
+                (raw_m3, "phone-03-mixer-bom.png", "복합재 배합 랩 · BOM", "실시간 물성 시뮬레이션과\n상용화제 자동 처방", "Halpin-Tsai 모델 · 배치 BOM CSV · PDF 성적서", False),
+                (raw_m4, "phone-04-montecarlo-cpk.png", "Monte Carlo 양산 공차", "500회 확률 시뮬레이션으로\n양산 합격률 · Cpk 검증", "분포 히스토그램과 원료 민감도 토네이도 차트", True),
+                (raw_m5, "phone-05-ml-doe.png", "GP 머신러닝 보정 · DOE", "실측 데이터로 AI 보정하고\n다음 시편 실험까지 설계", "95% 신뢰구간(±σ) 표시 · 베이지안 Mixture DOE", False),
+                (raw_m6, "phone-06-material-db.png", "21종 상용 그레이드 TDS", "모바일 카드 뷰로 한눈에 보는\n소재 DB · 원가 · 인증", "RoHS·FDA·UL94 V-0·친환경 필터 & 오프라인 동작", True),
+            ]
+            for raw_p, fname, badge, title, sub, dark_bg in promos:
+                compose_phone_promo(cp, raw_p, OUT_DIR / fname, badge, title.replace("\n", "<br/>"), sub, dark_bg)
+                print(f"Created {fname} (1080x1920)")
+
+            # Feature Graphic (1024x500)
+            compose_feature_graphic(cp, raw_m1, raw_m2, OUT_DIR / "feature-graphic-1024x500.png")
+            print("Created feature-graphic-1024x500.png (1024x500)")
+            comp_ctx.close()
+
+            # ------------------------------------------------------------------
+            # 3. CAPTURE 4 DESKTOP / TABLET SCREENSHOTS (1920x1080)
+            # ------------------------------------------------------------------
+            d_ctx = browser.new_context(viewport={"width": 1280, "height": 720}, device_scale_factor=1.5)
+            dp = d_ctx.new_page()
+            dp.goto(WEB_INDEX, wait_until="networkidle")
+            dp.wait_for_timeout(400)
+
+            dp.evaluate("""() => {
+              loadSampleLabData();
+              applyPreset('phone_case');
+              switchTab('recommend');
+              window.scrollTo(0, 0);
+            }""")
+            dp.evaluate(set_theme_js, "light")
+            dp.wait_for_timeout(300)
+            dp.screenshot(path=str(OUT_DIR / "desktop-01-inverse-pareto-light.png"))
+            print("Created desktop-01-inverse-pareto-light.png (1920x1080)")
+
+            dp.evaluate("() => { switchTab('mixer'); window.scrollTo(0, 0); }")
+            dp.evaluate(set_theme_js, "dark")
+            dp.wait_for_timeout(300)
+            dp.screenshot(path=str(OUT_DIR / "desktop-02-mixer-bom-dark.png"))
+            print("Created desktop-02-mixer-bom-dark.png (1920x1080)")
+
+            dp.evaluate("() => { switchTab('sensitivity'); window.scrollTo(0, 0); }")
+            dp.evaluate(set_theme_js, "light")
+            dp.wait_for_timeout(300)
+            dp.screenshot(path=str(OUT_DIR / "desktop-03-montecarlo-light.png"))
+            print("Created desktop-03-montecarlo-light.png (1920x1080)")
+
+            dp.evaluate("() => { switchTab('mldoe'); window.scrollTo(0, 0); }")
+            dp.evaluate(set_theme_js, "dark")
+            dp.wait_for_timeout(300)
+            dp.screenshot(path=str(OUT_DIR / "desktop-04-mldoe-dark.png"))
+            print("Created desktop-04-mldoe-dark.png (1920x1080)")
+
+            d_ctx.close()
+            browser.close()
+
+    print("\nAll store screenshots generated successfully in:", OUT_DIR)
+
+
+if __name__ == "__main__":
+    main()
