@@ -38,13 +38,24 @@
       })
       .join('');
 
+    const radarShortEn = {
+      hardness: 'Hardness',
+      stiffness: 'Stiffness',
+      flexibility: 'Flexibility',
+      tensile: 'Strength',
+      thermal: 'Heat',
+      lightweight: 'Lightness'
+    };
+
     const axes = PROPS.map((p, i) => {
       const [x2, y2] = pt(i, 100);
       const angle = -Math.PI / 2 + (2 * Math.PI * i) / n;
       const lx = cx + (rMax + 24) * Math.cos(angle);
       const ly = cy + (rMax + 20) * Math.sin(angle);
       const anchor = Math.abs(Math.cos(angle)) < 0.2 ? 'middle' : Math.cos(angle) > 0 ? 'start' : 'end';
-      const lbl = MatSim.propLabel ? MatSim.propLabel(p) : p.label;
+      const lbl = MatSim.isEn && MatSim.isEn()
+        ? (radarShortEn[p.id] || p.en)
+        : (p.label || '').split(' (')[0];
       return `
         <line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--border)" stroke-width="1" />
         <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="${anchor}" fill="var(--foreground)" font-size="12" font-weight="600">${lbl}</text>
@@ -218,9 +229,9 @@
         <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="var(--background)" rx="6" />
         ${bars}
         <line x1="${lslX}" y1="${padT}" x2="${lslX}" y2="${padT + plotH}" stroke="var(--warning)" stroke-width="2" stroke-dasharray="4,3" />
-        <text x="${lslX}" y="${padT - 5}" text-anchor="middle" fill="var(--warning)" font-size="12" font-weight="700">LSL ${mc.lsl}</text>
+        <text x="${lslX}" y="${padT - 5}" text-anchor="middle" fill="var(--warning)" font-size="12" font-weight="700">${tr('최소', 'Min')} ${mc.lsl}</text>
         <line x1="${uslX}" y1="${padT}" x2="${uslX}" y2="${padT + plotH}" stroke="var(--warning)" stroke-width="2" stroke-dasharray="4,3" />
-        <text x="${uslX}" y="${padT - 5}" text-anchor="middle" fill="var(--warning)" font-size="12" font-weight="700">USL ${mc.usl}</text>
+        <text x="${uslX}" y="${padT - 5}" text-anchor="middle" fill="var(--warning)" font-size="12" font-weight="700">${tr('최대', 'Max')} ${mc.usl}</text>
         <line x1="${meanX}" y1="${padT}" x2="${meanX}" y2="${padT + plotH}" stroke="var(--foreground)" stroke-width="1.5" />
         <text x="${padL}" y="${H - 10}" text-anchor="start" fill="var(--muted-foreground)" font-size="12">${mc.spanLo.toFixed(1)}</text>
         <text x="${padL + plotW / 2}" y="${H - 10}" text-anchor="middle" fill="var(--foreground)" font-size="12" font-weight="600">${tr('평균', 'Mean')} ${mc.mean} ± ${mc.std}</text>

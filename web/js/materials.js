@@ -15,18 +15,18 @@
   }
 
   const CATEGORIES = {
-    matrix: { label: '고분자 수지', labelEn: 'Polymer Matrix', badge: '수지', badgeEn: 'Matrix', desc: '구조적 기지(Matrix) 역할' },
-    elastomer: { label: '탄성체/고무', labelEn: 'Elastomer', badge: '탄성체', badgeEn: 'Elastomer', desc: '유연성·충격 흡수 부여' },
-    fiber: { label: '강화 섬유', labelEn: 'Reinforcing Fiber', badge: '섬유', badgeEn: 'Fiber', desc: '강성·인장강도 대폭 보강' },
-    additive: { label: '기능성 첨가제', labelEn: 'Functional Additive', badge: '첨가제', badgeEn: 'Additive', desc: '경도·난연·상용성·유연성 개질' }
+    matrix: { label: '기본 플라스틱 (수지)', labelEn: 'Base Plastic (Matrix)', badge: '플라스틱', badgeEn: 'Plastic', desc: '형태를 이루는 기본 원료', descEn: 'Main structural base resin' },
+    elastomer: { label: '고무 · 탄성체', labelEn: 'Rubber / Elastic', badge: '고무·탄성', badgeEn: 'Rubber', desc: '부드러운 감촉과 충격 흡수', descEn: 'Soft feel & shock absorption' },
+    fiber: { label: '강화 섬유', labelEn: 'Strength Fiber', badge: '강화섬유', badgeEn: 'Fiber', desc: '단단함과 버티는 힘을 크게 보강', descEn: 'Dramatically boosts rigidity & strength' },
+    additive: { label: '기능성 첨가제', labelEn: 'Helper Additive', badge: '첨가제', badgeEn: 'Additive', desc: '경도·난연·혼합 안정·유연성 조절', descEn: 'Tunes hardness, flame safety, bonding, or flex' }
   };
 
   const COMPLIANCE_TAGS = {
-    RoHS: { label: 'RoHS', labelEn: 'RoHS', desc: '유해물질 제한 지침 충족', descEn: 'Restriction of Hazardous Substances' },
-    REACH: { label: 'REACH', labelEn: 'REACH', desc: 'EU 화학물질 안전 등록 충족', descEn: 'EU Chemical Safety Compliant' },
-    FDA: { label: 'FDA 식품접촉', labelEn: 'FDA Food-Safe', desc: '식품·피부 접촉 안전 등급', descEn: 'Food & Skin Contact Safe' },
-    'UL94-V0': { label: 'UL94 V-0 난연', labelEn: 'UL94 V-0 FR', desc: '고난연 등급 충족 잠재력', descEn: 'Flame Retardant UL94 V-0 Capable' },
-    ECO: { label: '친환경/PCR·바이오', labelEn: 'ECO / Bio·PCR', desc: '바이오 유래 또는 재활용 원료', descEn: 'Bio-derived or Recycled Content' }
+    RoHS: { label: 'RoHS (유해물질 Free)', labelEn: 'RoHS Safe', desc: '유해물질 제한 지침 충족', descEn: 'Restriction of Hazardous Substances' },
+    REACH: { label: 'REACH (EU 안전)', labelEn: 'REACH Safe', desc: 'EU 화학물질 안전 등록 충족', descEn: 'EU Chemical Safety Compliant' },
+    FDA: { label: 'FDA 피부·식품 안전', labelEn: 'FDA Skin/Food Safe', desc: '식품·피부 접촉 안전 등급', descEn: 'Food & Skin Contact Safe' },
+    'UL94-V0': { label: 'UL94 V-0 (불에 잘 안 탐)', labelEn: 'UL94 V-0 Flame Safe', desc: '고난연 등급 충족 잠재력', descEn: 'Flame Retardant UL94 V-0 Capable' },
+    ECO: { label: '친환경 (바이오·재생)', labelEn: 'ECO (Bio/Recycled)', desc: '바이오 유래 또는 재활용 원료', descEn: 'Bio-derived or Recycled Content' }
   };
 
   const CHART_COLORS = [
@@ -41,9 +41,11 @@
   const PROPS = [
     {
       id: 'hardness',
-      label: '경도',
+      label: '경도 (표면 단단함)',
       en: 'Hardness',
-      unitLabel: 'Shore D 환산',
+      unitLabel: 'Shore A/D',
+      simple: '눌렀을 때 단단함 · 긁힘 저항',
+      simpleEn: 'Surface firmness & scratch resistance',
       desc: '표면 압입 및 스크래치 저항성 (ASTM D2240)',
       descEn: 'Surface indentation & scratch resistance (ASTM D2240)',
       realMin: 15,
@@ -58,9 +60,11 @@
     },
     {
       id: 'stiffness',
-      label: '강성',
+      label: '강성 (안 휘어짐)',
       en: 'Stiffness',
       unitLabel: 'GPa (탄성계수)',
+      simple: '힘을 줬을 때 휘어지지 않고 버티는 힘',
+      simpleEn: 'Resistance to bending under load (Rigidity)',
       desc: '인장·굴곡 탄성계수 (ISO 527 / ASTM D790)',
       descEn: 'Tensile & flexural modulus (ISO 527 / ASTM D790)',
       realMin: 0.01,
@@ -78,9 +82,11 @@
     },
     {
       id: 'flexibility',
-      label: '유연성',
+      label: '유연성 (부드럽게 휨)',
       en: 'Flexibility',
-      unitLabel: '% (파단신율)',
+      unitLabel: '% (늘어남)',
+      simple: '부러지지 않고 구부러지거나 늘어나는 정도',
+      simpleEn: 'How far it bends or stretches before snapping',
       desc: '파단 없이 굽히고 늘어나는 능력 (ASTM D638)',
       descEn: 'Elongation at break & bendability (ASTM D638)',
       realMin: 1,
@@ -93,15 +99,17 @@
       },
       formatReal: (v) => {
         const pct = 0.5 * Math.pow(1300, clamp(v, 0, 100) / 100);
-        const pfx = tr('신율 ', 'Elong. ');
+        const pfx = tr('늘어남 ', 'Stretch ');
         return pct < 10 ? `${pfx}${pct.toFixed(1)}%` : `${pfx}${Math.round(pct)}%`;
       }
     },
     {
       id: 'tensile',
-      label: '인장강도',
-      en: 'Tensile',
+      label: '인장강도 (당김 버팀)',
+      en: 'Pull Strength',
       unitLabel: 'MPa (인장강도)',
+      simple: '양쪽으로 당겼을 때 끊어지지 않는 힘',
+      simpleEn: 'Max pulling force before tearing (Tensile)',
       desc: '최대 인장 파괴 응력 (ISO 527)',
       descEn: 'Ultimate tensile strength (ISO 527)',
       realMin: 5,
@@ -119,9 +127,11 @@
     },
     {
       id: 'thermal',
-      label: '내열성',
-      en: 'Thermal',
-      unitLabel: '°C (HDT/연속사용)',
+      label: '내열성 (열 견딤)',
+      en: 'Heat Resistance',
+      unitLabel: '°C (변형온도)',
+      simple: '열에 녹거나 휘어지지 않고 버티는 온도',
+      simpleEn: 'Max temp before softening under load (HDT)',
       desc: '열변형온도 HDT @0.45MPa (ISO 75)',
       descEn: 'Heat deflection temp HDT @0.45MPa (ISO 75)',
       realMin: 40,
@@ -133,9 +143,11 @@
     },
     {
       id: 'lightweight',
-      label: '경량성',
-      en: 'Lightweight',
-      unitLabel: 'g/cm³ (목표 밀도)',
+      label: '경량성 (가벼움)',
+      en: 'Light Weight',
+      unitLabel: 'g/cm³ (밀도)',
+      simple: '같은 크기일 때 얼마나 가벼운지 (물=1.0)',
+      simpleEn: 'How light it feels for its size (Water = 1.0)',
       desc: '비중이 낮아 가벼운 정도 (ISO 1183)',
       descEn: 'Low specific gravity / weight savings (ISO 1183)',
       realMin: 0.85,
@@ -457,6 +469,88 @@
     }
   ];
 
+  // Calibrated real-world everyday benchmarks aligned with the engineering unit curves above
+  const REAL_WORLD_BENCHMARKS = {
+    hardness: [
+      { max: 15, en: 'Silicone watch strap / gel insole', ko: '실리콘 시계줄 · 젤 깔창 수준' },
+      { max: 30, en: 'Pencil eraser / sneaker outsole', ko: '지우개 · 운동화 밑창 수준' },
+      { max: 44, en: 'Car tire tread / soft phone bumper', ko: '자동차 타이어 · 말랑한 폰 범퍼 수준' },
+      { max: 57, en: 'Shopping cart wheel / flexible container lid', ko: '쇼핑카트 바퀴 · 유연한 반찬통 뚜껑 수준' },
+      { max: 69, en: 'Hard phone case / soda bottle cap', ko: '하드 폰케이스 · 페트병 뚜껑 수준' },
+      { max: 81, en: 'LEGO brick / construction hard hat', ko: '레고 블록 · 산업용 안전모 수준' },
+      { max: 91, en: 'Bowling ball / bike helmet outer shell', ko: '볼링공 · 자전거 헬멧 외피 수준' },
+      { max: 100, en: 'Ceramic coating / industrial epoxy floor', ko: '세라믹 코팅 · 고경도 에폭시 바닥 수준' }
+    ],
+    stiffness: [
+      { max: 16, en: 'Rubber band / soft silicone tube', ko: '고무줄 · 말랑한 실리콘 튜브 수준' },
+      { max: 32, en: 'Sneaker foam sole / soft TPU tool grip', ko: '운동화 쿠션 · 유연한 TPU 손잡이 수준' },
+      { max: 47, en: 'Squeeze bottle / flexible plastic ruler', ko: '말랑한 튜브 용기 · 휘어지는 플라스틱 자 수준' },
+      { max: 59, en: 'LEGO brick / laptop plastic body (ABS/PC)', ko: '레고 블록 · 노트북 플라스틱 외장 수준' },
+      { max: 71, en: 'Hardwood plank / fiberglass fishing rod', ko: '단단한 원목 · 유리섬유 낚싯대 수준' },
+      { max: 82, en: 'Power drill housing / reinforced skateboard', ko: '전동드릴 하우징 · 강화 보드 수준' },
+      { max: 92, en: 'Aluminum bike frame (~70 GPa)', ko: '알루미늄 자전거 프레임 수준 (~70 GPa)' },
+      { max: 100, en: 'Carbon racing frame / structural steel (~200 GPa)', ko: '카본 레이싱 프레임 · 구조용 강철 수준' }
+    ],
+    flexibility: [
+      { max: 20, en: 'Ceramic mug / carbon plate (snaps if bent)', ko: '도자기 · 카본 판재 수준 (거의 안 휘어짐)' },
+      { max: 38, en: 'Acrylic ruler / rigid epoxy (slight flex only)', ko: '아크릴 자 · 단단한 에폭시 수준 (살짝만 휨)' },
+      { max: 55, en: 'Credit card / sturdy plastic clip', ko: '신용카드 · 단단한 플라스틱 클립 수준' },
+      { max: 70, en: 'Zip tie / folding plastic lid hinge', ko: '케이블 타이 · 접히는 뚜껑 경첩 수준' },
+      { max: 84, en: 'Flexible TPU phone case / sport strap', ko: '유연한 TPU 폰케이스 · 스포츠 밴드 수준' },
+      { max: 100, en: 'Silicone band / rubber glove (stretches far)', ko: '실리콘 밴드 · 고무장갑처럼 쭉 늘어남' }
+    ],
+    tensile: [
+      { max: 24, en: 'Silicone band / grocery bag film', ko: '실리콘 밴드 · 비닐봉지 필름 수준' },
+      { max: 42, en: 'Water bottle / household plastic (30–70 MPa)', ko: '일반 플라스틱 · 생수병 수준 (30~70 MPa)' },
+      { max: 58, en: 'Nylon climbing strap / reinforced gear', ko: '나일론 등산 스트랩 · 강화 플라스틱 부품 수준' },
+      { max: 72, en: 'Aluminum 6061 / mild steel (~350 MPa)', ko: '알루미늄 6061 · 일반 연강 수준 (~350 MPa)' },
+      { max: 86, en: 'Titanium / high-strength car body steel', ko: '티타늄 · 자동차 초고장력 강판 수준' },
+      { max: 100, en: 'Aerospace carbon / Kevlar bulletproof fiber', ko: '항공용 카본 · 케블라 방탄 섬유 수준' }
+    ],
+    thermal: [
+      { max: 15, en: 'Room temp / warm tap water (warps in hot car)', ko: '실내 상온 · 따뜻한 물 (여름 차 안 변형 주의)' },
+      { max: 30, en: 'Boiling water (100°C) / dishwasher container', ko: '끓는 물(100°C) · 식기세척기 용기 수준' },
+      { max: 48, en: 'Steam sterilizer / hot car dashboard (~150°C)', ko: '열탕 소독 · 뜨거운 차량 대시보드 수준' },
+      { max: 66, en: 'Oven silicone mold / air-fryer housing (~200°C)', ko: '오븐 실리콘 몰드 · 에어프라이어 외장 수준' },
+      { max: 84, en: 'Car engine bay / solder-safe connector (~250°C)', ko: '자동차 엔진룸 · 납땜 내열 커넥터 수준' },
+      { max: 100, en: 'Aerospace PEEK / non-stick pan grade (~300°C)', ko: '항공·반도체 초고내열 · 프라이팬 코팅급' }
+    ],
+    lightweight: [
+      { max: 29, en: 'Glass / aluminum heft (~2.3–2.7 g/cm³)', ko: '강화유리 · 알루미늄과 비슷한 묵직함' },
+      { max: 54, en: 'Glass-filled part / magnesium alloy feel', ko: '유리섬유 복합재 · 마그네슘 합금 수준' },
+      { max: 74, en: 'Carbon composite (~half the weight of aluminum)', ko: '카본 복합재 (알루미늄의 절반 무게)' },
+      { max: 90, en: 'Standard light plastic (like water / LEGO)', ko: '물과 비슷한 가벼운 플라스틱 (레고 · 폰케이스)' },
+      { max: 100, en: 'Floats on water! (like ice / bottle cap)', ko: '물에 뜰 만큼 가벼움 (얼음 · 페트병 뚜껑 수준)' }
+    ]
+  };
+
+  function getRealWorldExample(propId, score, sim) {
+    let val = clamp(Number(score) || 0, 0, 100);
+    if (propId === 'lightweight' && sim && typeof sim.density === 'number') {
+      val = densityToLightweight(sim.density);
+    }
+    const tiers = REAL_WORLD_BENCHMARKS[propId];
+    if (!tiers) return { en: '', ko: '' };
+    for (const tier of tiers) {
+      if (val <= tier.max) return tier;
+    }
+    return tiers[tiers.length - 1];
+  }
+
+  function realWorldExample(propId, score, sim) {
+    const ex = getRealWorldExample(propId, score, sim);
+    return tr(ex.ko, ex.en);
+  }
+
+  function izodExample(izod) {
+    const v = Number(izod) || 0;
+    if (v < 10) return tr('아크릴·유리처럼 낙하 충격에 약함', 'Brittle like acrylic / glass');
+    if (v < 25) return tr('일반 생활 플라스틱 수준', 'Standard household plastic');
+    if (v < 50) return tr('여행용 캐리어 · ABS 수준', 'Tough suitcase shell (ABS)');
+    if (v < 80) return tr('안전 고글 · 폴리카보네이트급', 'Safety goggles / PC shield');
+    return tr('고무 범퍼 · 충격 흡수재급', 'Rubber bumper / shock absorber');
+  }
+
   MatSim.clamp = clamp;
   MatSim.densityToLightweight = densityToLightweight;
   MatSim.lightweightToDensity = lightweightToDensity;
@@ -464,6 +558,10 @@
   MatSim.COMPLIANCE_TAGS = COMPLIANCE_TAGS;
   MatSim.CHART_COLORS = CHART_COLORS;
   MatSim.PROPS = PROPS;
+  MatSim.REAL_WORLD_BENCHMARKS = REAL_WORLD_BENCHMARKS;
+  MatSim.getRealWorldExample = getRealWorldExample;
+  MatSim.realWorldExample = realWorldExample;
+  MatSim.izodExample = izodExample;
   MatSim.MATERIALS = BASE_MATERIALS.map((m) => ({ ...m, props: { ...m.props }, tags: [...m.tags], procTemp: [...m.procTemp] }));
   MatSim.PRESETS = PRESETS;
   MatSim.SAMPLE_LAB_EXPERIMENTS = SAMPLE_LAB_EXPERIMENTS;

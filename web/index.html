@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>MatLab Sim Pro v2.3.0 — 상용 소재 배합 · 역설계 · DOE 시뮬레이터</title>
-  <meta name="description" content="Bilingual (KO/EN) offline composite material formulation simulator with inverse design, Pareto frontier optimization, Physics-Informed GP ML calibration, Monte Carlo Cpk, Mixture DOE, and ESG/BOM reporting." />
+  <title>MatLab Sim Pro — Material Blend Finder &amp; Real-World Feel Simulator</title>
+  <meta name="description" content="Bilingual (EN/KO) offline material blend finder with real-world everyday feel analogies, Pareto trade-offs, AI lab calibration, factory quality checks, and BOM cost sheets." />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -15,52 +15,57 @@
     <!-- Header & Desktop Navigation -->
     <header class="flex flex-col gap-3 pb-3 border-b border-[var(--border)]">
       <div class="flex items-center justify-between gap-1.5 sm:gap-2">
-        <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+        <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
           <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-xs sm:text-sm shrink-0 shadow-sm">
             M
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <h1 class="text-[14px] sm:text-lg font-bold tracking-tight whitespace-nowrap">MatLab Sim Pro</h1>
+              <h1 class="text-[13.5px] sm:text-lg font-bold tracking-tight whitespace-nowrap">MatLab Sim Pro</h1>
               <span data-app-version class="px-1.5 sm:px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-[11px] sm:text-xs font-mono font-bold shrink-0">v2.3.0</span>
-              <span id="hdr-ml-badge" data-i18n="ml_active" class="hidden px-1.5 sm:px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--primary)] text-[var(--primary)] text-[11px] sm:text-xs font-semibold shrink-0">ML 활성</span>
+              <span id="hdr-ml-badge" data-i18n="ml_active" class="hidden px-1.5 sm:px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--primary)] text-[var(--primary)] text-[11px] sm:text-xs font-semibold shrink-0">AI Tuned</span>
             </div>
             <p data-i18n="app_subtitle" class="hidden sm:block text-xs text-[var(--muted-foreground)] truncate mt-0.5">
-              역설계 · 파레토 최적화 · ML 실험 보정 · Monte Carlo 공차 · Mixture DOE · ESG/BOM
+              Material Blend Finder · Real-World Feel Guide · Cost &amp; Quality Check · AI Lab Tuning
             </p>
           </div>
         </div>
 
         <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <button id="lang-toggle" type="button" onclick="toggleLang()" title="Switch Language (KO/EN)"
+          <button id="guide-toggle" type="button" onclick="toggleTermGuide(true)" title="Plain-Language Term & Unit Guide"
+            class="px-2 sm:px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[11px] sm:text-xs font-bold text-[var(--primary)] hover:bg-[var(--accent)] transition-colors">
+            <span data-i18n="btn_guide_full" class="hidden sm:inline">Term Guide</span>
+            <span data-i18n="btn_guide_short" class="sm:hidden">?</span>
+          </button>
+          <button id="lang-toggle" type="button" onclick="toggleLang()" title="Switch Language (EN/KO)"
             class="px-2 sm:px-2.5 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--primary)]/30 text-[11px] sm:text-xs font-bold hover:opacity-85 transition-opacity">
-            EN
+            한
           </button>
           <button type="button" onclick="checkAppUpdate()"
-            class="px-2 sm:px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[11px] sm:text-xs font-semibold hover:bg-[var(--accent)] transition-colors">
-            <span data-i18n="btn_update_full" class="hidden sm:inline">업데이트 확인</span>
-            <span data-i18n="btn_update_short" class="sm:hidden">업데이트</span>
+            class="px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[11px] sm:text-xs font-semibold hover:bg-[var(--accent)] transition-colors">
+            <span data-i18n="btn_update_full" class="hidden sm:inline">Check Updates</span>
+            <span data-i18n="btn_update_short" class="sm:hidden">Update</span>
           </button>
           <button type="button" onclick="printTechnicalReport()"
-            class="px-2 sm:px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[11px] sm:text-xs font-semibold hover:bg-[var(--accent)] transition-colors">
-            <span data-i18n="btn_pdf_full" class="hidden sm:inline">PDF 리포트</span>
+            class="px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[11px] sm:text-xs font-semibold hover:bg-[var(--accent)] transition-colors">
+            <span data-i18n="btn_pdf_full" class="hidden sm:inline">PDF Report</span>
             <span data-i18n="btn_pdf_short" class="sm:hidden">PDF</span>
           </button>
           <button id="theme-toggle" type="button" onclick="toggleTheme()"
-            class="px-2 sm:px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[11px] sm:text-xs font-semibold hover:bg-[var(--accent)] transition-colors">
-            다크
+            class="px-1.5 sm:px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[11px] sm:text-xs font-semibold hover:bg-[var(--accent)] transition-colors">
+            Dark
           </button>
         </div>
       </div>
 
       <!-- Desktop Tab Bar -->
       <nav class="hidden md:flex tab-strip items-center gap-1 overflow-x-auto whitespace-nowrap bg-[var(--card)] border border-[var(--border)] p-1 rounded-xl" role="tablist">
-        <button id="tab-recommend" type="button" role="tab" onclick="switchTab('recommend')" data-i18n="tab_1" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">1. 역설계 · 파레토</button>
-        <button id="tab-mixer" type="button" role="tab" onclick="switchTab('mixer')" data-i18n="tab_2" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">2. 배합 랩 · BOM</button>
-        <button id="tab-sensitivity" type="button" role="tab" onclick="switchTab('sensitivity')" data-i18n="tab_3" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">3. 공차 · 민감도</button>
-        <button id="tab-mldoe" type="button" role="tab" onclick="switchTab('mldoe')" data-i18n="tab_4" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">4. ML 보정 · DOE</button>
-        <button id="tab-versions" type="button" role="tab" onclick="switchTab('versions')" data-i18n="tab_5" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">5. 버전 비교</button>
-        <button id="tab-library" type="button" role="tab" onclick="switchTab('library')" data-i18n="tab_6" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">6. 소재 DB · TDS</button>
+        <button id="tab-recommend" type="button" role="tab" onclick="switchTab('recommend')" data-i18n="tab_1" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">1. Find Blend</button>
+        <button id="tab-mixer" type="button" role="tab" onclick="switchTab('mixer')" data-i18n="tab_2" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">2. Mix Lab · Cost</button>
+        <button id="tab-sensitivity" type="button" role="tab" onclick="switchTab('sensitivity')" data-i18n="tab_3" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">3. Production Check</button>
+        <button id="tab-mldoe" type="button" role="tab" onclick="switchTab('mldoe')" data-i18n="tab_4" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">4. AI Tune · Next Tests</button>
+        <button id="tab-versions" type="button" role="tab" onclick="switchTab('versions')" data-i18n="tab_5" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">5. Compare</button>
+        <button id="tab-library" type="button" role="tab" onclick="switchTab('library')" data-i18n="tab_6" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">6. Materials (21)</button>
       </nav>
     </header>
 
@@ -297,14 +302,20 @@
           </div>
 
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
-            <h3 data-i18n="diag_heading" class="text-sm font-bold pb-2 border-b border-[var(--card-border)]">상호작용 · 공정성 · 상용화제 자동 처방</h3>
+            <div class="pb-2 border-b border-[var(--card-border)]">
+              <h3 data-i18n="diag_heading" class="text-sm font-bold">Mixing Health &amp; Auto Bonding Helper</h3>
+              <p data-i18n="diag_explain" class="text-xs text-[var(--muted-foreground)] mt-0.5">Checks if ingredients separate when melted and suggests a bonding additive if needed.</p>
+            </div>
             <div id="mix-diagnostics" class="space-y-2"></div>
           </div>
 
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-            <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
-              <h3 data-i18n="bom_heading" class="text-sm font-bold">생산 배치 BOM 계산기</h3>
-              <div class="flex items-center gap-1.5 text-xs">
+            <div class="flex items-start justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+              <div>
+                <h3 data-i18n="bom_heading" class="text-sm font-bold">Batch Recipe &amp; Cost Sheet (BOM)</h3>
+                <p data-i18n="bom_explain" class="text-xs text-[var(--muted-foreground)] mt-0.5">Exact ingredient weights and raw material cost for your target batch size.</p>
+              </div>
+              <div class="flex items-center gap-1.5 text-xs shrink-0">
                 <input id="bom-batch-kg" type="number" min="0.1" step="5" value="100" oninput="renderBOM()"
                   class="w-20 px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-right" />
                 <span class="text-[var(--muted-foreground)]">kg</span>
@@ -410,7 +421,10 @@
           <div id="mc-kpi-row" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
 
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
-            <h3 data-i18n="mc_hist_heading" class="text-sm font-bold">물성 분포 히스토그램 및 규격(LSL / USL) 판정</h3>
+            <div>
+              <h3 data-i18n="mc_hist_heading" class="text-sm font-bold">Batch Results Distribution (Pass / Fail Limits)</h3>
+              <p data-i18n="mc_hist_sub" class="text-xs text-[var(--muted-foreground)]">Bars between the dashed Min (LSL) and Max (USL) lines pass quality inspection.</p>
+            </div>
             <div id="mc-hist-wrap" class="w-full overflow-x-auto"></div>
           </div>
 
@@ -691,6 +705,23 @@
 
   <!-- Dedicated Official Print / PDF Report Layout -->
   <div id="print-report-root"></div>
+
+  <!-- Plain-Language Term & Unit Guide Modal -->
+  <div id="term-guide-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if (event.target === this) toggleTermGuide(false)">
+    <div class="w-full sm:max-w-2xl max-h-[85vh] bg-[var(--card)] border border-[var(--border)] rounded-t-2xl sm:rounded-2xl shadow-xl flex flex-col overflow-hidden">
+      <div class="flex items-start justify-between gap-3 p-4 border-b border-[var(--border)]">
+        <div>
+          <h2 data-i18n="guide_title" class="text-sm sm:text-base font-bold">Plain-Language Term &amp; Unit Guide</h2>
+          <p data-i18n="guide_sub" class="text-xs text-[var(--muted-foreground)] mt-0.5">Quick everyday explanations of every material property and engineering term used in this app.</p>
+        </div>
+        <button type="button" onclick="toggleTermGuide(false)" data-i18n="guide_close"
+          class="px-2.5 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-bold shrink-0">
+          Close
+        </button>
+      </div>
+      <div id="term-guide-list" class="p-4 overflow-y-auto space-y-2.5 text-xs"></div>
+    </div>
+  </div>
 
   <!-- Toast -->
   <div id="toast" class="fixed bottom-20 md:bottom-4 left-3 right-3 md:left-auto md:right-4 z-50 hidden px-3.5 py-2.5 rounded-xl bg-[var(--foreground)] text-[var(--background)] text-xs font-semibold shadow-lg text-center md:text-left"></div>

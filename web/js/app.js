@@ -67,6 +67,25 @@
     applyTheme(cur === 'dark' ? 'light' : 'dark');
   }
 
+  function renderTermGuide() {
+    const list = document.getElementById('term-guide-list');
+    if (!list || !MatSim.GLOSSARY) return;
+    list.innerHTML = MatSim.GLOSSARY.map((item) => `
+      <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+        <div class="font-bold text-[var(--primary)]">${MatSim.isEn() ? item.termEn : item.termKo}</div>
+        <p class="text-[var(--foreground)] leading-relaxed">${MatSim.isEn() ? item.descEn : item.descKo}</p>
+      </div>
+    `).join('');
+  }
+
+  function toggleTermGuide(open) {
+    const modal = document.getElementById('term-guide-modal');
+    if (!modal) return;
+    const show = typeof open === 'boolean' ? open : modal.classList.contains('hidden');
+    if (show) renderTermGuide();
+    modal.classList.toggle('hidden', !show);
+  }
+
   function refreshAllViewsForLang() {
     MatSim.applyStaticI18n();
     updateThemeButtonLabel();
@@ -83,6 +102,7 @@
     setInputUnitMode(state.inputUnitMode);
     renderConstraintFilters();
     renderCustomFormSliders();
+    renderTermGuide();
     runOptimization();
     if (state.activeTab === 'mixer') renderMixer(true);
     else if (state.activeTab === 'sensitivity') runSensitivityUI();
@@ -293,8 +313,8 @@
     realBtn.className = `px-2.5 py-1.5 sm:py-1 font-semibold ${mode === 'real' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] text-[var(--muted-foreground)]'}`;
     document.getElementById('target-unit-hint').textContent =
       mode === 'index'
-        ? tr('지수(0~100)와 항목별 중요도를 지정하세요', 'Set target index (0–100) and priority per property')
-        : tr('ASTM/ISO 실측 공학 단위로 직접 목표치를 입력하세요', 'Enter target specs directly in ASTM/ISO engineering units');
+        ? tr('슬라이더를 움직이면 비슷한 현실 제품 수준이 바로 표시됩니다', 'Drag sliders to see real-world everyday equivalents live')
+        : tr('실험실 단위(Shore, GPa, MPa, °C)로 입력하면 현실 수준을 함께 보여줍니다', 'Enter lab units (Shore, GPa, MPa, °C) with live real-world equivalents');
     renderTargetSliders();
   }
 
@@ -316,18 +336,22 @@
 
   function renderTargetSliders() {
     const wrap = document.getElementById('target-sliders');
-    const prioLabels = MatSim.isEn() ? ['Ignore', 'Normal', 'High', 'Critical'] : ['무관', '보통', '중요', '핵심'];
+    const prioLabels = MatSim.isEn() ? ['Ignore', 'Normal', 'High', 'Must-Have'] : ['무관', '보통', '중요', '필수'];
     wrap.innerHTML = MatSim.PROPS.map((p) => {
       const val = state.targets[p.id];
       const w = state.weights[p.id];
       const realVal = p.toRealNum(val);
       const disabledClass = w === 0 ? 'opacity-45' : '';
+      const bench = MatSim.realWorldExample(p.id, val);
       return `
         <div class="space-y-1.5 ${disabledClass} transition-opacity">
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="text-xs font-bold shrink-0">${MatSim.propLabel(p)}</span>
-              <span id="tgt-real-${p.id}" class="text-xs text-[var(--muted-foreground)] font-mono truncate">${p.formatReal(val)}</span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-xs font-bold shrink-0">${MatSim.propLabel(p)}</span>
+                <span id="tgt-real-${p.id}" class="text-xs text-[var(--muted-foreground)] font-mono truncate">${p.formatReal(val)}</span>
+              </div>
+              <div class="text-[11px] text-[var(--muted-foreground)] truncate">${MatSim.propSimple(p)}</div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               ${
@@ -338,6 +362,10 @@
                   : `<span id="tgt-val-${p.id}" class="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] min-w-[2.2rem] text-center">${val}</span>`
               }
             </div>
+          </div>
+          <div id="tgt-bench-${p.id}" class="inline-flex items-center gap-1.5 max-w-full px-2 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] text-[11px] font-medium leading-tight">
+            <span class="shrink-0 opacity-75">≈</span>
+            <span class="truncate">${bench}</span>
           </div>
           <input id="tgt-range-${p.id}" type="range" min="0" max="100" step="1" value="${val}"
             oninput="setTarget('${p.id}', this.value)"
@@ -501,21 +529,27 @@
     summaryEl.innerHTML = `
       <div class="flex items-center justify-between gap-2">
         <span class="px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-bold">${sel.tag || tr('선택 배합', 'Selected')}</span>
-        <span class="text-sm font-bold font-mono text-[var(--primary)]">${tr('적합도', 'Match')} ${sel.matchScore.toFixed(1)}%</span>
+        <span class="text-sm font-bold font-mono text-[var(--primary)]">${tr('목표 일치도', 'Match')} ${sel.matchScore.toFixed(1)}%</span>
       </div>
       <div class="flex flex-wrap gap-1.5">${badges}</div>
+      <div class="p-2.5 rounded-lg bg-[var(--secondary)]/60 border border-[var(--primary)]/25 text-xs space-y-1">
+        <div class="font-bold text-[var(--secondary-foreground)]">${tr('현실 감촉 · 수준 비교', 'Feels Like (Real-World Reference)')}</div>
+        <div class="text-[var(--foreground)]"><span class="text-[var(--muted-foreground)]">${tr('경도', 'Hardness')}:</span> <strong>${MatSim.realWorldExample('hardness', sim.props.hardness)}</strong></div>
+        <div class="text-[var(--foreground)]"><span class="text-[var(--muted-foreground)]">${tr('강성', 'Stiffness')}:</span> <strong>${MatSim.realWorldExample('stiffness', sim.props.stiffness)}</strong></div>
+        <div class="text-[var(--foreground)]"><span class="text-[var(--muted-foreground)]">${tr('내열', 'Heat')}:</span> <strong>${MatSim.realWorldExample('thermal', sim.props.thermal)}</strong></div>
+      </div>
       <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5">${propRows}</div>
       <div class="grid grid-cols-3 gap-2 text-xs text-[var(--muted-foreground)]">
-        <div>${tr('밀도', 'Density')} <strong class="text-[var(--foreground)] font-mono block">${sim.density.toFixed(2)} g/cm³</strong></div>
-        <div>${tr('원가', 'Cost')} <strong class="text-[var(--foreground)] font-mono block">₩${Math.round(sim.cost).toLocaleString()}/kg</strong></div>
-        <div>${tr('탄소', 'Carbon')} <strong class="text-[var(--foreground)] font-mono block">${sim.co2} kgCO₂e</strong></div>
+        <div>${tr('밀도(무게)', 'Density')} <strong class="text-[var(--foreground)] font-mono block">${sim.density.toFixed(2)} g/cm³</strong></div>
+        <div>${tr('원재료 단가', 'Est. Cost')} <strong class="text-[var(--foreground)] font-mono block">₩${Math.round(sim.cost).toLocaleString()}/kg</strong></div>
+        <div>${tr('탄소 배출', 'Carbon')} <strong class="text-[var(--foreground)] font-mono block">${sim.co2} kgCO₂e</strong></div>
       </div>
       ${compBadges ? `<div class="flex flex-wrap gap-1">${compBadges}</div>` : ''}
       ${sim.synergies.length ? `<div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--success)]">${sim.synergies.map((s) => `<div>✦ ${s}</div>`).join('')}</div>` : ''}
       ${sim.warnings.length ? `<div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--warning)]">${sim.warnings.map((w) => `<div>⚠ ${w}</div>`).join('')}</div>` : ''}
       <button type="button" onclick="loadSelectedCandToMixer()"
         class="w-full py-2 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90">
-        ${tr('이 배합을 배합 랩으로 불러와 BOM·공차 검증 →', 'Load into Mixer Lab for BOM & Cpk Check →')}
+        ${tr('직접 배합실에서 원가표 · 안정성 검증 →', 'Open in Mix Lab for Cost & Quality Check →')}
       </button>
     `;
 
@@ -546,11 +580,11 @@
               <span>${tr('경도', 'Hard')} ${rSim.props.hardness}</span>
               <span>${tr('강성', 'Stiff')} ${rSim.props.stiffness}</span>
               <span>${tr('유연', 'Flex')} ${rSim.props.flexibility}</span>
-              <span>${tr('인장', 'Tens')} ${rSim.props.tensile}</span>
+              <span>${tr('인장', 'Pull')} ${rSim.props.tensile}</span>
               <span>${tr('내열', 'Heat')} ${rSim.props.thermal}</span>
-              <span>Izod ${rSim.izod}</span>
+              <span>${tr('충격', 'Impact')} ${rSim.izod}</span>
             </div>
-            <button type="button" onclick="event.stopPropagation(); loadRecIdxToMixer(${idx})" class="text-[var(--link)] font-semibold hover:underline">${tr('랩 적용 →', 'Open in Lab →')}</button>
+            <button type="button" onclick="event.stopPropagation(); loadRecIdxToMixer(${idx})" class="text-[var(--link)] font-semibold hover:underline">${tr('배합실 열기 →', 'Open in Lab →')}</button>
           </div>
         </div>
       `;
@@ -581,6 +615,13 @@
     runOptimization();
   }
 
+  function updateTargetBenchBadge(propId, score) {
+    const benchEl = document.getElementById(`tgt-bench-${propId}`);
+    if (benchEl) {
+      benchEl.innerHTML = `<span class="shrink-0 opacity-75">≈</span><span class="truncate">${MatSim.realWorldExample(propId, score)}</span>`;
+    }
+  }
+
   function setTarget(propId, val) {
     const numVal = Number(val);
     if (state.activePreset !== null) {
@@ -595,6 +636,7 @@
     if (realEl && p) realEl.textContent = p.formatReal(numVal);
     const realIn = document.getElementById(`tgt-real-in-${propId}`);
     if (realIn && p) realIn.value = p.toRealNum(numVal);
+    updateTargetBenchBadge(propId, numVal);
     scheduleOptimization();
   }
 
@@ -608,6 +650,7 @@
     if (rng) rng.value = score;
     const realEl = document.getElementById(`tgt-real-${propId}`);
     if (realEl) realEl.textContent = p.formatReal(score);
+    updateTargetBenchBadge(propId, score);
     renderPresets();
     scheduleOptimization();
   }
@@ -719,36 +762,37 @@
 
     const pInfo = MatSim.PROCESS_TYPES[state.processCond.processType];
     document.getElementById('mix-model-subtitle').textContent = sim.mlCalibrated
-      ? tr('Physics-Informed GP ML 보정 활성 (95% 신뢰구간 ±σ 표시)', 'Physics-Informed GP ML Active (95% CI ±σ shown)')
-      : `Halpin-Tsai + ${tr(pInfo.label, pInfo.labelEn)} + ${state.processCond.ambientTemp}°C`;
+      ? tr('AI 실측 보정 켜짐 (오차 범위 ±σ 표시)', 'AI Lab Calibration Active (±σ accuracy range shown)')
+      : `${tr('복합재 물리 모델', 'Composite Physics')} · ${tr(pInfo.label, pInfo.labelEn)} · ${state.processCond.ambientTemp}°C`;
 
     document.getElementById('mix-radar-container').innerHTML = MatSim.renderRadarSVG(
       sim.props,
       state.baseline ? state.baseline.props : null,
       sim.uncertainty,
-      tr('현재 배합', 'Current Blend')
+      tr('현재 배합', 'Current Recipe')
     );
 
     const baseEl = document.getElementById('baseline-indicator');
     baseEl.innerHTML = state.baseline
-      ? `<span class="text-[var(--muted-foreground)]">${tr('기준 배합 비교 중', 'Baseline overlay on')}</span><button type="button" onclick="clearBaseline()" class="text-[var(--error)] hover:underline">${tr('해제', 'Clear')}</button>`
-      : `<span class="text-[var(--muted-foreground)]">${tr('기준 저장 시 전후 비교 가능', 'Save baseline to compare before/after')}</span>`;
+      ? `<span class="text-[var(--muted-foreground)]">${tr('기준 배합과 비교 중', 'Comparing vs. pinned')}</span><button type="button" onclick="clearBaseline()" class="text-[var(--error)] hover:underline">${tr('해제', 'Clear')}</button>`
+      : `<span class="text-[var(--muted-foreground)]">${tr('"비교 기준 고정"으로 전후 비교', 'Click "Pin Before" to compare changes')}</span>`;
 
     document.getElementById('mix-kpi-grid').innerHTML = `
       <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-        <div class="text-xs text-[var(--muted-foreground)]">${tr('밀도 · Izod 충격', 'Density · Izod Impact')}</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${tr('무게(밀도) · 충격 저항', 'Weight · Drop Impact')}</div>
         <div class="text-sm font-bold font-mono mt-0.5">${sim.density.toFixed(2)} g/cm³ · ${sim.izod} kJ/m²</div>
+        <div class="text-[11px] text-[var(--primary)] mt-0.5 truncate">≈ ${MatSim.izodExample(sim.izod)}</div>
       </div>
       <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-        <div class="text-xs text-[var(--muted-foreground)]">${tr('예상 단가', 'Est. Cost')}</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${tr('예상 원재료 단가', 'Est. Raw Material Cost')}</div>
         <div class="text-sm font-bold font-mono mt-0.5">₩${Math.round(sim.cost).toLocaleString()}/kg</div>
       </div>
       <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-        <div class="text-xs text-[var(--muted-foreground)]">${tr('탄소발자국 (LCA)', 'Carbon Footprint (LCA)')}</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${tr('탄소 배출량 (CO₂)', 'Carbon Footprint (CO₂)')}</div>
         <div class="text-sm font-bold font-mono mt-0.5">${sim.co2} <span class="text-xs font-normal text-[var(--muted-foreground)]">kgCO₂e/kg</span></div>
       </div>
       <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-        <div class="text-xs text-[var(--muted-foreground)]">${tr('권장 가공 온도', 'Processing Window')}</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${tr('권장 성형 온도', 'Molding Temp Range')}</div>
         <div class="text-sm font-bold font-mono mt-0.5">${sim.procWindow[0]}~${sim.procWindow[1]} °C</div>
       </div>
     `;
@@ -765,24 +809,24 @@
       .join('');
 
     const p = sim.props;
-    let profileType = tr('균형형 엔지니어링 복합재', 'Balanced Engineering Composite');
-    let useCases = tr('범용 구조 하우징, 전자제품 외장', 'General structural housings, consumer electronics');
+    let profileType = tr('균형 잡힌 만능 플라스틱 복합재', 'Balanced All-Purpose Composite');
+    let useCases = tr('일반 제품 케이스, 전자기기 외장', 'General housings, consumer electronics');
     if (p.stiffness >= 78 && p.tensile >= 75) {
-      profileType = tr('초고강성 구조용 복합재', 'High-Modulus Structural Composite');
-      useCases = tr('드론/항공 프레임, 로보틱스 암, 스포츠 경량 부품', 'Drone/aero frames, robotic arms, lightweight sporting goods');
+      profileType = tr('초고강성 구조용 복합재 (금속 대체급)', 'Ultra-Rigid Structural Composite (Metal-Like)');
+      useCases = tr('드론·항공 프레임, 로봇 팔, 경량 스포츠 기어', 'Drone/aero frames, robotic arms, lightweight gear');
     } else if (p.flexibility >= 72 && p.hardness <= 55) {
-      profileType = tr('고유연 탄성체 컴파운드', 'High-Flexibility Elastomer Compound');
-      useCases = tr('웨어러블 밴드, 충격 흡수 댐퍼, 소프트 씰링', 'Wearable bands, shock dampers, soft seals');
+      profileType = tr('부드러운 고탄성 고무·엘라스토머', 'Soft Flexible Rubber Compound');
+      useCases = tr('시계 스트랩, 충격 흡수 범퍼, 부드러운 손잡이', 'Watch straps, shock bumpers, soft-touch grips');
     } else if (p.thermal >= 82 && p.hardness >= 70) {
-      profileType = tr('고내열 산업용 엔지니어링 소재', 'High-Temp Industrial Engineering Material');
-      useCases = tr('자동차 엔진룸 부품, 전기·반도체 절연 하우징', 'Under-the-hood auto parts, electrical/semicon housings');
+      profileType = tr('고열 견딤 산업용 부품 소재', 'High-Heat Industrial Material');
+      useCases = tr('자동차 엔진룸 부품, 고열 전기·반도체 하우징', 'Under-the-hood auto parts, high-temp electronics');
     } else if (sim.compliance.ECO) {
-      profileType = tr(`ESG 친환경 복합재 (친환경 원료 ${sim.ecoRatio}%)`, `ESG Eco Composite (${sim.ecoRatio}% Bio/PCR content)`);
-      useCases = tr('저탄소 패키징, 친환경 소비재 하우징', 'Low-carbon packaging, sustainable consumer housings');
+      profileType = tr(`친환경 바이오·재생 복합재 (친환경 원료 ${sim.ecoRatio}%)`, `Eco Bio/Recycled Composite (${sim.ecoRatio}% eco content)`);
+      useCases = tr('저탄소 패키징, 친환경 생활용품 외장', 'Low-carbon packaging, sustainable consumer goods');
     }
     document.getElementById('mix-classification').innerHTML = `
       <div class="font-bold">${profileType}</div>
-      <div class="text-[var(--muted-foreground)]">${tr('추천 응용', 'Target Apps')}: ${useCases}</div>
+      <div class="text-[var(--muted-foreground)]">${tr('어울리는 제품', 'Best For')}: ${useCases}</div>
     `;
 
     document.getElementById('mix-props-detail').innerHTML = MatSim.PROPS.map((prop) => {
@@ -790,10 +834,11 @@
       const u = sim.uncertainty ? sim.uncertainty[prop.id] : null;
       const baseVal = state.baseline ? state.baseline.props[prop.id] : null;
       const diff = baseVal !== null ? +(val - baseVal).toFixed(1) : null;
+      const bench = MatSim.realWorldExample(prop.id, val, sim);
       return `
         <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold">${MatSim.propLabel(prop)} ${MatSim.isEn() ? '' : `<span class="font-normal text-[var(--muted-foreground)]">${prop.en}</span>`}</span>
+            <span class="text-xs font-bold">${MatSim.propLabel(prop)}</span>
             <div class="flex items-center gap-1 font-mono text-xs">
               <span class="text-sm font-bold">${val}</span>
               ${u ? `<span class="text-[var(--link)]">±${u}</span>` : ''}
@@ -804,8 +849,12 @@
             <div class="h-full rounded-full bg-[var(--primary)]" style="width:${val}%"></div>
           </div>
           <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-            <span class="truncate">${MatSim.propDesc(prop)}</span>
+            <span class="truncate">${MatSim.propSimple(prop)}</span>
             <span class="font-mono font-semibold text-[var(--foreground)] shrink-0 ml-2">${prop.formatReal(val, sim)}</span>
+          </div>
+          <div class="inline-flex items-center gap-1.5 max-w-full px-2 py-1 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] text-[11px] font-medium">
+            <span class="shrink-0 opacity-75">≈</span>
+            <span class="truncate">${bench}</span>
           </div>
         </div>
       `;
@@ -822,18 +871,18 @@
       diagHtml.push(`
         <div class="p-3 rounded-lg bg-[var(--secondary)] border border-[var(--primary)] flex flex-wrap items-center justify-between gap-2 text-xs">
           <div>
-            <div class="font-bold text-[var(--secondary-foreground)]">${tr('상용화제 자동 처방 제안', 'Auto-Compatibilizer Prescription')}</div>
-            <div class="text-[var(--muted-foreground)]">${tr(`상용화제(MAH-g / Silane) ${sim.compatAdvice.recommendedPct}% 첨가 시 계면 상분리 해소 및 인장 강도 회복`, `Adding ${sim.compatAdvice.recommendedPct}% compatibilizer (MAH-g / Silane) resolves phase separation & restores tensile strength`)}</div>
+            <div class="font-bold text-[var(--secondary-foreground)]">${tr('층분리 방지제(상용화제) 자동 추천', 'Auto Bonding Helper Suggestion')}</div>
+            <div class="text-[var(--muted-foreground)]">${tr(`상용화제 ${sim.compatAdvice.recommendedPct}%를 넣으면 서로 안 섞이는 원료가 단단히 결합해 강도가 회복됩니다`, `Adding ${sim.compatAdvice.recommendedPct}% bonding helper (compatibilizer) stops layers from peeling apart and restores strength`)}</div>
           </div>
           <button type="button" onclick="applyAutoCompatibilizer(${sim.compatAdvice.recommendedPct})"
             class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold shrink-0">
-            ${tr(`+ 상용화제 ${sim.compatAdvice.recommendedPct}% 자동 처방`, `+ Auto-Dose ${sim.compatAdvice.recommendedPct}% Compat.`)}
+            ${tr(`+ 방지제 ${sim.compatAdvice.recommendedPct}% 바로 넣기`, `+ Auto-Add ${sim.compatAdvice.recommendedPct}% Helper`)}
           </button>
         </div>
       `);
     }
     if (diagHtml.length === 0) {
-      diagHtml.push(`<div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">${tr('공정 경고 없이 안정적으로 성형·혼합 가능한 배합입니다.', 'Clean formulation with no processability or phase-separation warnings.')}</div>`);
+      diagHtml.push(`<div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">${tr('서로 잘 섞이고 문제없이 성형할 수 있는 안정적인 배합입니다.', 'Clean recipe — ingredients mix well with no molding warnings.')}</div>`);
     }
     document.getElementById('mix-diagnostics').innerHTML = diagHtml.join('');
 
@@ -1049,21 +1098,29 @@
 
     const yieldColor = mc.yieldPct >= 95 ? 'text-[var(--success)]' : mc.yieldPct >= 80 ? 'text-[var(--warning)]' : 'text-[var(--error)]';
     const cpkColor = mc.cpk >= 1.33 ? 'text-[var(--success)]' : mc.cpk >= 1.0 ? 'text-[var(--warning)]' : 'text-[var(--error)]';
+    const cpkHint = mc.cpk >= 1.33
+      ? tr('매우 안정 (≥1.33)', 'Very Stable (≥1.33)')
+      : mc.cpk >= 1.0
+        ? tr('관리 주의 (1.0~1.33)', 'Watch Closely (1.0–1.33)')
+        : tr('불량 위험 (<1.0)', 'High Defect Risk (<1.0)');
     document.getElementById('mc-kpi-row').innerHTML = `
       <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
-        <div class="text-xs text-[var(--muted-foreground)]">${tr('예상 양산 합격률', 'Predicted Yield')}</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${tr('예상 양산 합격률', 'Expected Pass Rate')}</div>
         <div class="text-lg font-bold font-mono mt-0.5 ${yieldColor}">${mc.yieldPct}%</div>
+        <div class="text-[11px] text-[var(--muted-foreground)]">${tr('500회 가상 배치 기준', 'Out of 500 virtual batches')}</div>
       </div>
       <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
-        <div class="text-xs text-[var(--muted-foreground)]">${tr('공정능력지수 (Cpk)', 'Capability (Cpk)')}</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${tr('공정 안정성 (Cpk)', 'Process Stability (Cpk)')}</div>
         <div class="text-lg font-bold font-mono mt-0.5 ${cpkColor}">${mc.cpk} <span class="text-xs font-normal text-[var(--muted-foreground)]">(Cp ${mc.cp})</span></div>
+        <div class="text-[11px] ${cpkColor} font-medium">${cpkHint}</div>
       </div>
       <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
-        <div class="text-xs text-[var(--muted-foreground)]">${tr('평균 ± 표준편차', 'Mean ± Std Dev')}</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${tr('평균 ± 흔들림(편차)', 'Average ± Spread')}</div>
         <div class="text-base font-bold font-mono mt-1">${mc.mean} ± ${mc.std}</div>
+        <div class="text-[11px] text-[var(--muted-foreground)] truncate">≈ ${MatSim.realWorldExample(propId, mc.mean)}</div>
       </div>
       <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
-        <div class="text-xs text-[var(--muted-foreground)]">${tr('최소 ~ 최대 범위', 'Min ~ Max Range')}</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${tr('최저 ~ 최고 범위', 'Lowest ~ Highest')}</div>
         <div class="text-base font-bold font-mono mt-1">${mc.minVal} ~ ${mc.maxVal}</div>
       </div>
     `;
@@ -1238,15 +1295,15 @@
       <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5 text-xs">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-bold font-mono">DOE-${idx + 1}</span>
+            <span class="px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-bold font-mono">TEST-${idx + 1}</span>
             <span class="font-bold">${formatCompShort(d.sim.items)}</span>
           </div>
-          <span class="font-mono font-bold text-[var(--primary)]">${tr('획득점수', 'Acq')} ${d.acq}</span>
+          <span class="font-mono font-bold text-[var(--primary)]">${tr('추천 점수', 'Priority')} ${d.acq}</span>
         </div>
-        <div class="text-[var(--muted-foreground)]">${d.reason} · ${tr('기존 데이터 최소거리', 'Min Dist')} ${d.minDist}</div>
+        <div class="text-[var(--muted-foreground)]">${d.reason} · ${tr('새로움 거리', 'Novelty')} ${d.minDist}</div>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1 font-mono text-[var(--muted-foreground)]">
-          <span>${tr('경도', 'Hard')} ${d.sim.props.hardness} · ${tr('강성', 'Stiff')} ${d.sim.props.stiffness} · ${tr('유연', 'Flex')} ${d.sim.props.flexibility} · ${tr('인장', 'Tens')} ${d.sim.props.tensile} · ${tr('내열', 'Heat')} ${d.sim.props.thermal}</span>
-          <button type="button" onclick="loadDOEtoMixer(${idx})" class="font-sans font-semibold text-[var(--link)] hover:underline">${tr('랩으로 로드 →', 'Open in Lab →')}</button>
+          <span>${tr('경도', 'Hard')} ${d.sim.props.hardness} · ${tr('강성', 'Stiff')} ${d.sim.props.stiffness} · ${tr('유연', 'Flex')} ${d.sim.props.flexibility} · ${tr('인장', 'Pull')} ${d.sim.props.tensile} · ${tr('내열', 'Heat')} ${d.sim.props.thermal}</span>
+          <button type="button" onclick="loadDOEtoMixer(${idx})" class="font-sans font-semibold text-[var(--link)] hover:underline">${tr('배합실로 열기 →', 'Open in Lab →')}</button>
         </div>
       </div>
     `).join('');
@@ -1257,7 +1314,7 @@
     if (!d) return;
     state.mix = d.items.map((x) => ({ ...x }));
     switchTab('mixer');
-    showToast(tr(`DOE-${idx + 1} 후보 배합을 배합 랩으로 불러왔습니다.`, `Loaded DOE-${idx + 1} into Mixer Lab.`));
+    showToast(tr(`TEST-${idx + 1} 추천 배합을 배합실로 불러왔습니다.`, `Loaded TEST-${idx + 1} into Mix Lab.`));
   }
 
   function downloadDOECSV() {
@@ -1278,21 +1335,21 @@
     document.getElementById('ml-metrics-box').innerHTML = m
       ? `
         <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">${tr('학습 데이터', 'Lab Samples')}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">${tr('입력한 실험 수', 'Real Lab Tests')}</div>
           <div class="text-base font-bold font-mono">${m.sampleCount}${tr('건', '')}</div>
         </div>
         <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">${tr('RMSE (물리 → ML)', 'RMSE (Phys → ML)')}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">${tr('평균 오차 (보정 전→후)', 'Avg Error (Before→After)')}</div>
           <div class="text-sm font-bold font-mono">${m.physRmse} → <span class="text-[var(--success)]">${m.looRmse}</span></div>
         </div>
         <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">${tr('LOOCV 오차 개선', 'LOOCV Gain')}</div>
+          <div class="text-xs text-[var(--muted-foreground)]">${tr('예측 정확도 향상', 'Accuracy Gain')}</div>
           <div class="text-base font-bold font-mono ${m.improvePct >= 0 ? 'text-[var(--success)]' : 'text-[var(--warning)]'}">${m.improvePct >= 0 ? '+' : ''}${m.improvePct}%</div>
         </div>
       `
       : `
         <div class="col-span-3 p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">
-          ${tr('등록된 실측 데이터가 없습니다. <strong>"샘플 실측 8건 로드"</strong>를 누르거나 사내 시험 결과 CSV를 업로드하면 Physics-Informed GP 보정 모델이 즉시 학습됩니다.', 'No lab measurements yet. Click <strong>"Load 8 Sample Labs"</strong> or import your CSV test results to train the Physics-Informed GP model.')}
+          ${tr('아직 입력된 실험 결과가 없습니다. <strong>"샘플 실험 8건 불러오기"</strong>를 누르거나 실제 테스트 CSV를 올리면 AI가 오차를 학습해 예측을 더 정확하게 보정합니다.', 'No real lab tests yet. Click <strong>"Load 8 Sample Tests"</strong> or import your CSV test results so the AI can learn and sharpen predictions.')}
         </div>
       `;
 
@@ -1652,16 +1709,25 @@
     `;
   }
 
+  function updateCustomSliderHint(propId, val) {
+    const p = MatSim.PROPS.find((x) => x.id === propId);
+    const vEl = document.getElementById(`cm-val-${propId}`);
+    if (vEl && p) vEl.textContent = `${val} (${p.formatReal(Number(val))})`;
+    const bEl = document.getElementById(`cm-bench-${propId}`);
+    if (bEl) bEl.textContent = `≈ ${MatSim.realWorldExample(propId, Number(val))}`;
+  }
+
   function renderCustomFormSliders() {
     document.getElementById('cm-sliders').innerHTML = MatSim.PROPS.filter((p) => p.id !== 'lightweight')
       .map((p) => `
-        <div class="space-y-0.5">
-          <div class="flex justify-between">
-            <span class="text-[var(--muted-foreground)]">${MatSim.propLabel(p)}</span>
-            <span id="cm-val-${p.id}" class="font-mono font-bold">55</span>
+        <div class="space-y-1">
+          <div class="flex justify-between gap-2">
+            <span class="text-[var(--muted-foreground)] font-medium">${MatSim.propLabel(p)}</span>
+            <span id="cm-val-${p.id}" class="font-mono font-bold text-right">55 (${p.formatReal(55)})</span>
           </div>
+          <div id="cm-bench-${p.id}" class="text-[11px] text-[var(--primary)] truncate">≈ ${MatSim.realWorldExample(p.id, 55)}</div>
           <input id="cm-${p.id}" type="range" min="0" max="100" value="55"
-            oninput="document.getElementById('cm-val-${p.id}').textContent = this.value" class="w-full cursor-pointer" />
+            oninput="updateCustomSliderHint('${p.id}', this.value)" class="w-full cursor-pointer" />
         </div>
       `)
       .join('');
@@ -1790,7 +1856,7 @@
   async function checkAppUpdate() {
     showToast(tr('최신 릴리즈 확인 중...', 'Checking for updates...'));
     try {
-      const resp = await fetch('https://api.github.com/repos/knoxxr/material-simulator/releases/latest', {
+      const resp = await fetch('https://api.github.com/repos/MinaryHub/material-simulator/releases/latest', {
         headers: { Accept: 'application/vnd.github+json' }
       });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
@@ -1825,6 +1891,8 @@
   Object.assign(global, {
     toggleLang,
     setAppLang,
+    toggleTermGuide,
+    updateCustomSliderHint,
     checkAppUpdate,
     toggleMobileProcessBar,
     toggleTheme,
@@ -1898,9 +1966,13 @@
     setInputUnitMode('index');
     renderConstraintFilters();
     renderCustomFormSliders();
+    renderTermGuide();
     updateMLBadge();
     switchTab('recommend');
     runOptimization();
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') toggleTermGuide(false);
+    });
   }
 
   init();
