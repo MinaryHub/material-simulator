@@ -1,24 +1,25 @@
 (function (global) {
   const MatSim = (global.MatSim = global.MatSim || {});
+  const tr = (ko, en) => (MatSim.tr ? MatSim.tr(ko, en) : ko);
 
   const DEFAULT_PROCESS = {
-    processType: 'injection', // injection | extrusion | compression | fdm
-    orientation: '3d',        // 3d (isotropic) | 2d (planar) | 1d (unidirectional)
-    ambientTemp: 25,          // °C (-40 ~ 200)
-    humidity: 50              // %RH (0 ~ 100)
+    processType: 'injection',
+    orientation: '3d',
+    ambientTemp: 25,
+    humidity: 50
   };
 
   const PROCESS_TYPES = {
-    injection: { label: '사출 성형 (Injection)', stiffMod: 1.0, tensMod: 1.0, flexMod: 1.0 },
-    extrusion: { label: '압출 성형 (Extrusion)', stiffMod: 1.03, tensMod: 1.02, flexMod: 1.02 },
-    compression: { label: '압축 / 프리프레그 (Compression)', stiffMod: 1.08, tensMod: 1.09, flexMod: 0.96 },
-    fdm: { label: '3D 프린팅 (FDM/FFF)', stiffMod: 0.93, tensMod: 0.87, flexMod: 0.88 }
+    injection: { label: '사출 성형 (Injection)', labelEn: 'Injection Molding', stiffMod: 1.0, tensMod: 1.0, flexMod: 1.0 },
+    extrusion: { label: '압출 성형 (Extrusion)', labelEn: 'Extrusion Molding', stiffMod: 1.03, tensMod: 1.02, flexMod: 1.02 },
+    compression: { label: '압축 / 프리프레그 (Compression)', labelEn: 'Compression / Prepreg', stiffMod: 1.08, tensMod: 1.09, flexMod: 0.96 },
+    fdm: { label: '3D 프린팅 (FDM/FFF)', labelEn: '3D Printing (FDM/FFF)', stiffMod: 0.93, tensMod: 0.87, flexMod: 0.88 }
   };
 
   const ORIENTATION_FACTORS = {
-    '3d': { label: '등방성 (3D 랜덤)', k: 0.68, fiberBoost: 1.0 },
-    '2d': { label: '평면 배향 (2D 시트)', k: 0.78, fiberBoost: 1.25 },
-    '1d': { label: '단방향 배향 (1D UD)', k: 0.90, fiberBoost: 1.55 }
+    '3d': { label: '등방성 (3D 랜덤)', labelEn: 'Isotropic (3D)', k: 0.68, fiberBoost: 1.0 },
+    '2d': { label: '평면 배향 (2D 시트)', labelEn: 'Planar (2D Sheet)', k: 0.78, fiberBoost: 1.25 },
+    '1d': { label: '단방향 배향 (1D UD)', labelEn: 'Unidirectional (1D UD)', k: 0.90, fiberBoost: 1.55 }
   };
 
   function simulatePhysicsRaw(items, processCond) {
@@ -40,7 +41,7 @@
         procWindow: [0, 0],
         compliance: { RoHS: false, REACH: false, FDA: false, 'UL94-V0': false, ECO: false },
         synergies: [],
-        warnings: ['소재를 1개 이상 추가해 주세요.'],
+        warnings: [tr('소재를 1개 이상 추가해 주세요.', 'Please add at least one material.')],
         compatAdvice: null,
         feasible: false
       };
@@ -61,14 +62,12 @@
     const fBinder = fMatrix + fElastomer;
     const wCompat = byId.compatibilizer || 0;
 
-    // Exact mass-fraction mixture density: rho = 1 / sum(w_i / rho_i)
     const invRho = norm.reduce((acc, { mat, w }) => acc + w / mat.density, 0);
     const density = 1 / invRho;
     const lightweight = MatSim.densityToLightweight(density);
     const cost = norm.reduce((acc, { mat, w }) => acc + w * mat.cost, 0);
     const co2 = norm.reduce((acc, { mat, w }) => acc + w * (mat.co2 || 3.5), 0);
 
-    // Base property aggregations
     let linHard = 0, linStiff = 0, invStiff = 0;
     let linFlex = 0, logFlex = 0;
     let linTens = 0, linTherm = 0, linIzod = 0;
@@ -90,8 +89,8 @@
     const reussStiff = 1 / invStiff;
     const geoFlex = Math.exp(logFlex);
 
-    // Halpin-Tsai & Orientation-aware stiffness weighting
     const ori = ORIENTATION_FACTORS[proc.orientation] || ORIENTATION_FACTORS['3d'];
+    const oriLabel = tr(ori.label, ori.labelEn);
     let alphaStiff = ori.k;
     if (fFiber > 0.05 && fBinder >= 0.25) alphaStiff = Math.min(0.94, ori.k + 0.08);
     if (fElastomer > 0.45) alphaStiff = 0.50;
@@ -103,29 +102,24 @@
     let thermal = linTherm;
     let izod = linIzod;
 
-    // Fiber percolation lowers flexibility slightly faster than linear
     if (fFiber > 0.30) {
       flexibility -= (fFiber - 0.30) * 18;
       izod *= 1 - Math.min(0.35, (fFiber - 0.30) * 0.6);
     }
 
-    // Soft elastomer continuous phase lowers surface hardness slightly
     if (fElastomer > 0.35 && fMatrix > 0.15) {
       hardness -= Math.min(5, (fElastomer - 0.35) * 10);
     }
 
-    // Process type modifiers
     const pMod = PROCESS_TYPES[proc.processType] || PROCESS_TYPES.injection;
     stiffness *= pMod.stiffMod;
     tensile *= pMod.tensMod;
     flexibility *= pMod.flexMod;
 
-    // Synergies, Compatibilizer Prescription & Diagnostics
     const synergies = [];
     const warnings = [];
     let compatAdvice = null;
 
-    // 1. Fiber-Matrix Composite Load-Transfer Synergy (scaled by fiber orientation)
     if (fFiber >= 0.08 && fFiber <= 0.65 && fBinder >= 0.30) {
       const peak = Math.sin(((fFiber - 0.08) / 0.57) * Math.PI);
       const sBonus = +((3.5 + peak * 5.0) * ori.fiberBoost).toFixed(1);
@@ -135,11 +129,13 @@
       tensile += tBonus;
       thermal += thBonus;
       synergies.push(
-        `섬유-매트릭스 복합 보강 시너지 [${ori.label}] (강성 +${sBonus}, 인장 +${tBonus}, 내열 +${thBonus})`
+        tr(
+          `섬유-매트릭스 복합 보강 시너지 [${oriLabel}] (강성 +${sBonus}, 인장 +${tBonus}, 내열 +${thBonus})`,
+          `Fiber-matrix reinforcement synergy [${oriLabel}] (Stiffness +${sBonus}, Tensile +${tBonus}, Thermal +${thBonus})`
+        )
       );
     }
 
-    // 2. Graphene Nano-Dispersion Synergy
     const wGraph = byId.graphene || 0;
     if (wGraph >= 0.01 && wGraph <= 0.09 && fBinder >= 0.40) {
       const gPeak = Math.sin((wGraph / 0.09) * Math.PI);
@@ -148,15 +144,24 @@
       tensile += gBoost;
       thermal += +(gBoost * 0.7).toFixed(1);
       hardness += +(gBoost * 0.5).toFixed(1);
-      synergies.push(`그래핀 최적 나노 분산 시너지 (강성·인장 +${gBoost})`);
+      synergies.push(
+        tr(
+          `그래핀 최적 나노 분산 시너지 (강성·인장 +${gBoost})`,
+          `Graphene optimal nano-dispersion synergy (Stiffness/Tensile +${gBoost})`
+        )
+      );
     } else if (wGraph > 0.12) {
       const pen = Math.min(22, (wGraph - 0.12) * 55);
       tensile -= pen;
       flexibility -= pen * 0.7;
-      warnings.push('그래핀 함량이 12%를 초과하여 입자 응집(Agglomeration) 및 취성 위험이 높습니다.');
+      warnings.push(
+        tr(
+          '그래핀 함량이 12%를 초과하여 입자 응집(Agglomeration) 및 취성 위험이 높습니다.',
+          'Graphene exceeds 12%, causing agglomeration and embrittlement risk.'
+        )
+      );
     }
 
-    // 3. Nano-Silica Surface Hardening Synergy
     const wSilica = byId.silica || 0;
     if (wSilica >= 0.02 && wSilica <= 0.18 && fBinder >= 0.40) {
       const siPeak = Math.sin((wSilica / 0.18) * Math.PI);
@@ -164,36 +169,58 @@
       const thBoost = +(2.0 + siPeak * 4.0).toFixed(1);
       hardness += hBoost;
       thermal += thBoost;
-      synergies.push(`나노실리카 표면 경화 시너지 (경도 +${hBoost}, 내열 +${thBoost})`);
+      synergies.push(
+        tr(
+          `나노실리카 표면 경화 시너지 (경도 +${hBoost}, 내열 +${thBoost})`,
+          `Nano-silica surface hardening synergy (Hardness +${hBoost}, Thermal +${thBoost})`
+        )
+      );
     } else if (wSilica > 0.25) {
       const pen = Math.min(18, (wSilica - 0.25) * 40);
       tensile -= pen;
       flexibility -= pen * 0.6;
-      warnings.push('나노실리카 비율이 25%를 초과하여 점도 상승 및 분산 불량 위험이 있습니다.');
+      warnings.push(
+        tr(
+          '나노실리카 비율이 25%를 초과하여 점도 상승 및 분산 불량 위험이 있습니다.',
+          'Nano-silica exceeds 25%, increasing melt viscosity and dispersion defects.'
+        )
+      );
     }
 
-    // 4. Elastomer / Impact Modifier Toughening Synergy
     const wPlastic = byId.plasticizer || 0;
     const toughenFrac = fElastomer + wPlastic;
     if (fMatrix >= 0.40 && toughenFrac >= 0.10 && toughenFrac <= 0.38) {
       const fBoost = +(4.0 + Math.sin(((toughenFrac - 0.10) / 0.28) * Math.PI) * 4.5).toFixed(1);
       flexibility += fBoost;
       izod += 14;
-      synergies.push(`매트릭스 강인화(Toughening) 효과 (유연성 +${fBoost}, 충격강도 향상)`);
+      synergies.push(
+        tr(
+          `매트릭스 강인화(Toughening) 효과 (유연성 +${fBoost}, 충격강도 향상)`,
+          `Matrix toughening effect (Flexibility +${fBoost}, improved Izod impact)`
+        )
+      );
     }
 
-    // 5. Flame Retardant Synergy
     const wFR = byId.fr_ath || 0;
     if (wFR >= 0.15 && wFR <= 0.35) {
       thermal += 5.5;
-      synergies.push('비할로겐 난연제(ATH/APP) 유효 함량 충족 → UL94 V-0 난연 등급 지원');
+      synergies.push(
+        tr(
+          '비할로겐 난연제(ATH/APP) 유효 함량 충족 → UL94 V-0 난연 등급 지원',
+          'Effective halogen-free FR loading (ATH/APP) → supports UL94 V-0 rating'
+        )
+      );
     } else if (wFR > 0.40) {
       tensile -= 12;
       flexibility -= 10;
-      warnings.push('난연제 비율이 40%를 초과하여 기계적 강도 및 성형 유동성이 저하됩니다.');
+      warnings.push(
+        tr(
+          '난연제 비율이 40%를 초과하여 기계적 강도 및 성형 유동성이 저하됩니다.',
+          'Flame retardant exceeds 40%, degrading mechanical strength & melt flow.'
+        )
+      );
     }
 
-    // 6. Interfacial Compatibility & Auto-Compatibilizer Prescription
     const wSilicone = byId.silicone || 0;
     const wRigidPolar = (byId.epoxy || 0) + (byId.pc || 0) + (byId.pla || 0) + (byId.pa66 || 0);
     const wNonPolar = (byId.pp || 0) + (byId.rpp || 0) + (byId.epdm || 0);
@@ -206,36 +233,55 @@
       if (wCompat >= 0.02 && wCompat <= 0.08) {
         tensile += 4.5;
         izod += 8;
-        synergies.push(`상용화제(${Math.round(wCompat * 100)}%) 계면 결합 개선 → 상분리 해소 및 인장 +4.5`);
+        synergies.push(
+          tr(
+            `상용화제(${Math.round(wCompat * 100)}%) 계면 결합 개선 → 상분리 해소 및 인장 +4.5`,
+            `Compatibilizer (${Math.round(wCompat * 100)}%) improves interfacial bonding → resolves phase separation (+4.5 Tensile)`
+          )
+        );
       } else {
         tensile -= 6.5;
         const reason = hasSiliconeMismatch
-          ? '실리콘과 극성 경질 수지 간 상분리 경향'
-          : '비극성 폴리올레핀(PP/EPDM)과 극성 수지/섬유 간 계면 접착 저하';
-        warnings.push(`${reason}이 감지되었습니다. 상용화제(MAH-g / Silane) 4% 처방이 권장됩니다.`);
-        compatAdvice = {
-          id: 'compatibilizer',
-          recommendedPct: 4,
-          reason
-        };
+          ? tr('실리콘과 극성 경질 수지 간 상분리 경향', 'Phase separation between silicone and rigid polar resin')
+          : tr('비극성 폴리올레핀(PP/EPDM)과 극성 수지/섬유 간 계면 접착 저하', 'Weak interfacial adhesion between non-polar polyolefin and polar resin/fiber');
+        warnings.push(
+          tr(
+            `${reason}이 감지되었습니다. 상용화제(MAH-g / Silane) 4% 처방이 권장됩니다.`,
+            `${reason}. Adding 4% compatibilizer (MAH-g / Silane) is recommended.`
+          )
+        );
+        compatAdvice = { id: 'compatibilizer', recommendedPct: 4, reason };
       }
     } else if (wCompat > 0.10) {
-      warnings.push('상용화제 비율이 10%를 초과했습니다. 통상 2~6%가 최적입니다.');
+      warnings.push(
+        tr(
+          '상용화제 비율이 10%를 초과했습니다. 통상 2~6%가 최적입니다.',
+          'Compatibilizer exceeds 10% (optimal dosing is typically 2–6%).'
+        )
+      );
     }
 
-    // 7. Binder & Plasticizer Limits
     if (fBinder < 0.25) {
       const pen = (0.25 - fBinder) * 85;
       tensile -= pen;
       hardness -= pen * 0.4;
-      warnings.push('바인더(수지/탄성체) 비율이 25% 미만으로 성형성 및 결합력이 급격히 저하됩니다.');
+      warnings.push(
+        tr(
+          '바인더(수지/탄성체) 비율이 25% 미만으로 성형성 및 결합력이 급격히 저하됩니다.',
+          'Binder (matrix/elastomer) is below 25%, severely hurting moldability & cohesion.'
+        )
+      );
     }
     if (wPlastic > 0.30) {
       thermal -= (wPlastic - 0.30) * 35;
-      warnings.push('유연화제 함량이 30%를 초과하여 표면 블리딩(이행) 및 내열성 저하가 우려됩니다.');
+      warnings.push(
+        tr(
+          '유연화제 함량이 30%를 초과하여 표면 블리딩(이행) 및 내열성 저하가 우려됩니다.',
+          'Plasticizer exceeds 30%, risking surface bleeding and lower HDT.'
+        )
+      );
     }
 
-    // 8. Operating Temperature & Humidity Effects
     const hdtC = 40 + clamp(thermal, 0, 100) * 2.8;
     if (proc.ambientTemp > 35) {
       const tempRatio = (proc.ambientTemp - 25) / Math.max(30, hdtC - 25);
@@ -247,10 +293,14 @@
         flexibility += Math.min(12, drop * 0.35);
       }
       if (proc.ambientTemp > hdtC * 0.92) {
-        warnings.push(`작동 온도(${proc.ambientTemp}°C)가 예측 내열 한계(${Math.round(hdtC)}°C)에 근접/초과했습니다.`);
+        warnings.push(
+          tr(
+            `작동 온도(${proc.ambientTemp}°C)가 예측 내열 한계(${Math.round(hdtC)}°C)에 근접/초과했습니다.`,
+            `Operating temp (${proc.ambientTemp}°C) approaches/exceeds predicted HDT (${Math.round(hdtC)}°C).`
+          )
+        );
       }
     } else if (proc.ambientTemp < 0) {
-      // Sub-zero embrittlement
       const coldDrop = clamp((0 - proc.ambientTemp) * 0.28, 0, 16);
       flexibility -= coldDrop;
       izod *= 1 - coldDrop * 0.015;
@@ -264,7 +314,6 @@
       flexibility += humDelta * 0.5;
     }
 
-    // 9. Processing Temperature Window (matrix/elastomer overlap)
     const binders = norm.filter((x) => (x.mat.category === 'matrix' || x.mat.category === 'elastomer') && x.w >= 0.08);
     let procMin = 180, procMax = 260;
     if (binders.length > 0) {
@@ -273,13 +322,17 @@
       if (procMin > procMax) {
         const avgMin = Math.round(binders.reduce((a, b) => a + b.mat.procTemp[0] * b.w, 0) / binders.reduce((a, b) => a + b.w, 0));
         const avgMax = Math.round(binders.reduce((a, b) => a + b.mat.procTemp[1] * b.w, 0) / binders.reduce((a, b) => a + b.w, 0));
-        warnings.push(`모재 간 가공 온도 범위 불일치(${procMin}°C vs ${procMax}°C) — 열분해 방지를 위한 특수 공정이 필요합니다.`);
+        warnings.push(
+          tr(
+            `모재 간 가공 온도 범위 불일치(${procMin}°C vs ${procMax}°C) — 열분해 방지를 위한 특수 공정이 필요합니다.`,
+            `Processing temperature window mismatch (${procMin}°C vs ${procMax}°C) — special compounding required.`
+          )
+        );
         procMin = avgMin;
         procMax = avgMax;
       }
     }
 
-    // 10. Compliance & ESG Evaluation
     const hasAllTag = (tag) => norm.every(({ mat }) => (mat.tags || []).includes(tag));
     const ecoRatio = norm.reduce((acc, { mat, w }) => acc + ((mat.tags || []).includes('ECO') ? w : 0), 0);
     const v0Inherently = norm.every(({ mat }) => (mat.tags || []).includes('UL94-V0'));
@@ -326,7 +379,7 @@
       const pred = MatSim.predictMLResidual(base.items, base.props);
       if (pred) {
         base.props = pred.calibratedProps;
-        base.uncertainty = pred.uncertainty; // 95% half-width (±1.96 sigma)
+        base.uncertainty = pred.uncertainty;
         base.mlCalibrated = true;
       }
     }

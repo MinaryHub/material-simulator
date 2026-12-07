@@ -1,5 +1,6 @@
 (function (global) {
   const MatSim = (global.MatSim = global.MatSim || {});
+  const tr = (ko, en) => (MatSim.tr ? MatSim.tr(ko, en) : ko);
 
   function clamp(v, lo, hi) {
     return Math.max(lo, Math.min(hi, v));
@@ -14,18 +15,18 @@
   }
 
   const CATEGORIES = {
-    matrix: { label: '고분자 수지', badge: '수지', desc: '구조적 기지(Matrix) 역할' },
-    elastomer: { label: '탄성체/고무', badge: '탄성체', desc: '유연성·충격 흡수 부여' },
-    fiber: { label: '강화 섬유', badge: '섬유', desc: '강성·인장강도 대폭 보강' },
-    additive: { label: '기능성 첨가제', badge: '첨가제', desc: '경도·난연·상용성·유연성 개질' }
+    matrix: { label: '고분자 수지', labelEn: 'Polymer Matrix', badge: '수지', badgeEn: 'Matrix', desc: '구조적 기지(Matrix) 역할' },
+    elastomer: { label: '탄성체/고무', labelEn: 'Elastomer', badge: '탄성체', badgeEn: 'Elastomer', desc: '유연성·충격 흡수 부여' },
+    fiber: { label: '강화 섬유', labelEn: 'Reinforcing Fiber', badge: '섬유', badgeEn: 'Fiber', desc: '강성·인장강도 대폭 보강' },
+    additive: { label: '기능성 첨가제', labelEn: 'Functional Additive', badge: '첨가제', badgeEn: 'Additive', desc: '경도·난연·상용성·유연성 개질' }
   };
 
   const COMPLIANCE_TAGS = {
-    RoHS: { label: 'RoHS', desc: '유해물질 제한 지침 충족' },
-    REACH: { label: 'REACH', desc: 'EU 화학물질 안전 등록 충족' },
-    FDA: { label: 'FDA 식품접촉', desc: '식품·피부 접촉 안전 등급' },
-    'UL94-V0': { label: 'UL94 V-0 난연', desc: '고난연 등급 충족 잠재력' },
-    ECO: { label: '친환경/PCR·바이오', desc: '바이오 유래 또는 재활용 원료' }
+    RoHS: { label: 'RoHS', labelEn: 'RoHS', desc: '유해물질 제한 지침 충족', descEn: 'Restriction of Hazardous Substances' },
+    REACH: { label: 'REACH', labelEn: 'REACH', desc: 'EU 화학물질 안전 등록 충족', descEn: 'EU Chemical Safety Compliant' },
+    FDA: { label: 'FDA 식품접촉', labelEn: 'FDA Food-Safe', desc: '식품·피부 접촉 안전 등급', descEn: 'Food & Skin Contact Safe' },
+    'UL94-V0': { label: 'UL94 V-0 난연', labelEn: 'UL94 V-0 FR', desc: '고난연 등급 충족 잠재력', descEn: 'Flame Retardant UL94 V-0 Capable' },
+    ECO: { label: '친환경/PCR·바이오', labelEn: 'ECO / Bio·PCR', desc: '바이오 유래 또는 재활용 원료', descEn: 'Bio-derived or Recycled Content' }
   };
 
   const CHART_COLORS = [
@@ -37,7 +38,6 @@
     'var(--chart-6)'
   ];
 
-  // Bidirectional engineering unit conversions (Index 0..100 <-> ASTM/ISO Real SI Units)
   const PROPS = [
     {
       id: 'hardness',
@@ -45,6 +45,7 @@
       en: 'Hardness',
       unitLabel: 'Shore D 환산',
       desc: '표면 압입 및 스크래치 저항성 (ASTM D2240)',
+      descEn: 'Surface indentation & scratch resistance (ASTM D2240)',
       realMin: 15,
       realMax: 95,
       realStep: 1,
@@ -61,6 +62,7 @@
       en: 'Stiffness',
       unitLabel: 'GPa (탄성계수)',
       desc: '인장·굴곡 탄성계수 (ISO 527 / ASTM D790)',
+      descEn: 'Tensile & flexural modulus (ISO 527 / ASTM D790)',
       realMin: 0.01,
       realMax: 200,
       realStep: 0.5,
@@ -80,6 +82,7 @@
       en: 'Flexibility',
       unitLabel: '% (파단신율)',
       desc: '파단 없이 굽히고 늘어나는 능력 (ASTM D638)',
+      descEn: 'Elongation at break & bendability (ASTM D638)',
       realMin: 1,
       realMax: 600,
       realStep: 5,
@@ -90,7 +93,8 @@
       },
       formatReal: (v) => {
         const pct = 0.5 * Math.pow(1300, clamp(v, 0, 100) / 100);
-        return pct < 10 ? `신율 ${pct.toFixed(1)}%` : `신율 ${Math.round(pct)}%`;
+        const pfx = tr('신율 ', 'Elong. ');
+        return pct < 10 ? `${pfx}${pct.toFixed(1)}%` : `${pfx}${Math.round(pct)}%`;
       }
     },
     {
@@ -99,6 +103,7 @@
       en: 'Tensile',
       unitLabel: 'MPa (인장강도)',
       desc: '최대 인장 파괴 응력 (ISO 527)',
+      descEn: 'Ultimate tensile strength (ISO 527)',
       realMin: 5,
       realMax: 3000,
       realStep: 10,
@@ -118,6 +123,7 @@
       en: 'Thermal',
       unitLabel: '°C (HDT/연속사용)',
       desc: '열변형온도 HDT @0.45MPa (ISO 75)',
+      descEn: 'Heat deflection temp HDT @0.45MPa (ISO 75)',
       realMin: 40,
       realMax: 320,
       realStep: 5,
@@ -131,6 +137,7 @@
       en: 'Lightweight',
       unitLabel: 'g/cm³ (목표 밀도)',
       desc: '비중이 낮아 가벼운 정도 (ISO 1183)',
+      descEn: 'Low specific gravity / weight savings (ISO 1183)',
       realMin: 0.85,
       realMax: 2.6,
       realStep: 0.05,
@@ -143,182 +150,223 @@
     }
   ];
 
-  // 20 Commercial-Grade Engineering Materials with TDS, LCA CO2, Compliance & Processing Metadata
   const BASE_MATERIALS = [
     {
-      id: 'epoxy', name: '에폭시 수지 (Epoxy DGEBA)', short: '에폭시', grade: 'Kukdo YD-128 급',
+      id: 'epoxy', name: '에폭시 수지 (Epoxy DGEBA)', nameEn: 'Epoxy Resin (DGEBA)', short: '에폭시', shortEn: 'Epoxy',
+      grade: 'Kukdo YD-128 급', gradeEn: 'Kukdo YD-128 Class',
       category: 'matrix', density: 1.20, cost: 12000, co2: 5.8,
       procTemp: [80, 160], moistureSens: 0.15, izod: 8,
       tags: ['RoHS', 'REACH'],
       props: { hardness: 84, stiffness: 66, flexibility: 18, tensile: 58, thermal: 70 },
-      note: '높은 경도·접착력·내화학성, 열경화성 복합재 표준 매트릭스'
+      note: '높은 경도·접착력·내화학성, 열경화성 복합재 표준 매트릭스',
+      noteEn: 'High hardness, adhesion & chemical resistance; standard thermoset matrix'
     },
     {
-      id: 'pc', name: '폴리카보네이트 (PC)', short: 'PC', grade: 'LG LUPOY PC-1300 급',
+      id: 'pc', name: '폴리카보네이트 (PC)', nameEn: 'Polycarbonate (PC)', short: 'PC', shortEn: 'PC',
+      grade: 'LG LUPOY PC-1300 급', gradeEn: 'LG LUPOY PC-1300 Class',
       category: 'matrix', density: 1.20, cost: 6500, co2: 4.9,
       procTemp: [270, 310], moistureSens: 0.2, izod: 68,
       tags: ['RoHS', 'REACH', 'FDA'],
       props: { hardness: 70, stiffness: 58, flexibility: 52, tensile: 54, thermal: 64 },
-      note: '내충격성과 치수안정성이 뛰어난 엔지니어링 플라스틱'
+      note: '내충격성과 치수안정성이 뛰어난 엔지니어링 플라스틱',
+      noteEn: 'High impact strength & dimensional stability engineering thermoplastic'
     },
     {
-      id: 'abs', name: 'ABS 수지 (고충격 그레이드)', short: 'ABS', grade: 'LG HI-121H 급',
+      id: 'abs', name: 'ABS 수지 (고충격 그레이드)', nameEn: 'ABS Resin (High-Impact)', short: 'ABS', shortEn: 'ABS',
+      grade: 'LG HI-121H 급', gradeEn: 'LG HI-121H Class',
       category: 'matrix', density: 1.05, cost: 3400, co2: 3.6,
       procTemp: [210, 250], moistureSens: 0.15, izod: 42,
       tags: ['RoHS', 'REACH'],
       props: { hardness: 66, stiffness: 55, flexibility: 44, tensile: 48, thermal: 48 },
-      note: '우수한 사출 성형성과 표면 광택, 전자제품 외장 표준 소재'
+      note: '우수한 사출 성형성과 표면 광택, 전자제품 외장 표준 소재',
+      noteEn: 'Excellent injection moldability & gloss for consumer enclosures'
     },
     {
-      id: 'pp', name: '폴리프로필렌 (PP Homo)', short: 'PP', grade: 'Lotte J-150 급',
+      id: 'pp', name: '폴리프로필렌 (PP Homo)', nameEn: 'Polypropylene (PP Homo)', short: 'PP', shortEn: 'PP',
+      grade: 'Lotte J-150 급', gradeEn: 'Lotte J-150 Class',
       category: 'matrix', density: 0.90, cost: 2200, co2: 1.9,
       procTemp: [190, 240], moistureSens: 0.02, izod: 22,
       tags: ['RoHS', 'REACH', 'FDA'],
       props: { hardness: 54, stiffness: 46, flexibility: 62, tensile: 38, thermal: 44 },
-      note: '초경량·저비용 범용 수지, 내화학·내피로성 우수'
+      note: '초경량·저비용 범용 수지, 내화학·내피로성 우수',
+      noteEn: 'Ultralight, low-cost commodity resin with strong fatigue resistance'
     },
     {
-      id: 'rpp', name: '재생 폴리프로필렌 (PCR rPP)', short: '재생PP', grade: 'PCR-85 친환경 급',
+      id: 'rpp', name: '재생 폴리프로필렌 (PCR rPP)', nameEn: 'Recycled PP (PCR rPP)', short: '재생PP', shortEn: 'rPP',
+      grade: 'PCR-85 친환경 급', gradeEn: 'PCR-85 Eco Class',
       category: 'matrix', density: 0.92, cost: 1900, co2: 0.75,
       procTemp: [190, 235], moistureSens: 0.05, izod: 18,
       tags: ['RoHS', 'REACH', 'ECO'],
       props: { hardness: 51, stiffness: 43, flexibility: 56, tensile: 34, thermal: 41 },
-      note: '초저탄소(CO₂ 60%↓) 재생 수지, ESG/친환경 제품 핵심 모재'
+      note: '초저탄소(CO₂ 60%↓) 재생 수지, ESG/친환경 제품 핵심 모재',
+      noteEn: 'Ultra-low-carbon (60% less CO₂) recycled resin for ESG products'
     },
     {
-      id: 'pa66', name: '나일론 66 (PA66)', short: 'PA66', grade: 'BASF Ultramid A3K 급',
+      id: 'pa66', name: '나일론 66 (PA66)', nameEn: 'Nylon 66 (PA66)', short: 'PA66', shortEn: 'PA66',
+      grade: 'BASF Ultramid A3K 급', gradeEn: 'BASF Ultramid A3K Class',
       category: 'matrix', density: 1.14, cost: 5800, co2: 6.4,
       procTemp: [275, 300], moistureSens: 0.65, izod: 30,
       tags: ['RoHS', 'REACH'],
       props: { hardness: 72, stiffness: 60, flexibility: 46, tensile: 62, thermal: 76 },
-      note: '내마모·내열·기계적 강도 균형, 흡습 시 강성 소폭 저하·유연성 증가'
+      note: '내마모·내열·기계적 강도 균형, 흡습 시 강성 소폭 저하·유연성 증가',
+      noteEn: 'Wear, heat & mechanical balance; slight moisture plasticization'
     },
     {
-      id: 'peek', name: 'PEEK (슈퍼 엔프라)', short: 'PEEK', grade: 'Victrex 450G 급',
+      id: 'peek', name: 'PEEK (슈퍼 엔프라)', nameEn: 'PEEK (Super Engineering)', short: 'PEEK', shortEn: 'PEEK',
+      grade: 'Victrex 450G 급', gradeEn: 'Victrex 450G Class',
       category: 'matrix', density: 1.32, cost: 110000, co2: 14.5,
       procTemp: [370, 400], moistureSens: 0.04, izod: 26,
       tags: ['RoHS', 'REACH', 'FDA', 'UL94-V0'],
       props: { hardness: 88, stiffness: 72, flexibility: 34, tensile: 70, thermal: 95 },
-      note: '초고내열·고유 난연(V-0)·고강성 항공/반도체/의료용 수지'
+      note: '초고내열·고유 난연(V-0)·고강성 항공/반도체/의료용 수지',
+      noteEn: 'Ultra-high heat, inherent UL94 V-0 & stiffness for aero/semicon/med'
     },
     {
-      id: 'pla', name: 'PLA (바이오 폴리머)', short: 'PLA', grade: 'NatureWorks 4032D 급',
+      id: 'pla', name: 'PLA (바이오 폴리머)', nameEn: 'PLA (Bio-Polymer)', short: 'PLA', shortEn: 'PLA',
+      grade: 'NatureWorks 4032D 급', gradeEn: 'NatureWorks 4032D Class',
       category: 'matrix', density: 1.24, cost: 3800, co2: 1.3,
       procTemp: [185, 215], moistureSens: 0.35, izod: 6,
       tags: ['RoHS', 'REACH', 'FDA', 'ECO'],
       props: { hardness: 76, stiffness: 64, flexibility: 14, tensile: 48, thermal: 24 },
-      note: '식물 유래 생분해 친환경 수지, 강성은 높으나 내열·충격성 낮음'
+      note: '식물 유래 생분해 친환경 수지, 강성은 높으나 내열·충격성 낮음',
+      noteEn: 'Plant-derived biodegradable resin; stiff but low heat/impact resistance'
     },
     {
-      id: 'petg', name: 'PETG (글리콜 개질 PET)', short: 'PETG', grade: 'SK ECOZEN 급',
+      id: 'petg', name: 'PETG (글리콜 개질 PET)', nameEn: 'PETG Copolyester', short: 'PETG', shortEn: 'PETG',
+      grade: 'SK ECOZEN 급', gradeEn: 'SK ECOZEN Class',
       category: 'matrix', density: 1.27, cost: 4200, co2: 2.6,
       procTemp: [220, 255], moistureSens: 0.22, izod: 35,
       tags: ['RoHS', 'REACH', 'FDA', 'ECO'],
       props: { hardness: 68, stiffness: 54, flexibility: 54, tensile: 50, thermal: 46 },
-      note: '우수한 투명성·내화학성·식품접촉 안전성, 3D프린팅/패키징 다용도'
+      note: '우수한 투명성·내화학성·식품접촉 안전성, 3D프린팅/패키징 다용도',
+      noteEn: 'High clarity, chemical resistance & food-contact safety'
     },
     {
-      id: 'tpu', name: 'TPU (열가소성 우레탄)', short: 'TPU', grade: 'BASF Elastollan 1185A 급',
+      id: 'tpu', name: 'TPU (열가소성 우레탄)', nameEn: 'TPU (Thermoplastic Urethane)', short: 'TPU', shortEn: 'TPU',
+      grade: 'BASF Elastollan 1185A 급', gradeEn: 'BASF Elastollan 1185A Class',
       category: 'elastomer', density: 1.18, cost: 8500, co2: 4.4,
       procTemp: [195, 225], moistureSens: 0.25, izod: 92,
       tags: ['RoHS', 'REACH', 'FDA'],
       props: { hardness: 44, stiffness: 22, flexibility: 86, tensile: 46, thermal: 48 },
-      note: '뛰어난 탄성 복원력·내마모성·내충격성, 보호 케이스/웨어러블 핵심'
+      note: '뛰어난 탄성 복원력·내마모성·내충격성, 보호 케이스/웨어러블 핵심',
+      noteEn: 'Superior elastic recovery, abrasion & shock resistance'
     },
     {
-      id: 'silicone', name: '실리콘 고무 (LSR/HTV)', short: '실리콘', grade: 'Wacker Elastosil LR3003 급',
+      id: 'silicone', name: '실리콘 고무 (LSR/HTV)', nameEn: 'Silicone Rubber (LSR/HTV)', short: '실리콘', shortEn: 'Silicone',
+      grade: 'Wacker Elastosil LR3003 급', gradeEn: 'Wacker Elastosil LR3003 Class',
       category: 'elastomer', density: 1.15, cost: 15000, co2: 5.2,
       procTemp: [120, 180], moistureSens: 0.02, izod: 85,
       tags: ['RoHS', 'REACH', 'FDA', 'UL94-V0'],
       props: { hardness: 24, stiffness: 10, flexibility: 95, tensile: 24, thermal: 88 },
-      note: '극강의 유연성·고내열·생체적합성, 피부 접촉/고온 씰링 최적'
+      note: '극강의 유연성·고내열·생체적합성, 피부 접촉/고온 씰링 최적',
+      noteEn: 'Extreme flexibility, wide thermal stability & biocompatibility'
     },
     {
-      id: 'epdm', name: 'EPDM 탄성 고무', short: 'EPDM', grade: 'Kumho KEP-270 급',
+      id: 'epdm', name: 'EPDM 탄성 고무', nameEn: 'EPDM Elastomer', short: 'EPDM', shortEn: 'EPDM',
+      grade: 'Kumho KEP-270 급', gradeEn: 'Kumho KEP-270 Class',
       category: 'elastomer', density: 0.92, cost: 4200, co2: 2.7,
       procTemp: [150, 190], moistureSens: 0.02, izod: 88,
       tags: ['RoHS', 'REACH'],
       props: { hardness: 30, stiffness: 14, flexibility: 92, tensile: 28, thermal: 58 },
-      note: '초경량·저비용 탄성체, 우수한 충격 흡수 및 옥외 내후성'
+      note: '초경량·저비용 탄성체, 우수한 충격 흡수 및 옥외 내후성',
+      noteEn: 'Ultralight, economical rubber with weather & impact resistance'
     },
     {
-      id: 'cf', name: '탄소섬유 (Carbon Fiber T700)', short: '탄소섬유', grade: 'Toray T700S 12K 급',
+      id: 'cf', name: '탄소섬유 (Carbon Fiber T700)', nameEn: 'Carbon Fiber (T700)', short: '탄소섬유', shortEn: 'CF',
+      grade: 'Toray T700S 12K 급', gradeEn: 'Toray T700S 12K Class',
       category: 'fiber', density: 1.76, cost: 48000, co2: 24.0,
       procTemp: [100, 420], moistureSens: 0.01, izod: 32,
       tags: ['RoHS', 'REACH', 'UL94-V0'],
       props: { hardness: 94, stiffness: 99, flexibility: 6, tensile: 99, thermal: 92 },
-      note: '최고 수준의 비강성·비강도, 항공/드론 경량 구조재 핵심 보강재'
+      note: '최고 수준의 비강성·비강도, 항공/드론 경량 구조재 핵심 보강재',
+      noteEn: 'Unmatched specific modulus & tensile strength for structural composites'
     },
     {
-      id: 'gf', name: '유리섬유 (E-Glass Fiber)', short: '유리섬유', grade: 'OCV Chopped Strand 급',
+      id: 'gf', name: '유리섬유 (E-Glass Fiber)', nameEn: 'Glass Fiber (E-Glass)', short: '유리섬유', shortEn: 'GF',
+      grade: 'OCV Chopped Strand 급', gradeEn: 'OCV Chopped Strand Class',
       category: 'fiber', density: 2.54, cost: 4500, co2: 2.5,
       procTemp: [100, 420], moistureSens: 0.02, izod: 28,
       tags: ['RoHS', 'REACH', 'UL94-V0'],
       props: { hardness: 88, stiffness: 86, flexibility: 10, tensile: 84, thermal: 86 },
-      note: '가성비 최고의 강성·내열 보강 섬유 (밀도 높음, 자동차/전기 표준)'
+      note: '가성비 최고의 강성·내열 보강 섬유 (밀도 높음, 자동차/전기 표준)',
+      noteEn: 'Best cost-performance stiffness & HDT reinforcement (higher density)'
     },
     {
-      id: 'aramid', name: '아라미드 섬유 (Kevlar 49)', short: '아라미드', grade: 'DuPont Kevlar 49 급',
+      id: 'aramid', name: '아라미드 섬유 (Kevlar 49)', nameEn: 'Aramid Fiber (Kevlar 49)', short: '아라미드', shortEn: 'Aramid',
+      grade: 'DuPont Kevlar 49 급', gradeEn: 'DuPont Kevlar 49 Class',
       category: 'fiber', density: 1.44, cost: 42000, co2: 18.0,
       procTemp: [100, 380], moistureSens: 0.12, izod: 78,
       tags: ['RoHS', 'REACH', 'UL94-V0'],
       props: { hardness: 80, stiffness: 90, flexibility: 22, tensile: 95, thermal: 90 },
-      note: '방탄/고인성 섬유, 탄소섬유 대비 월등한 내충격·인열 저항'
+      note: '방탄/고인성 섬유, 탄소섬유 대비 월등한 내충격·인열 저항',
+      noteEn: 'Ballistic-grade toughness with high impact & tear resistance'
     },
     {
-      id: 'cnf', name: '바이오 셀룰로오스 나노섬유 (CNF)', short: '바이오CNF', grade: 'Tempo-CNF 친환경 급',
+      id: 'cnf', name: '바이오 셀룰로오스 나노섬유 (CNF)', nameEn: 'Bio Cellulose Nanofiber (CNF)', short: '바이오CNF', shortEn: 'Bio-CNF',
+      grade: 'Tempo-CNF 친환경 급', gradeEn: 'Tempo-CNF Eco Class',
       category: 'fiber', density: 1.50, cost: 18000, co2: 1.1,
       procTemp: [100, 230], moistureSens: 0.50, izod: 24,
       tags: ['RoHS', 'REACH', 'FDA', 'ECO'],
       props: { hardness: 78, stiffness: 84, flexibility: 18, tensile: 78, thermal: 52 },
-      note: '초저탄소 식물성 나노 보강재, 친환경 바이오 복합재 경량 보강'
+      note: '초저탄소 식물성 나노 보강재, 친환경 바이오 복합재 경량 보강',
+      noteEn: 'Ultra-low-carbon plant-derived nanofiber for bio-composites'
     },
     {
-      id: 'silica', name: '나노 실리카 (Nano-Silica)', short: '나노실리카', grade: 'Evonik Aerosil R812 급',
+      id: 'silica', name: '나노 실리카 (Nano-Silica)', nameEn: 'Nano-Silica', short: '나노실리카', shortEn: 'SiO₂',
+      grade: 'Evonik Aerosil R812 급', gradeEn: 'Evonik Aerosil R812 Class',
       category: 'additive', density: 2.20, cost: 28000, co2: 4.1,
       procTemp: [80, 450], moistureSens: 0.05, izod: 10,
       tags: ['RoHS', 'REACH', 'FDA', 'UL94-V0'],
       props: { hardness: 98, stiffness: 82, flexibility: 5, tensile: 50, thermal: 96 },
-      note: '소량(3~15%) 첨가 시 표면 경도·내스크래치·내열성 시너지 극대화'
+      note: '소량(3~15%) 첨가 시 표면 경도·내스크래치·내열성 시너지 극대화',
+      noteEn: 'Small loading (3–15%) boosts surface hardness & thermal stability'
     },
     {
-      id: 'graphene', name: '그래핀 나노시트 (Graphene)', short: '그래핀', grade: 'xGnP M-15 급',
+      id: 'graphene', name: '그래핀 나노시트 (Graphene)', nameEn: 'Graphene Nanoplatelets', short: '그래핀', shortEn: 'Graphene',
+      grade: 'xGnP M-15 급', gradeEn: 'xGnP M-15 Class',
       category: 'additive', density: 2.10, cost: 350000, co2: 38.0,
       procTemp: [80, 450], moistureSens: 0.01, izod: 20,
       tags: ['RoHS', 'REACH', 'UL94-V0'],
       props: { hardness: 96, stiffness: 100, flexibility: 15, tensile: 100, thermal: 98 },
-      note: '극소량(1~7%) 분산으로 강성·강도·열전도·차폐 성능 대폭 향상'
+      note: '극소량(1~7%) 분산으로 강성·강도·열전도·차폐 성능 대폭 향상',
+      noteEn: 'Trace loading (1–7%) yields dramatic modulus, strength & thermal synergy'
     },
     {
-      id: 'plasticizer', name: '유연화제 / 내충격 개질제', short: '유연화제', grade: 'Bio-ATBC / POE-g-MAH 급',
+      id: 'plasticizer', name: '유연화제 / 내충격 개질제', nameEn: 'Bio-Plasticizer / Impact Modifier', short: '유연화제', shortEn: 'Modifier',
+      grade: 'Bio-ATBC / POE-g-MAH 급', gradeEn: 'Bio-ATBC / POE-g-MAH Class',
       category: 'additive', density: 0.98, cost: 7200, co2: 2.1,
       procTemp: [100, 290], moistureSens: 0.08, izod: 80,
       tags: ['RoHS', 'REACH', 'FDA', 'ECO'],
       props: { hardness: 12, stiffness: 6, flexibility: 98, tensile: 16, thermal: 32 },
-      note: '비프탈레이트 친환경 유연화제, 취성 완화 및 내충격성 향상'
+      note: '비프탈레이트 친환경 유연화제, 취성 완화 및 내충격성 향상',
+      noteEn: 'Phthalate-free eco modifier reducing brittleness & boosting impact'
     },
     {
-      id: 'fr_ath', name: '비할로겐 난연제 (ATH/APP)', short: '난연제', grade: 'Nabaltec Apyral 40CD 급',
+      id: 'fr_ath', name: '비할로겐 난연제 (ATH/APP)', nameEn: 'Halogen-Free Flame Retardant (ATH)', short: '난연제', shortEn: 'FR-ATH',
+      grade: 'Nabaltec Apyral 40CD 급', gradeEn: 'Nabaltec Apyral 40CD Class',
       category: 'additive', density: 2.40, cost: 5200, co2: 1.6,
       procTemp: [80, 280], moistureSens: 0.04, izod: 12,
       tags: ['RoHS', 'REACH', 'UL94-V0'],
       props: { hardness: 82, stiffness: 70, flexibility: 8, tensile: 34, thermal: 92 },
-      note: '15~30% 처방 시 UL94 V-0 난연 등급 확보 지원, 친환경 비할로겐계'
+      note: '15~30% 처방 시 UL94 V-0 난연 등급 확보 지원, 친환경 비할로겐계',
+      noteEn: '15–30% loading enables halogen-free UL94 V-0 flame retardancy'
     },
     {
-      id: 'compatibilizer', name: '상용화제 / 커플링제 (MAH-g / Silane)', short: '상용화제', grade: 'ExxonMobil Exxelor 급',
+      id: 'compatibilizer', name: '상용화제 / 커플링제 (MAH-g / Silane)', nameEn: 'Compatibilizer (MAH-g / Silane)', short: '상용화제', shortEn: 'Compat.',
+      grade: 'ExxonMobil Exxelor 급', gradeEn: 'ExxonMobil Exxelor Class',
       category: 'additive', density: 0.95, cost: 9800, co2: 2.9,
       procTemp: [120, 320], moistureSens: 0.05, izod: 55,
       tags: ['RoHS', 'REACH'],
       props: { hardness: 48, stiffness: 36, flexibility: 68, tensile: 44, thermal: 58 },
-      note: '2~6% 소량 첨가로 이종 수지·섬유 계면 접착력 및 상분리 문제 해결'
+      note: '2~6% 소량 첨가로 이종 수지·섬유 계면 접착력 및 상분리 문제 해결',
+      noteEn: '2–6% dosing fixes phase separation & improves fiber-matrix bonding'
     }
   ];
 
   const PRESETS = [
     {
       id: 'phone_case',
-      name: '스마트폰 보호 케이스',
+      name: '스마트폰 보호 케이스', nameEn: 'Phone Protective Case',
       desc: '표면 경도 + 높은 유연성·충격흡수 + 경량',
       targets: { hardness: 58, stiffness: 38, flexibility: 74, tensile: 48, thermal: 50, lightweight: 84 },
       weights: { hardness: 2, stiffness: 1, flexibility: 3, tensile: 1, thermal: 0, lightweight: 2 },
@@ -326,7 +374,7 @@
     },
     {
       id: 'drone_frame',
-      name: '초경량 드론 프레임',
+      name: '초경량 드론 프레임', nameEn: 'Ultralight Drone Frame',
       desc: '극강의 강성·인장강도 + 높은 경량성',
       targets: { hardness: 84, stiffness: 90, flexibility: 18, tensile: 88, thermal: 75, lightweight: 72 },
       weights: { hardness: 2, stiffness: 3, flexibility: 1, tensile: 3, thermal: 1, lightweight: 3 },
@@ -334,7 +382,7 @@
     },
     {
       id: 'wearable_strap',
-      name: '피부친화 웨어러블 스트랩',
+      name: '피부친화 웨어러블 스트랩', nameEn: 'Skin-Safe Wearable Strap',
       desc: 'FDA 안전 + 부드러운 유연성 + 고내열',
       targets: { hardness: 32, stiffness: 16, flexibility: 90, tensile: 32, thermal: 78, lightweight: 82 },
       weights: { hardness: 2, stiffness: 2, flexibility: 3, tensile: 1, thermal: 2, lightweight: 2 },
@@ -342,7 +390,7 @@
     },
     {
       id: 'auto_housing',
-      name: '자동차 엔진룸 난연 하우징',
+      name: '자동차 엔진룸 난연 하우징', nameEn: 'Automotive FR Housing',
       desc: 'UL94 V-0 난연 + 고내열 + 높은 경도·강성',
       targets: { hardness: 80, stiffness: 76, flexibility: 30, tensile: 72, thermal: 84, lightweight: 60 },
       weights: { hardness: 2, stiffness: 3, flexibility: 1, tensile: 2, thermal: 3, lightweight: 1 },
@@ -350,7 +398,7 @@
     },
     {
       id: 'flex_armor',
-      name: '유연 방호 기어',
+      name: '유연 방호 기어', nameEn: 'Flexible Protective Gear',
       desc: '높은 인장강도 + 유연성 양립 (강인화 복합재)',
       targets: { hardness: 62, stiffness: 58, flexibility: 62, tensile: 76, thermal: 68, lightweight: 78 },
       weights: { hardness: 1, stiffness: 2, flexibility: 3, tensile: 3, thermal: 1, lightweight: 2 },
@@ -358,7 +406,7 @@
     },
     {
       id: 'eco_packaging',
-      name: 'ESG 초저탄소 친환경 부품',
+      name: 'ESG 초저탄소 친환경 부품', nameEn: 'ESG Low-Carbon Bio Part',
       desc: '친환경/PCR·바이오 원료 + 저탄소 + 균형 물성',
       targets: { hardness: 64, stiffness: 62, flexibility: 44, tensile: 52, thermal: 44, lightweight: 80 },
       weights: { hardness: 2, stiffness: 2, flexibility: 2, tensile: 2, thermal: 1, lightweight: 2 },
@@ -366,53 +414,44 @@
     }
   ];
 
-  // Realistic sample R&D lab measurements for 1-click ML Calibration & DOE demo
   const SAMPLE_LAB_EXPERIMENTS = [
     {
-      id: 'EXP-01',
-      label: 'PC/TPU-70/30 시편',
+      id: 'EXP-01', label: 'PC/TPU-70/30 시편', labelEn: 'PC/TPU-70/30 Specimen',
       items: [{ id: 'pc', weight: 70 }, { id: 'tpu', weight: 30 }],
       measured: { hardness: 63.5, stiffness: 47.0, flexibility: 68.5, tensile: 53.0, thermal: 58.0, lightweight: 81.2 }
     },
     {
-      id: 'EXP-02',
-      label: 'PA66/CF-70/30 시편',
+      id: 'EXP-02', label: 'PA66/CF-70/30 시편', labelEn: 'PA66/CF-70/30 Specimen',
       items: [{ id: 'pa66', weight: 70 }, { id: 'cf', weight: 30 }],
       measured: { hardness: 81.0, stiffness: 83.5, flexibility: 24.5, tensile: 84.0, thermal: 86.5, lightweight: 75.5 }
     },
     {
-      id: 'EXP-03',
-      label: 'PP/GF-65/35 시편',
+      id: 'EXP-03', label: 'PP/GF-65/35 시편', labelEn: 'PP/GF-65/35 Specimen',
       items: [{ id: 'pp', weight: 65 }, { id: 'gf', weight: 35 }],
       measured: { hardness: 67.5, stiffness: 70.0, flexibility: 31.0, tensile: 64.5, thermal: 66.0, lightweight: 81.0 }
     },
     {
-      id: 'EXP-04',
-      label: 'Epoxy/CF/Silica-55/40/5 시편',
+      id: 'EXP-04', label: 'Epoxy/CF/Silica-55/40/5 시편', labelEn: 'Epoxy/CF/SiO2-55/40/5',
       items: [{ id: 'epoxy', weight: 55 }, { id: 'cf', weight: 40 }, { id: 'silica', weight: 5 }],
       measured: { hardness: 93.5, stiffness: 91.0, flexibility: 10.5, tensile: 86.5, thermal: 89.0, lightweight: 67.8 }
     },
     {
-      id: 'EXP-05',
-      label: 'Silicone/TPU-75/25 시편',
+      id: 'EXP-05', label: 'Silicone/TPU-75/25 시편', labelEn: 'Silicone/TPU-75/25',
       items: [{ id: 'silicone', weight: 75 }, { id: 'tpu', weight: 25 }],
       measured: { hardness: 29.0, stiffness: 13.5, flexibility: 94.0, tensile: 31.5, thermal: 79.0, lightweight: 82.4 }
     },
     {
-      id: 'EXP-06',
-      label: 'PC/Aramid/TPU-50/25/25 시편',
+      id: 'EXP-06', label: 'PC/Aramid/TPU-50/25/25 시편', labelEn: 'PC/Aramid/TPU-50/25/25',
       items: [{ id: 'pc', weight: 50 }, { id: 'aramid', weight: 25 }, { id: 'tpu', weight: 25 }],
       measured: { hardness: 68.0, stiffness: 64.5, flexibility: 53.5, tensile: 71.5, thermal: 71.0, lightweight: 77.6 }
     },
     {
-      id: 'EXP-07',
-      label: 'rPP/CNF/Plasticizer-70/20/10 시편',
+      id: 'EXP-07', label: 'rPP/CNF/Modifier-70/20/10', labelEn: 'rPP/CNF/Modifier-70/20/10',
       items: [{ id: 'rpp', weight: 70 }, { id: 'cnf', weight: 20 }, { id: 'plasticizer', weight: 10 }],
       measured: { hardness: 56.0, stiffness: 54.5, flexibility: 55.0, tensile: 48.0, thermal: 45.5, lightweight: 91.5 }
     },
     {
-      id: 'EXP-08',
-      label: 'PEEK/CF/Graphene-65/32/3 시편',
+      id: 'EXP-08', label: 'PEEK/CF/Graphene-65/32/3', labelEn: 'PEEK/CF/Graphene-65/32/3',
       items: [{ id: 'peek', weight: 65 }, { id: 'cf', weight: 32 }, { id: 'graphene', weight: 3 }],
       measured: { hardness: 95.5, stiffness: 96.5, flexibility: 18.0, tensile: 95.0, thermal: 98.5, lightweight: 65.5 }
     }

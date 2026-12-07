@@ -241,11 +241,11 @@
 
     refined.sort((a, b) => a.loss - b.loss);
 
-    // Select top 5 diverse results
+    const tr = (ko, en) => (MatSim.tr ? MatSim.tr(ko, en) : ko);
     const selected = [];
     for (const cand of refined) {
       if (selected.length === 0) {
-        selected.push({ ...cand, tag: '최적 물성 매칭' });
+        selected.push({ ...cand, tag: tr('최적 물성 매칭', 'Best Match') });
         continue;
       }
       const sig = cand.ids.slice(0, 2).sort().join('+');
@@ -263,7 +263,6 @@
       }
     }
 
-    // Assign informative tags to #2..#5
     if (selected.length > 1) {
       const minCostIdx = selected.reduce(
         (bi, cur, idx, arr) => (idx > 0 && cur.sim.cost < arr[bi].sim.cost ? idx : bi),
@@ -281,15 +280,15 @@
       selected.forEach((item, idx) => {
         if (idx === 0) return;
         if (idx === minCostIdx && item.sim.cost < selected[0].sim.cost * 0.92) {
-          item.tag = '가성비 우수 대안';
+          item.tag = tr('가성비 우수 대안', 'Best Value');
         } else if (idx === minCo2Idx && item.sim.co2 < selected[0].sim.co2 * 0.85) {
-          item.tag = '저탄소 ESG 대안';
+          item.tag = tr('저탄소 ESG 대안', 'Low-Carbon ESG');
         } else if (idx === lightestIdx && item.sim.density < selected[0].sim.density - 0.04) {
-          item.tag = '초경량 대안';
+          item.tag = tr('초경량 대안', 'Ultralight');
         } else if (item.ids.length <= 2) {
-          item.tag = '단순 공정 대안';
+          item.tag = tr('단순 공정 대안', 'Simple 2-Part');
         } else {
-          item.tag = `추천 대안 #${idx + 1}`;
+          item.tag = tr(`추천 대안 #${idx + 1}`, `Alternative #${idx + 1}`);
         }
       });
     }
@@ -307,8 +306,11 @@
   const PARETO_MODES = {
     match_cost: {
       label: '목표 적합도 vs 원가(₩/kg)',
+      labelEn: 'Match Score vs Cost (₩/kg)',
       xLabel: '원재료 단가 (천원/kg, 낮을수록 우수)',
+      xLabelEn: 'Material Cost (₩k/kg, lower is better)',
       yLabel: '목표 적합도 (%, 높을수록 우수)',
+      yLabelEn: 'Target Match (%, higher is better)',
       getX: (c) => +(c.sim.cost / 1000).toFixed(1),
       getY: (c) => c.matchScore,
       minX: true,
@@ -316,8 +318,11 @@
     },
     stiffness_flexibility: {
       label: '강성 vs 유연성',
+      labelEn: 'Stiffness vs Flexibility',
       xLabel: '강성 지수 (높을수록 우수)',
+      xLabelEn: 'Stiffness Index (higher is better)',
       yLabel: '유연성 지수 (높을수록 우수)',
+      yLabelEn: 'Flexibility Index (higher is better)',
       getX: (c) => c.sim.props.stiffness,
       getY: (c) => c.sim.props.flexibility,
       minX: false,
@@ -325,8 +330,11 @@
     },
     lightweight_co2: {
       label: '경량성 vs 탄소발자국(CO₂)',
+      labelEn: 'Lightweight vs CO₂ Footprint',
       xLabel: '탄소발자국 (kgCO₂e/kg, 낮을수록 우수)',
+      xLabelEn: 'Carbon Footprint (kgCO₂e/kg, lower is better)',
       yLabel: '경량성 지수 (높을수록 우수)',
+      yLabelEn: 'Lightweight Index (higher is better)',
       getX: (c) => c.sim.co2,
       getY: (c) => c.sim.props.lightweight,
       minX: true,
@@ -334,8 +342,11 @@
     },
     thermal_cost: {
       label: '내열성 vs 원가(₩/kg)',
+      labelEn: 'Thermal Resistance vs Cost',
       xLabel: '원재료 단가 (천원/kg, 낮을수록 우수)',
+      xLabelEn: 'Material Cost (₩k/kg, lower is better)',
       yLabel: '내열성 지수 (높을수록 우수)',
+      yLabelEn: 'Thermal Index (higher is better)',
       getX: (c) => +(c.sim.cost / 1000).toFixed(1),
       getY: (c) => c.sim.props.thermal,
       minX: true,

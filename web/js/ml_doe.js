@@ -102,7 +102,12 @@
       MatSim.mlModel.trained = false;
       MatSim.mlModel.experiments = valid;
       MatSim.mlModel.metrics = null;
-      return { ok: false, message: 'ML 보정 모델 학습에는 최소 2건 이상의 실험 데이터가 필요합니다.' };
+      return {
+        ok: false,
+        message: MatSim.tr
+          ? MatSim.tr('ML 보정 모델 학습에는 최소 2건 이상의 실험 데이터가 필요합니다.', 'At least 2 lab experiments are required to train GP calibration.')
+          : 'ML 보정 모델 학습에는 최소 2건 이상의 실험 데이터가 필요합니다.'
+      };
     }
 
     const featureIds = MatSim.MATERIALS.map((m) => m.id);
@@ -308,8 +313,9 @@
       }));
       const vLow = MatSim.simulateBlend(minusItems, proc).props[targetPropId];
       const vHigh = MatSim.simulateBlend(plusItems, proc).props[targetPropId];
+      const mName = mat ? (MatSim.matShort ? MatSim.matShort(mat) : mat.short) : normItems[i].id;
       tornado.push({
-        label: `${mat ? mat.short : normItems[i].id} 비율 (±${ratioTolPct}%)`,
+        label: MatSim.tr ? MatSim.tr(`${mName} 비율 (±${ratioTolPct}%)`, `${mName} Ratio (±${ratioTolPct}%)`) : `${mName} 비율 (±${ratioTolPct}%)`,
         lowDelta: +(vLow - baseVal).toFixed(2),
         highDelta: +(vHigh - baseVal).toFixed(2),
         swing: +Math.abs(vHigh - vLow).toFixed(2)
@@ -320,7 +326,7 @@
     const tLow = MatSim.simulateBlend(normItems, { ...proc, ambientTemp: proc.ambientTemp - tempTolC }).props[targetPropId];
     const tHigh = MatSim.simulateBlend(normItems, { ...proc, ambientTemp: proc.ambientTemp + tempTolC }).props[targetPropId];
     tornado.push({
-      label: `운용 온도 (±${tempTolC}°C)`,
+      label: MatSim.tr ? MatSim.tr(`운용 온도 (±${tempTolC}°C)`, `Operating Temp (±${tempTolC}°C)`) : `운용 온도 (±${tempTolC}°C)`,
       lowDelta: +(tLow - baseVal).toFixed(2),
       highDelta: +(tHigh - baseVal).toFixed(2),
       swing: +Math.abs(tHigh - tLow).toFixed(2)
@@ -439,12 +445,13 @@
       const exploreScore = MatSim.clamp(minDist * 75 + unc * 2.8, 0, 100);
       const acq = (1 - beta) * exploitScore + beta * exploreScore;
 
+      const tr = (ko, en) => (MatSim.tr ? MatSim.tr(ko, en) : ko);
       const reason =
         beta >= 0.5 && exploreScore >= exploitScore
-          ? '미탐색 영역·고불확실성 구간 정보 획득 (Exploration)'
+          ? tr('미탐색 영역·고불확실성 구간 정보 획득 (Exploration)', 'High-uncertainty region discovery (Exploration)')
           : (minDist > 0.35
-            ? '목표 근접 신규 조합 검증 (Balanced UCB)'
-            : '목표 물성 최적점 정밀 확인 (Exploitation)');
+            ? tr('목표 근접 신규 조합 검증 (Balanced UCB)', 'Novel blend near target properties (Balanced UCB)')
+            : tr('목표 물성 최적점 정밀 확인 (Exploitation)', 'Precision validation near optimum (Exploitation)'));
 
       scored.push({
         items,

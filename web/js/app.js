@@ -1,5 +1,9 @@
 (function (global) {
   const MatSim = global.MatSim;
+  const tr = (ko, en) => MatSim.tr(ko, en);
+
+  const APP_VERSION = '2.3.0';
+  const APP_BUILD_CODE = 20300;
 
   const STORAGE_KEYS = {
     theme: 'matlab_sim_theme_v2',
@@ -10,10 +14,9 @@
 
   const state = {
     activeTab: 'recommend',
-    inputUnitMode: 'index', // 'index' | 'real'
+    inputUnitMode: 'index',
     processCond: { ...MatSim.DEFAULT_PROCESS },
 
-    // Tab 1: Recommend & Pareto
     targets: { ...MatSim.PRESETS[0].targets },
     weights: { ...MatSim.PRESETS[0].weights },
     activePreset: MatSim.PRESETS[0].id,
@@ -24,7 +27,6 @@
     selectedCand: null,
     lastEvalMeta: { evalCount: 0, elapsedMs: 0 },
 
-    // Tab 2: Mixer & BOM
     mix: [
       { id: 'pa66', weight: 55 },
       { id: 'cf', weight: 25 },
@@ -32,34 +34,71 @@
     ],
     baseline: null,
 
-    // Tab 3: Sensitivity
     lastMC: null,
 
-    // Tab 4: ML & DOE
     experiments: [],
     doeBeta: 0.45,
     doeResults: [],
 
-    // Tab 5: Versions
     versions: [],
 
-    // Tab 6: Library
     libCatFilter: 'all'
   };
 
   // =========================================================================
-  // HELPERS: THEME, STORAGE, CSV DOWNLOAD/PARSE, TOAST
+  // HELPERS: THEME, LANGUAGE, STORAGE, CSV, TOAST
   // =========================================================================
+  function updateThemeButtonLabel() {
+    const cur = document.documentElement.getAttribute('data-theme') || 'light';
+    const btn = document.getElementById('theme-toggle');
+    if (btn) {
+      btn.textContent = cur === 'dark' ? tr('라이트', 'Light') : tr('다크', 'Dark');
+    }
+  }
+
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
-    const btn = document.getElementById('theme-toggle');
-    if (btn) btn.textContent = theme === 'dark' ? '라이트' : '다크';
+    updateThemeButtonLabel();
     try { localStorage.setItem(STORAGE_KEYS.theme, theme); } catch (_) {}
   }
 
   function toggleTheme() {
     const cur = document.documentElement.getAttribute('data-theme') || 'light';
     applyTheme(cur === 'dark' ? 'light' : 'dark');
+  }
+
+  function refreshAllViewsForLang() {
+    MatSim.applyStaticI18n();
+    updateThemeButtonLabel();
+    renderVersionBadges();
+    updateProcessSummaryText();
+    const body = document.getElementById('proc-controls-body');
+    const chev = document.getElementById('proc-toggle-chevron');
+    if (body && chev) {
+      const isHidden = body.classList.contains('hidden');
+      chev.textContent = isHidden ? tr('설정 ▾', 'Edit ▾') : tr('접기 ▴', 'Hide ▴');
+    }
+    initMCPropSelect();
+    renderPresets();
+    setInputUnitMode(state.inputUnitMode);
+    renderConstraintFilters();
+    renderCustomFormSliders();
+    runOptimization();
+    if (state.activeTab === 'mixer') renderMixer(true);
+    else if (state.activeTab === 'sensitivity') runSensitivityUI();
+    else if (state.activeTab === 'mldoe') renderMLDOE();
+    else if (state.activeTab === 'versions') renderVersions();
+    else if (state.activeTab === 'library') renderLibrary();
+  }
+
+  function setAppLang(lang) {
+    MatSim.setLang(lang);
+    refreshAllViewsForLang();
+  }
+
+  function toggleLang() {
+    setAppLang(MatSim.lang === 'ko' ? 'en' : 'ko');
+    showToast(tr('한국어로 전환되었습니다.', 'Switched to English.'));
   }
 
   let toastTimer = null;
@@ -87,7 +126,7 @@
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast(`${filename} 파일이 저장되었습니다.`);
+    showToast(tr(`${filename} 파일이 저장되었습니다.`, `Saved ${filename}.`));
   }
 
   function parseCSV(text) {
@@ -157,7 +196,13 @@
   }
 
   function formatCompShort(items) {
-    return items.map((it) => `${it.mat ? it.mat.short : it.id} ${Math.round((it.weight <= 1 ? it.weight * 100 : it.weight))}%`).join(' + ');
+    return items
+      .map((it) => {
+        const mat = it.mat || MatSim.getMaterialById(it.id);
+        const lbl = mat ? MatSim.matShort(mat) : it.id;
+        return `${lbl} ${Math.round(it.weight <= 1 ? it.weight * 100 : it.weight)}%`;
+      })
+      .join(' + ');
   }
 
   // =========================================================================
@@ -166,7 +211,9 @@
   function updateProcessSummaryText() {
     const el = document.getElementById('proc-summary-text');
     if (!el) return;
-    const pShort = { injection: '사출', extrusion: '압출', compression: '압축', fdm: '3D프린팅' }[state.processCond.processType] || '사출';
+    const pShort = MatSim.isEn()
+      ? ({ injection: 'Injection', extrusion: 'Extrusion', compression: 'Compress', fdm: '3D Print' }[state.processCond.processType] || 'Injection')
+      : ({ injection: '사출', extrusion: '압출', compression: '압축', fdm: '3D프린팅' }[state.processCond.processType] || '사출');
     const oShort = { '3d': '3D', '2d': '2D', '1d': '1D UD' }[state.processCond.orientation] || '3D';
     el.textContent = `${pShort} · ${oShort} · ${state.processCond.ambientTemp}°C · ${state.processCond.humidity}%`;
   }
@@ -178,7 +225,7 @@
     const isHidden = body.classList.contains('hidden');
     body.classList.toggle('hidden', !isHidden);
     body.classList.toggle('flex', isHidden);
-    if (chev) chev.textContent = isHidden ? '접기 ▴' : '설정 ▾';
+    if (chev) chev.textContent = isHidden ? tr('접기 ▴', 'Hide ▴') : tr('설정 ▾', 'Edit ▾');
   }
 
   function updateProcessCond() {
@@ -246,8 +293,8 @@
     realBtn.className = `px-2.5 py-1.5 sm:py-1 font-semibold ${mode === 'real' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'bg-[var(--background)] text-[var(--muted-foreground)]'}`;
     document.getElementById('target-unit-hint').textContent =
       mode === 'index'
-        ? '지수(0~100)와 항목별 중요도를 지정하세요'
-        : 'ASTM/ISO 실측 공학 단위로 직접 목표치를 입력하세요';
+        ? tr('지수(0~100)와 항목별 중요도를 지정하세요', 'Set target index (0–100) and priority per property')
+        : tr('ASTM/ISO 실측 공학 단위로 직접 목표치를 입력하세요', 'Enter target specs directly in ASTM/ISO engineering units');
     renderTargetSliders();
   }
 
@@ -261,7 +308,7 @@
               ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold'
               : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--accent)]'
           }">
-          ${pr.name}
+          ${MatSim.presetName(pr)}
         </button>
       `;
     }).join('');
@@ -269,7 +316,7 @@
 
   function renderTargetSliders() {
     const wrap = document.getElementById('target-sliders');
-    const prioLabels = ['무관', '보통', '중요', '핵심'];
+    const prioLabels = MatSim.isEn() ? ['Ignore', 'Normal', 'High', 'Critical'] : ['무관', '보통', '중요', '핵심'];
     wrap.innerHTML = MatSim.PROPS.map((p) => {
       const val = state.targets[p.id];
       const w = state.weights[p.id];
@@ -279,7 +326,7 @@
         <div class="space-y-1.5 ${disabledClass} transition-opacity">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="text-xs font-bold shrink-0">${p.label}</span>
+              <span class="text-xs font-bold shrink-0">${MatSim.propLabel(p)}</span>
               <span id="tgt-real-${p.id}" class="text-xs text-[var(--muted-foreground)] font-mono truncate">${p.formatReal(val)}</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -316,8 +363,8 @@
   }
 
   function renderConstraintFilters() {
-    document.getElementById('opt-cat-filters').innerHTML = Object.entries(MatSim.CATEGORIES)
-      .map(([key, cat]) => {
+    document.getElementById('opt-cat-filters').innerHTML = Object.keys(MatSim.CATEGORIES)
+      .map((key) => {
         const checked = state.allowedCats.includes(key);
         return `
           <button type="button" onclick="toggleCategoryFilter('${key}')"
@@ -326,7 +373,7 @@
                 ? 'bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--primary)] font-semibold'
                 : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]'
             }">
-            ${checked ? '✓ ' : ''}${cat.label}
+            ${checked ? '✓ ' : ''}${MatSim.catLabel(key)}
           </button>
         `;
       })
@@ -336,13 +383,13 @@
       .map(([tag, info]) => {
         const checked = state.requiredCompliance.includes(tag);
         return `
-          <button type="button" onclick="toggleComplianceFilter('${tag}')" title="${info.desc}"
+          <button type="button" onclick="toggleComplianceFilter('${tag}')" title="${tr(info.desc, info.descEn)}"
             class="px-2.5 py-1 rounded-lg text-xs border transition-colors ${
               checked
                 ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold'
                 : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]'
             }">
-            ${checked ? '✓ ' : ''}${info.label}
+            ${checked ? '✓ ' : ''}${MatSim.compLabel(tag)}
           </button>
         `;
       })
@@ -374,7 +421,9 @@
     state.lastEvalMeta = { evalCount: out.evalCount, elapsedMs: out.elapsedMs };
     renderRecommendations();
     renderPareto();
-    if (showNotify) showToast(`최적 배합 및 파레토 탐색 완료 (${out.elapsedMs}ms)`);
+    if (showNotify) {
+      showToast(tr(`최적 배합 및 파레토 탐색 완료 (${out.elapsedMs}ms)`, `Optimization & Pareto search complete (${out.elapsedMs}ms)`));
+    }
   }
 
   function renderPareto() {
@@ -387,7 +436,7 @@
   function selectParetoPoint(idx) {
     const cand = state.allRefined[idx];
     if (!cand) return;
-    state.selectedCand = { ...cand, tag: cand.tag || '파레토 선택 배합' };
+    state.selectedCand = { ...cand, tag: cand.tag || tr('파레토 선택 배합', 'Pareto Pick') };
     renderRecommendations();
     renderPareto();
   }
@@ -396,18 +445,21 @@
     const listEl = document.getElementById('rec-cards-list');
     const radarEl = document.getElementById('rec-radar-container');
     const summaryEl = document.getElementById('rec-selected-summary');
-    document.getElementById('opt-eval-badge').textContent = `${state.lastEvalMeta.evalCount.toLocaleString()}개 평가 (${state.lastEvalMeta.elapsedMs}ms)`;
+    document.getElementById('opt-eval-badge').textContent = tr(
+      `${state.lastEvalMeta.evalCount.toLocaleString()}개 평가 (${state.lastEvalMeta.elapsedMs}ms)`,
+      `${state.lastEvalMeta.evalCount.toLocaleString()} evals (${state.lastEvalMeta.elapsedMs}ms)`
+    );
 
     if (!state.selectedCand) {
       radarEl.innerHTML = MatSim.renderRadarSVG({ hardness: 0, stiffness: 0, flexibility: 0, tensile: 0, thermal: 0, lightweight: 0 }, state.targets);
-      summaryEl.innerHTML = '<p class="text-xs text-[var(--warning)]">조건에 맞는 조합이 없습니다. 제약 조건을 완화해 보세요.</p>';
+      summaryEl.innerHTML = `<p class="text-xs text-[var(--warning)]">${tr('조건에 맞는 조합이 없습니다. 제약 조건을 완화해 보세요.', 'No blends match all constraints. Try relaxing filters.')}</p>`;
       listEl.innerHTML = '';
       return;
     }
 
     const sel = state.selectedCand;
     const sim = sel.sim;
-    radarEl.innerHTML = MatSim.renderRadarSVG(sim.props, state.targets, sim.uncertainty, '추천 예측');
+    radarEl.innerHTML = MatSim.renderRadarSVG(sim.props, state.targets, sim.uncertainty, tr('추천 예측', 'Predicted'));
 
     const propRows = MatSim.PROPS.map((p) => {
       const active = (state.weights[p.id] || 0) > 0;
@@ -421,7 +473,7 @@
         : absD <= 6 ? 'text-[var(--success)]' : absD <= 14 ? 'text-[var(--warning)]' : 'text-[var(--error)]';
       return `
         <div class="flex items-center justify-between text-xs py-1 border-b border-[var(--card-border)] last:border-b-0 ${active ? '' : 'opacity-55'}">
-          <span class="font-medium">${p.label}</span>
+          <span class="font-medium">${MatSim.propLabel(p)}</span>
           <div class="flex items-center gap-1.5 font-mono">
             <span class="text-[var(--muted-foreground)]">${tgt}</span>
             <span>→</span>
@@ -436,7 +488,7 @@
     const badges = sim.items.map((it, idx) => `
       <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-[var(--background)] border border-[var(--border)] text-xs">
         <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${MatSim.CHART_COLORS[idx % MatSim.CHART_COLORS.length]}"></span>
-        <span class="font-semibold">${it.mat.short}</span>
+        <span class="font-semibold">${MatSim.matShort(it.mat)}</span>
         <span class="font-mono text-[var(--muted-foreground)]">${Math.round(it.weight * 100)}%</span>
       </span>
     `).join('');
@@ -448,22 +500,22 @@
 
     summaryEl.innerHTML = `
       <div class="flex items-center justify-between gap-2">
-        <span class="px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-bold">${sel.tag || '선택 배합'}</span>
-        <span class="text-sm font-bold font-mono text-[var(--primary)]">적합도 ${sel.matchScore.toFixed(1)}%</span>
+        <span class="px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-bold">${sel.tag || tr('선택 배합', 'Selected')}</span>
+        <span class="text-sm font-bold font-mono text-[var(--primary)]">${tr('적합도', 'Match')} ${sel.matchScore.toFixed(1)}%</span>
       </div>
       <div class="flex flex-wrap gap-1.5">${badges}</div>
       <div class="bg-[var(--background)] border border-[var(--border)] rounded-lg p-2.5">${propRows}</div>
       <div class="grid grid-cols-3 gap-2 text-xs text-[var(--muted-foreground)]">
-        <div>밀도 <strong class="text-[var(--foreground)] font-mono block">${sim.density.toFixed(2)} g/cm³</strong></div>
-        <div>원가 <strong class="text-[var(--foreground)] font-mono block">₩${Math.round(sim.cost).toLocaleString()}/kg</strong></div>
-        <div>탄소 <strong class="text-[var(--foreground)] font-mono block">${sim.co2} kgCO₂e</strong></div>
+        <div>${tr('밀도', 'Density')} <strong class="text-[var(--foreground)] font-mono block">${sim.density.toFixed(2)} g/cm³</strong></div>
+        <div>${tr('원가', 'Cost')} <strong class="text-[var(--foreground)] font-mono block">₩${Math.round(sim.cost).toLocaleString()}/kg</strong></div>
+        <div>${tr('탄소', 'Carbon')} <strong class="text-[var(--foreground)] font-mono block">${sim.co2} kgCO₂e</strong></div>
       </div>
       ${compBadges ? `<div class="flex flex-wrap gap-1">${compBadges}</div>` : ''}
       ${sim.synergies.length ? `<div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--success)]">${sim.synergies.map((s) => `<div>✦ ${s}</div>`).join('')}</div>` : ''}
       ${sim.warnings.length ? `<div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--warning)]">${sim.warnings.map((w) => `<div>⚠ ${w}</div>`).join('')}</div>` : ''}
       <button type="button" onclick="loadSelectedCandToMixer()"
         class="w-full py-2 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90">
-        이 배합을 배합 랩으로 불러와 BOM·공차 검증 →
+        ${tr('이 배합을 배합 랩으로 불러와 BOM·공차 검증 →', 'Load into Mixer Lab for BOM & Cpk Check →')}
       </button>
     `;
 
@@ -491,14 +543,14 @@
           <div class="h-2 w-full rounded-full overflow-hidden flex bg-[var(--background)] mb-2">${MatSim.renderStackedBar(rSim.items)}</div>
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
             <div class="flex flex-wrap gap-x-2.5 font-mono">
-              <span>경도 ${rSim.props.hardness}</span>
-              <span>강성 ${rSim.props.stiffness}</span>
-              <span>유연 ${rSim.props.flexibility}</span>
-              <span>인장 ${rSim.props.tensile}</span>
-              <span>내열 ${rSim.props.thermal}</span>
+              <span>${tr('경도', 'Hard')} ${rSim.props.hardness}</span>
+              <span>${tr('강성', 'Stiff')} ${rSim.props.stiffness}</span>
+              <span>${tr('유연', 'Flex')} ${rSim.props.flexibility}</span>
+              <span>${tr('인장', 'Tens')} ${rSim.props.tensile}</span>
+              <span>${tr('내열', 'Heat')} ${rSim.props.thermal}</span>
               <span>Izod ${rSim.izod}</span>
             </div>
-            <button type="button" onclick="event.stopPropagation(); loadRecIdxToMixer(${idx})" class="text-[var(--link)] font-semibold hover:underline">랩 적용 →</button>
+            <button type="button" onclick="event.stopPropagation(); loadRecIdxToMixer(${idx})" class="text-[var(--link)] font-semibold hover:underline">${tr('랩 적용 →', 'Open in Lab →')}</button>
           </div>
         </div>
       `;
@@ -570,7 +622,7 @@
 
   function toggleCategoryFilter(cat) {
     if (state.allowedCats.includes(cat)) {
-      if (state.allowedCats.length <= 1) return showToast('최소 1개 이상의 소재군을 선택해야 합니다.');
+      if (state.allowedCats.length <= 1) return showToast(tr('최소 1개 이상의 소재군을 선택해야 합니다.', 'Select at least one material category.'));
       state.allowedCats = state.allowedCats.filter((c) => c !== cat);
     } else {
       state.allowedCats = [...state.allowedCats, cat];
@@ -599,7 +651,7 @@
     if (!state.selectedCand) return;
     state.mix = state.selectedCand.sim.items.map((it) => ({ id: it.id, weight: Math.round(it.weight * 100) }));
     switchTab('mixer');
-    showToast('선택 배합을 배합 랩으로 불러왔습니다.');
+    showToast(tr('선택 배합을 배합 랩으로 불러왔습니다.', 'Loaded blend into Mixer Lab.'));
   }
 
   function loadRecIdxToMixer(idx) {
@@ -615,7 +667,7 @@
     const totalRaw = state.mix.reduce((a, b) => a + (Number(b.weight) || 0), 0);
 
     const totalBadge = document.getElementById('mix-total-badge');
-    totalBadge.textContent = `입력 합계: ${Math.round(totalRaw)}%`;
+    totalBadge.textContent = tr(`입력 합계: ${Math.round(totalRaw)}%`, `Total: ${Math.round(totalRaw)}%`);
     totalBadge.className = `font-mono font-semibold text-xs ${Math.abs(totalRaw - 100) <= 0.5 ? 'text-[var(--success)]' : 'text-[var(--warning)]'}`;
 
     document.getElementById('mix-stacked-bar').innerHTML = MatSim.renderStackedBar(sim.items);
@@ -632,16 +684,16 @@
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="w-3 h-3 rounded-full shrink-0" style="background:${color}"></span>
-                <span class="text-xs font-bold truncate">${mat.name}</span>
+                <span class="text-xs font-bold truncate">${MatSim.matName(mat)}</span>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <span id="mix-norm-${idx}" class="text-xs text-[var(--muted-foreground)] font-mono">비중 ${normPct}%</span>
+                <span id="mix-norm-${idx}" class="text-xs text-[var(--muted-foreground)] font-mono">${tr('비중', 'Share')} ${normPct}%</span>
                 ${state.mix.length > 1 ? `<button type="button" onclick="removeMixItem(${idx})" class="text-xs px-1 text-[var(--error)]">✕</button>` : ''}
               </div>
             </div>
             <div class="flex items-center gap-2">
               <input id="mix-range-${idx}" type="range" min="1" max="100" step="1" value="${entry.weight}"
-                oninput="updateMixWeight(${idx}, this.value, 'range')" class="flex-1 h-1.5 cursor-pointer" />
+                oninput="updateMixWeight(${idx}, this.value, 'range')" class="flex-1 cursor-pointer" />
               <input id="mix-num-${idx}" type="number" min="0" max="100" step="1" value="${entry.weight}"
                 oninput="updateMixWeight(${idx}, this.value, 'num')"
                 class="w-16 text-xs font-mono text-right px-2 py-1 rounded-md bg-[var(--card)] border border-[var(--border)]" />
@@ -655,81 +707,82 @@
       const used = new Set(state.mix.map((m) => m.id));
       const avail = MatSim.MATERIALS.filter((m) => !used.has(m.id));
       sel.innerHTML = avail.length
-        ? avail.map((m) => `<option value="${m.id}">[${MatSim.CATEGORIES[m.category].badge}] ${m.name}</option>`).join('')
-        : '<option value="">모든 소재 추가됨</option>';
+        ? avail.map((m) => `<option value="${m.id}">[${MatSim.catBadge(m.category)}] ${MatSim.matName(m)}</option>`).join('')
+        : `<option value="">${tr('모든 소재 추가됨', 'All materials added')}</option>`;
     } else {
       state.mix.forEach((entry, idx) => {
         const normPct = totalRaw > 0 ? Math.round((entry.weight / totalRaw) * 100) : 0;
         const el = document.getElementById(`mix-norm-${idx}`);
-        if (el) el.textContent = `비중 ${normPct}%`;
+        if (el) el.textContent = `${tr('비중', 'Share')} ${normPct}%`;
       });
     }
 
+    const pInfo = MatSim.PROCESS_TYPES[state.processCond.processType];
     document.getElementById('mix-model-subtitle').textContent = sim.mlCalibrated
-      ? 'Physics-Informed GP ML 보정 활성 (95% 신뢰구간 ±σ 표시)'
-      : `Halpin-Tsai + ${MatSim.PROCESS_TYPES[state.processCond.processType].label} + ${state.processCond.ambientTemp}°C`;
+      ? tr('Physics-Informed GP ML 보정 활성 (95% 신뢰구간 ±σ 표시)', 'Physics-Informed GP ML Active (95% CI ±σ shown)')
+      : `Halpin-Tsai + ${tr(pInfo.label, pInfo.labelEn)} + ${state.processCond.ambientTemp}°C`;
 
     document.getElementById('mix-radar-container').innerHTML = MatSim.renderRadarSVG(
       sim.props,
       state.baseline ? state.baseline.props : null,
       sim.uncertainty,
-      '현재 배합'
+      tr('현재 배합', 'Current Blend')
     );
 
     const baseEl = document.getElementById('baseline-indicator');
     baseEl.innerHTML = state.baseline
-      ? `<span class="text-[var(--muted-foreground)]">기준 배합 비교 중</span><button type="button" onclick="clearBaseline()" class="text-[var(--error)] hover:underline">해제</button>`
-      : '<span class="text-[var(--muted-foreground)]">기준 저장 시 전후 비교 가능</span>';
+      ? `<span class="text-[var(--muted-foreground)]">${tr('기준 배합 비교 중', 'Baseline overlay on')}</span><button type="button" onclick="clearBaseline()" class="text-[var(--error)] hover:underline">${tr('해제', 'Clear')}</button>`
+      : `<span class="text-[var(--muted-foreground)]">${tr('기준 저장 시 전후 비교 가능', 'Save baseline to compare before/after')}</span>`;
 
     document.getElementById('mix-kpi-grid').innerHTML = `
       <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-        <div class="text-xs text-[var(--muted-foreground)]">밀도 · Izod 충격</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${tr('밀도 · Izod 충격', 'Density · Izod Impact')}</div>
         <div class="text-sm font-bold font-mono mt-0.5">${sim.density.toFixed(2)} g/cm³ · ${sim.izod} kJ/m²</div>
       </div>
       <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-        <div class="text-xs text-[var(--muted-foreground)]">예상 단가</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${tr('예상 단가', 'Est. Cost')}</div>
         <div class="text-sm font-bold font-mono mt-0.5">₩${Math.round(sim.cost).toLocaleString()}/kg</div>
       </div>
       <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-        <div class="text-xs text-[var(--muted-foreground)]">탄소발자국 (LCA)</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${tr('탄소발자국 (LCA)', 'Carbon Footprint (LCA)')}</div>
         <div class="text-sm font-bold font-mono mt-0.5">${sim.co2} <span class="text-xs font-normal text-[var(--muted-foreground)]">kgCO₂e/kg</span></div>
       </div>
       <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-        <div class="text-xs text-[var(--muted-foreground)]">권장 가공 온도</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${tr('권장 가공 온도', 'Processing Window')}</div>
         <div class="text-sm font-bold font-mono mt-0.5">${sim.procWindow[0]}~${sim.procWindow[1]} °C</div>
       </div>
     `;
 
-    document.getElementById('mix-compliance-bar').innerHTML = Object.entries(MatSim.COMPLIANCE_TAGS)
-      .map(([tag, info]) => {
+    document.getElementById('mix-compliance-bar').innerHTML = Object.keys(MatSim.COMPLIANCE_TAGS)
+      .map((tag) => {
         const ok = sim.compliance[tag];
         return `<span class="px-2 py-0.5 rounded text-xs font-semibold border ${
           ok
             ? 'bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--primary)]'
             : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] opacity-55'
-        }">${ok ? '✓ ' : '✕ '}${info.label}</span>`;
+        }">${ok ? '✓ ' : '✕ '}${MatSim.compLabel(tag)}</span>`;
       })
       .join('');
 
     const p = sim.props;
-    let profileType = '균형형 엔지니어링 복합재';
-    let useCases = '범용 구조 하우징, 전자제품 외장';
+    let profileType = tr('균형형 엔지니어링 복합재', 'Balanced Engineering Composite');
+    let useCases = tr('범용 구조 하우징, 전자제품 외장', 'General structural housings, consumer electronics');
     if (p.stiffness >= 78 && p.tensile >= 75) {
-      profileType = '초고강성 구조용 복합재';
-      useCases = '드론/항공 프레임, 로보틱스 암, 스포츠 경량 부품';
+      profileType = tr('초고강성 구조용 복합재', 'High-Modulus Structural Composite');
+      useCases = tr('드론/항공 프레임, 로보틱스 암, 스포츠 경량 부품', 'Drone/aero frames, robotic arms, lightweight sporting goods');
     } else if (p.flexibility >= 72 && p.hardness <= 55) {
-      profileType = '고유연 탄성체 컴파운드';
-      useCases = '웨어러블 밴드, 충격 흡수 댐퍼, 소프트 씰링';
+      profileType = tr('고유연 탄성체 컴파운드', 'High-Flexibility Elastomer Compound');
+      useCases = tr('웨어러블 밴드, 충격 흡수 댐퍼, 소프트 씰링', 'Wearable bands, shock dampers, soft seals');
     } else if (p.thermal >= 82 && p.hardness >= 70) {
-      profileType = '고내열 산업용 엔지니어링 소재';
-      useCases = '자동차 엔진룸 부품, 전기·반도체 절연 하우징';
+      profileType = tr('고내열 산업용 엔지니어링 소재', 'High-Temp Industrial Engineering Material');
+      useCases = tr('자동차 엔진룸 부품, 전기·반도체 절연 하우징', 'Under-the-hood auto parts, electrical/semicon housings');
     } else if (sim.compliance.ECO) {
-      profileType = `ESG 친환경 복합재 (친환경 원료 ${sim.ecoRatio}%)`;
-      useCases = '저탄소 패키징, 친환경 소비재 하우징';
+      profileType = tr(`ESG 친환경 복합재 (친환경 원료 ${sim.ecoRatio}%)`, `ESG Eco Composite (${sim.ecoRatio}% Bio/PCR content)`);
+      useCases = tr('저탄소 패키징, 친환경 소비재 하우징', 'Low-carbon packaging, sustainable consumer housings');
     }
     document.getElementById('mix-classification').innerHTML = `
       <div class="font-bold">${profileType}</div>
-      <div class="text-[var(--muted-foreground)]">추천 응용: ${useCases}</div>
+      <div class="text-[var(--muted-foreground)]">${tr('추천 응용', 'Target Apps')}: ${useCases}</div>
     `;
 
     document.getElementById('mix-props-detail').innerHTML = MatSim.PROPS.map((prop) => {
@@ -740,7 +793,7 @@
       return `
         <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold">${prop.label} <span class="font-normal text-[var(--muted-foreground)]">${prop.en}</span></span>
+            <span class="text-xs font-bold">${MatSim.propLabel(prop)} ${MatSim.isEn() ? '' : `<span class="font-normal text-[var(--muted-foreground)]">${prop.en}</span>`}</span>
             <div class="flex items-center gap-1 font-mono text-xs">
               <span class="text-sm font-bold">${val}</span>
               ${u ? `<span class="text-[var(--link)]">±${u}</span>` : ''}
@@ -751,14 +804,13 @@
             <div class="h-full rounded-full bg-[var(--primary)]" style="width:${val}%"></div>
           </div>
           <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-            <span class="truncate">${prop.desc}</span>
+            <span class="truncate">${MatSim.propDesc(prop)}</span>
             <span class="font-mono font-semibold text-[var(--foreground)] shrink-0 ml-2">${prop.formatReal(val, sim)}</span>
           </div>
         </div>
       `;
     }).join('');
 
-    // Diagnostics + Auto-Compatibilizer Prescription Button
     const diagHtml = [];
     for (const s of sim.synergies) {
       diagHtml.push(`<div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--success)]">✦ ${s}</div>`);
@@ -770,18 +822,18 @@
       diagHtml.push(`
         <div class="p-3 rounded-lg bg-[var(--secondary)] border border-[var(--primary)] flex flex-wrap items-center justify-between gap-2 text-xs">
           <div>
-            <div class="font-bold text-[var(--secondary-foreground)]">상용화제 자동 처방 제안</div>
-            <div class="text-[var(--muted-foreground)]">상용화제(MAH-g / Silane) ${sim.compatAdvice.recommendedPct}% 첨가 시 계면 상분리 해소 및 인장 강도 회복</div>
+            <div class="font-bold text-[var(--secondary-foreground)]">${tr('상용화제 자동 처방 제안', 'Auto-Compatibilizer Prescription')}</div>
+            <div class="text-[var(--muted-foreground)]">${tr(`상용화제(MAH-g / Silane) ${sim.compatAdvice.recommendedPct}% 첨가 시 계면 상분리 해소 및 인장 강도 회복`, `Adding ${sim.compatAdvice.recommendedPct}% compatibilizer (MAH-g / Silane) resolves phase separation & restores tensile strength`)}</div>
           </div>
           <button type="button" onclick="applyAutoCompatibilizer(${sim.compatAdvice.recommendedPct})"
             class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold shrink-0">
-            + 상용화제 ${sim.compatAdvice.recommendedPct}% 자동 처방
+            ${tr(`+ 상용화제 ${sim.compatAdvice.recommendedPct}% 자동 처방`, `+ Auto-Dose ${sim.compatAdvice.recommendedPct}% Compat.`)}
           </button>
         </div>
       `);
     }
     if (diagHtml.length === 0) {
-      diagHtml.push('<div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">공정 경고 없이 안정적으로 성형·혼합 가능한 배합입니다.</div>');
+      diagHtml.push(`<div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">${tr('공정 경고 없이 안정적으로 성형·혼합 가능한 배합입니다.', 'Clean formulation with no processability or phase-separation warnings.')}</div>`);
     }
     document.getElementById('mix-diagnostics').innerHTML = diagHtml.join('');
 
@@ -794,7 +846,7 @@
       existing.weight = pct;
     } else {
       if (state.mix.length >= 6) {
-        showToast('소재가 6종 가득 차 있어 기존 소재 1종을 줄인 뒤 적용해 주세요.');
+        showToast(tr('소재가 6종 가득 차 있어 기존 소재 1종을 줄인 뒤 적용해 주세요.', 'Max 6 materials reached. Remove 1 ingredient first.'));
         return;
       }
       const total = state.mix.reduce((a, b) => a + b.weight, 0) || 100;
@@ -803,7 +855,7 @@
       state.mix.push({ id: 'compatibilizer', weight: pct });
     }
     normalizeMix();
-    showToast(`상용화제 ${pct}% 자동 처방이 적용되었습니다.`);
+    showToast(tr(`상용화제 ${pct}% 자동 처방이 적용되었습니다.`, `Auto-dosed ${pct}% compatibilizer.`));
   }
 
   function renderBOM(preSim) {
@@ -815,7 +867,7 @@
       const co2 = +(kg * (it.mat.co2 || 3.5)).toFixed(1);
       return `
         <tr>
-          <td class="py-1.5 pr-2 font-medium">${it.mat.short}</td>
+          <td class="py-1.5 pr-2 font-medium">${MatSim.matShort(it.mat)}</td>
           <td class="py-1.5 px-2 text-right font-mono">${(it.weight * 100).toFixed(1)}%</td>
           <td class="py-1.5 px-2 text-right font-mono">${kg} kg</td>
           <td class="py-1.5 px-2 text-right font-mono">₩${cost.toLocaleString()}</td>
@@ -829,17 +881,17 @@
       <table class="w-full text-xs border-collapse">
         <thead>
           <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-            <th class="py-1.5 pr-2 text-left">원료</th>
-            <th class="py-1.5 px-2 text-right">비율</th>
-            <th class="py-1.5 px-2 text-right">투입량</th>
-            <th class="py-1.5 px-2 text-right">원재료비</th>
+            <th class="py-1.5 pr-2 text-left">${tr('원료', 'Material')}</th>
+            <th class="py-1.5 px-2 text-right">${tr('비율', 'Ratio')}</th>
+            <th class="py-1.5 px-2 text-right">${tr('투입량', 'Mass')}</th>
+            <th class="py-1.5 px-2 text-right">${tr('원재료비', 'Cost')}</th>
             <th class="py-1.5 pl-2 text-right">CO₂</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-[var(--card-border)]">${rows}</tbody>
         <tfoot>
           <tr class="border-t border-[var(--border)] font-bold">
-            <td class="py-2 pr-2">합계</td>
+            <td class="py-2 pr-2">${tr('합계', 'Total')}</td>
             <td class="py-2 px-2 text-right font-mono">100%</td>
             <td class="py-2 px-2 text-right font-mono">${batchKg} kg</td>
             <td class="py-2 px-2 text-right font-mono text-[var(--primary)]">₩${totalCost.toLocaleString()}</td>
@@ -853,12 +905,14 @@
   function downloadBOMCSV() {
     const sim = MatSim.simulateBlend(state.mix, state.processCond);
     const batchKg = Math.max(0.1, Number(document.getElementById('bom-batch-kg').value) || 100);
-    const headers = ['소재ID', '소재명', '대표그레이드', '비율(%)', '투입중량(kg)', '단가(KRW/kg)', '소요비용(KRW)', '탄소배출(kgCO2e)'];
+    const headers = MatSim.isEn()
+      ? ['ID', 'Material', 'Grade', 'Ratio(%)', 'Mass(kg)', 'UnitCost(KRW/kg)', 'BatchCost(KRW)', 'CO2(kgCO2e)']
+      : ['소재ID', '소재명', '대표그레이드', '비율(%)', '투입중량(kg)', '단가(KRW/kg)', '소요비용(KRW)', '탄소배출(kgCO2e)'];
     const rows = sim.items.map((it) => {
       const kg = +(it.weight * batchKg).toFixed(3);
-      return [it.id, it.mat.name, it.mat.grade || '', +(it.weight * 100).toFixed(2), kg, it.mat.cost, Math.round(kg * it.mat.cost), +(kg * it.mat.co2).toFixed(2)];
+      return [it.id, MatSim.matName(it.mat), MatSim.matGrade(it.mat), +(it.weight * 100).toFixed(2), kg, it.mat.cost, Math.round(kg * it.mat.cost), +(kg * it.mat.co2).toFixed(2)];
     });
-    rows.push(['TOTAL', '배치 합계', '', 100, batchKg, Math.round(sim.cost), Math.round(batchKg * sim.cost), +(batchKg * sim.co2).toFixed(2)]);
+    rows.push(['TOTAL', tr('배치 합계', 'Batch Total'), '', 100, batchKg, Math.round(sim.cost), Math.round(batchKg * sim.cost), +(batchKg * sim.co2).toFixed(2)]);
     downloadCSV(`MatLabSim_BOM_${batchKg}kg.csv`, headers, rows);
   }
 
@@ -892,7 +946,7 @@
   function addMaterialToMix() {
     const id = document.getElementById('mix-add-select').value;
     if (!id) return;
-    if (state.mix.length >= 6) return showToast('최대 6종까지 동시 배합할 수 있습니다.');
+    if (state.mix.length >= 6) return showToast(tr('최대 6종까지 동시 배합할 수 있습니다.', 'Maximum 6 materials per blend.'));
     const total = state.mix.reduce((a, b) => a + b.weight, 0) || 100;
     state.mix.forEach((it) => { it.weight = Math.max(1, Math.round((it.weight / total) * 85)); });
     const newSum = state.mix.reduce((a, b) => a + b.weight, 0);
@@ -909,7 +963,7 @@
   function saveBaseline() {
     state.baseline = MatSim.simulateBlend(state.mix, state.processCond);
     renderMixer(false);
-    showToast('비교 기준 배합이 저장되었습니다.');
+    showToast(tr('비교 기준 배합이 저장되었습니다.', 'Saved active blend as baseline.'));
   }
 
   function clearBaseline() {
@@ -928,14 +982,15 @@
     renderTargetSliders();
     switchTab('recommend');
     runOptimization();
-    showToast('현재 배합 물성을 목표로 대체 배합을 탐색했습니다.');
+    showToast(tr('현재 배합 물성을 목표로 대체 배합을 탐색했습니다.', 'Searched alternative blends matching current properties.'));
   }
 
   function exportMixJSON() {
     const sim = MatSim.simulateBlend(state.mix, state.processCond);
     const payload = {
+      version: APP_VERSION,
       processConditions: state.processCond,
-      formulation: sim.items.map((it) => ({ id: it.id, name: it.mat.name, ratioPercent: +(it.weight * 100).toFixed(1) })),
+      formulation: sim.items.map((it) => ({ id: it.id, name: MatSim.matName(it.mat), ratioPercent: +(it.weight * 100).toFixed(1) })),
       predictedProperties: sim.props,
       uncertainty95CI: sim.uncertainty,
       izod_kJ_m2: sim.izod,
@@ -949,11 +1004,11 @@
     const text = JSON.stringify(payload, null, 2);
     if (window.AndroidBridge && typeof window.AndroidBridge.copyText === 'function') {
       window.AndroidBridge.copyText(text);
-      showToast('배합 결과 JSON이 클립보드에 복사되었습니다.');
+      showToast(tr('배합 결과 JSON이 클립보드에 복사되었습니다.', 'Formulation JSON copied to clipboard.'));
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => showToast('배합 결과 JSON이 클립보드에 복사되었습니다.'));
+      navigator.clipboard.writeText(text).then(() => showToast(tr('배합 결과 JSON이 클립보드에 복사되었습니다.', 'Formulation JSON copied to clipboard.')));
     } else {
-      showToast('JSON 생성 완료');
+      showToast(tr('JSON 생성 완료', 'JSON generated.'));
     }
   }
 
@@ -961,9 +1016,12 @@
   // TAB 3: MONTE CARLO TOLERANCE & TORNADO SENSITIVITY
   // =========================================================================
   function initMCPropSelect() {
-    document.getElementById('mc-prop').innerHTML = MatSim.PROPS.map(
-      (p) => `<option value="${p.id}">${p.label} (${p.en})</option>`
+    const sel = document.getElementById('mc-prop');
+    const prev = sel.value || 'hardness';
+    sel.innerHTML = MatSim.PROPS.map(
+      (p) => `<option value="${p.id}">${MatSim.isEn() ? p.en : `${p.label} (${p.en})`}</option>`
     ).join('');
+    sel.value = prev;
   }
 
   function syncMCSpecDefaults() {
@@ -976,7 +1034,7 @@
 
   function runSensitivityUI(notify = false) {
     const sim = MatSim.simulateBlend(state.mix, state.processCond);
-    document.getElementById('mc-active-blend').textContent = `분석 배합: ${formatCompShort(sim.items)}`;
+    document.getElementById('mc-active-blend').textContent = `${tr('분석 배합', 'Active Blend')}: ${formatCompShort(sim.items)}`;
 
     const propId = document.getElementById('mc-prop').value || 'stiffness';
     const mc = MatSim.runMonteCarloAnalysis(state.mix, propId, {
@@ -993,26 +1051,26 @@
     const cpkColor = mc.cpk >= 1.33 ? 'text-[var(--success)]' : mc.cpk >= 1.0 ? 'text-[var(--warning)]' : 'text-[var(--error)]';
     document.getElementById('mc-kpi-row').innerHTML = `
       <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
-        <div class="text-xs text-[var(--muted-foreground)]">예상 양산 합격률</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${tr('예상 양산 합격률', 'Predicted Yield')}</div>
         <div class="text-lg font-bold font-mono mt-0.5 ${yieldColor}">${mc.yieldPct}%</div>
       </div>
       <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
-        <div class="text-xs text-[var(--muted-foreground)]">공정능력지수 (Cpk)</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${tr('공정능력지수 (Cpk)', 'Capability (Cpk)')}</div>
         <div class="text-lg font-bold font-mono mt-0.5 ${cpkColor}">${mc.cpk} <span class="text-xs font-normal text-[var(--muted-foreground)]">(Cp ${mc.cp})</span></div>
       </div>
       <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
-        <div class="text-xs text-[var(--muted-foreground)]">평균 ± 표준편차</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${tr('평균 ± 표준편차', 'Mean ± Std Dev')}</div>
         <div class="text-base font-bold font-mono mt-1">${mc.mean} ± ${mc.std}</div>
       </div>
       <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)]">
-        <div class="text-xs text-[var(--muted-foreground)]">최소 ~ 최대 범위</div>
+        <div class="text-xs text-[var(--muted-foreground)]">${tr('최소 ~ 최대 범위', 'Min ~ Max Range')}</div>
         <div class="text-base font-bold font-mono mt-1">${mc.minVal} ~ ${mc.maxVal}</div>
       </div>
     `;
 
     document.getElementById('mc-hist-wrap').innerHTML = MatSim.renderHistogramSVG(mc);
     document.getElementById('mc-tornado-wrap').innerHTML = MatSim.renderTornadoSVG(mc.tornado);
-    if (notify) showToast(`500회 Monte Carlo 완료 (합격률 ${mc.yieldPct}%, Cpk ${mc.cpk})`);
+    if (notify) showToast(tr(`500회 Monte Carlo 완료 (합격률 ${mc.yieldPct}%, Cpk ${mc.cpk})`, `500 Monte Carlo trials done (Yield ${mc.yieldPct}%, Cpk ${mc.cpk})`));
   }
 
   // =========================================================================
@@ -1027,7 +1085,7 @@
 
   function toggleMLCalibration(checked) {
     if (checked && !MatSim.mlModel.trained) {
-      showToast('먼저 실험 데이터를 2건 이상 로드하거나 등록해 모델을 학습시켜 주세요.');
+      showToast(tr('먼저 실험 데이터를 2건 이상 로드하거나 등록해 모델을 학습시켜 주세요.', 'Load or log at least 2 lab experiments before enabling ML calibration.'));
       document.getElementById('ml-enable-toggle').checked = false;
       return;
     }
@@ -1035,7 +1093,7 @@
     updateMLBadge();
     runOptimization();
     renderMLDOE();
-    showToast(checked ? 'ML 실험 보정 모델이 전체 시뮬레이터에 적용되었습니다.' : '순수 물리 모델 모드로 전환되었습니다.');
+    showToast(checked ? tr('ML 실험 보정 모델이 전체 시뮬레이터에 적용되었습니다.', 'GP ML calibration applied globally.') : tr('순수 물리 모델 모드로 전환되었습니다.', 'Switched back to pure physics model.'));
   }
 
   function loadSampleLabData() {
@@ -1051,7 +1109,7 @@
       updateMLBadge();
       runOptimization();
       renderMLDOE();
-      showToast(`샘플 실측 8건으로 GP 모델 학습 완료 (RMSE ${res.metrics.improvePct}% 개선)`);
+      showToast(tr(`샘플 실측 8건으로 GP 모델 학습 완료 (RMSE ${res.metrics.improvePct}% 개선)`, `Trained GP model on 8 lab samples (LOOCV RMSE +${res.metrics.improvePct}%)`));
     }
   }
 
@@ -1064,15 +1122,17 @@
     persistExperiments();
     updateMLBadge();
     renderMLDOE();
-    showToast('실험 데이터를 초기화했습니다.');
+    showToast(tr('실험 데이터를 초기화했습니다.', 'Cleared lab experiment dataset.'));
   }
 
   function handleAddExperiment(e) {
     e.preventDefault();
     const sim = MatSim.simulatePhysicsRaw(state.mix, state.processCond);
+    const lbl = document.getElementById('exp-label').value.trim();
     const exp = {
       id: `LAB-${String(state.experiments.length + 1).padStart(2, '0')}`,
-      label: document.getElementById('exp-label').value.trim(),
+      label: lbl,
+      labelEn: lbl,
       items: sim.items.map((it) => ({ id: it.id, weight: Math.round(it.weight * 100) })),
       measured: {
         hardness: Number(document.getElementById('exp-hardness').value),
@@ -1090,22 +1150,17 @@
     updateMLBadge();
     e.target.reset();
     renderMLDOE();
-    showToast(`'${exp.label}' 실측 데이터가 등록되고 GP 모델이 재학습되었습니다.`);
+    showToast(tr(`'${exp.label}' 실측 데이터가 등록되고 GP 모델이 재학습되었습니다.`, `Logged '${exp.label}' and retrained GP model.`));
   }
 
   function exportExperimentsCSV() {
-    if (!state.experiments.length) return showToast('내보낼 실험 데이터가 없습니다.');
+    if (!state.experiments.length) return showToast(tr('내보낼 실험 데이터가 없습니다.', 'No experiment data to export.'));
     const headers = ['id', 'label', 'formula', 'hardness', 'stiffness', 'flexibility', 'tensile', 'thermal', 'lightweight'];
     const rows = state.experiments.map((e) => [
       e.id,
-      e.label,
+      MatSim.isEn() ? (e.labelEn || e.label) : e.label,
       e.items.map((it) => `${it.id}:${it.weight}`).join(';'),
-      e.measured.hardness,
-      e.measured.stiffness,
-      e.measured.flexibility,
-      e.measured.tensile,
-      e.measured.thermal,
-      e.measured.lightweight
+      e.measured.hardness, e.measured.stiffness, e.measured.flexibility, e.measured.tensile, e.measured.thermal, e.measured.lightweight
     ]);
     downloadCSV('MatLabSim_Experiments.csv', headers, rows);
   }
@@ -1125,9 +1180,11 @@
         }).filter((x) => x.id && x.weight > 0 && MatSim.getMaterialById(x.id));
         if (!items.length) continue;
         const phys = MatSim.simulatePhysicsRaw(items, state.processCond);
+        const lbl = row.label || `CSV-${state.experiments.length + 1}`;
         state.experiments.push({
           id: row.id || `CSV-${state.experiments.length + 1}`,
-          label: row.label || `CSV 시편 ${state.experiments.length + 1}`,
+          label: lbl,
+          labelEn: lbl,
           items,
           measured: {
             hardness: Number(row.hardness) || phys.props.hardness,
@@ -1146,9 +1203,9 @@
         persistExperiments();
         updateMLBadge();
         renderMLDOE();
-        showToast(`CSV에서 실험 데이터 ${added}건을 불러와 학습했습니다.`);
+        showToast(tr(`CSV에서 실험 데이터 ${added}건을 불러와 학습했습니다.`, `Imported & trained on ${added} experiments from CSV.`));
       } else {
-        showToast('유효한 formula(예: pc:70;tpu:30) 열이 포함된 CSV가 아닙니다.');
+        showToast(tr('유효한 formula(예: pc:70;tpu:30) 열이 포함된 CSV가 아닙니다.', 'No valid rows found (requires "formula" column like pc:70;tpu:30).'));
       }
     };
     reader.readAsText(file);
@@ -1157,12 +1214,20 @@
 
   function updateDOEBeta(val) {
     state.doeBeta = Number(val);
-    const lbl = state.doeBeta < 0.3 ? '활용 중심' : state.doeBeta > 0.7 ? '탐험 중심' : '균형';
+    const lbl = state.doeBeta < 0.3
+      ? tr('활용 중심', 'Exploit')
+      : state.doeBeta > 0.7 ? tr('탐험 중심', 'Explore') : tr('균형', 'Balanced');
     document.getElementById('doe-beta-val').textContent = `${lbl} (${state.doeBeta.toFixed(2)})`;
     renderDOEList();
   }
 
   function renderDOEList() {
+    const lbl = state.doeBeta < 0.3
+      ? tr('활용 중심', 'Exploit')
+      : state.doeBeta > 0.7 ? tr('탐험 중심', 'Explore') : tr('균형', 'Balanced');
+    const bEl = document.getElementById('doe-beta-val');
+    if (bEl) bEl.textContent = `${lbl} (${state.doeBeta.toFixed(2)})`;
+
     state.doeResults = MatSim.recommendNextExperiments(state.targets, state.weights, {
       explorationBeta: state.doeBeta,
       count: 5,
@@ -1176,12 +1241,12 @@
             <span class="px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-bold font-mono">DOE-${idx + 1}</span>
             <span class="font-bold">${formatCompShort(d.sim.items)}</span>
           </div>
-          <span class="font-mono font-bold text-[var(--primary)]">획득점수 ${d.acq}</span>
+          <span class="font-mono font-bold text-[var(--primary)]">${tr('획득점수', 'Acq')} ${d.acq}</span>
         </div>
-        <div class="text-[var(--muted-foreground)]">${d.reason} · 기존 데이터 최소거리 ${d.minDist}</div>
+        <div class="text-[var(--muted-foreground)]">${d.reason} · ${tr('기존 데이터 최소거리', 'Min Dist')} ${d.minDist}</div>
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1 font-mono text-[var(--muted-foreground)]">
-          <span>경도 ${d.sim.props.hardness} · 강성 ${d.sim.props.stiffness} · 유연 ${d.sim.props.flexibility} · 인장 ${d.sim.props.tensile} · 내열 ${d.sim.props.thermal}</span>
-          <button type="button" onclick="loadDOEtoMixer(${idx})" class="font-sans font-semibold text-[var(--link)] hover:underline">랩으로 로드 →</button>
+          <span>${tr('경도', 'Hard')} ${d.sim.props.hardness} · ${tr('강성', 'Stiff')} ${d.sim.props.stiffness} · ${tr('유연', 'Flex')} ${d.sim.props.flexibility} · ${tr('인장', 'Tens')} ${d.sim.props.tensile} · ${tr('내열', 'Heat')} ${d.sim.props.thermal}</span>
+          <button type="button" onclick="loadDOEtoMixer(${idx})" class="font-sans font-semibold text-[var(--link)] hover:underline">${tr('랩으로 로드 →', 'Open in Lab →')}</button>
         </div>
       </div>
     `).join('');
@@ -1192,25 +1257,18 @@
     if (!d) return;
     state.mix = d.items.map((x) => ({ ...x }));
     switchTab('mixer');
-    showToast(`DOE-${idx + 1} 후보 배합을 배합 랩으로 불러왔습니다.`);
+    showToast(tr(`DOE-${idx + 1} 후보 배합을 배합 랩으로 불러왔습니다.`, `Loaded DOE-${idx + 1} into Mixer Lab.`));
   }
 
   function downloadDOECSV() {
     if (!state.doeResults.length) return;
-    const headers = ['시편번호', '배합조성', '선정사유', '예측경도', '예측강성', '예측유연성', '예측인장', '예측내열', '밀도(g/cm3)', '예상원가(KRW/kg)', '실측경도(기입)', '실측강성(기입)'];
+    const headers = MatSim.isEn()
+      ? ['Specimen', 'Formulation', 'Strategy', 'PredHardness', 'PredStiffness', 'PredFlex', 'PredTensile', 'PredThermal', 'Density', 'EstCost(KRW/kg)', 'MeasuredHardness', 'MeasuredStiffness']
+      : ['시편번호', '배합조성', '선정사유', '예측경도', '예측강성', '예측유연성', '예측인장', '예측내열', '밀도(g/cm3)', '예상원가(KRW/kg)', '실측경도(기입)', '실측강성(기입)'];
     const rows = state.doeResults.map((d, idx) => [
-      `DOE-${idx + 1}`,
-      formatCompShort(d.sim.items),
-      d.reason,
-      d.sim.props.hardness,
-      d.sim.props.stiffness,
-      d.sim.props.flexibility,
-      d.sim.props.tensile,
-      d.sim.props.thermal,
-      d.sim.density.toFixed(2),
-      Math.round(d.sim.cost),
-      '',
-      ''
+      `DOE-${idx + 1}`, formatCompShort(d.sim.items), d.reason,
+      d.sim.props.hardness, d.sim.props.stiffness, d.sim.props.flexibility, d.sim.props.tensile, d.sim.props.thermal,
+      d.sim.density.toFixed(2), Math.round(d.sim.cost), '', ''
     ]);
     downloadCSV('MatLabSim_Mixture_DOE_Plan.csv', headers, rows);
   }
@@ -1220,21 +1278,21 @@
     document.getElementById('ml-metrics-box').innerHTML = m
       ? `
         <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">학습 데이터</div>
-          <div class="text-base font-bold font-mono">${m.sampleCount}건</div>
+          <div class="text-xs text-[var(--muted-foreground)]">${tr('학습 데이터', 'Lab Samples')}</div>
+          <div class="text-base font-bold font-mono">${m.sampleCount}${tr('건', '')}</div>
         </div>
         <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">RMSE (물리 → ML)</div>
+          <div class="text-xs text-[var(--muted-foreground)]">${tr('RMSE (물리 → ML)', 'RMSE (Phys → ML)')}</div>
           <div class="text-sm font-bold font-mono">${m.physRmse} → <span class="text-[var(--success)]">${m.looRmse}</span></div>
         </div>
         <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">LOOCV 오차 개선</div>
+          <div class="text-xs text-[var(--muted-foreground)]">${tr('LOOCV 오차 개선', 'LOOCV Gain')}</div>
           <div class="text-base font-bold font-mono ${m.improvePct >= 0 ? 'text-[var(--success)]' : 'text-[var(--warning)]'}">${m.improvePct >= 0 ? '+' : ''}${m.improvePct}%</div>
         </div>
       `
       : `
         <div class="col-span-3 p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">
-          등록된 실측 데이터가 없습니다. <strong>"샘플 R&amp;D 실측 8건 로드"</strong>를 누르거나 사내 시험 결과 CSV를 업로드하면 Physics-Informed GP 보정 모델이 즉시 학습됩니다.
+          ${tr('등록된 실측 데이터가 없습니다. <strong>"샘플 실측 8건 로드"</strong>를 누르거나 사내 시험 결과 CSV를 업로드하면 Physics-Informed GP 보정 모델이 즉시 학습됩니다.', 'No lab measurements yet. Click <strong>"Load 8 Sample Labs"</strong> or import your CSV test results to train the Physics-Informed GP model.')}
         </div>
       `;
 
@@ -1245,20 +1303,20 @@
           <table class="w-full text-xs border-collapse min-w-[480px]">
             <thead>
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <th class="py-1.5 text-left">시편</th>
-                <th class="py-1.5 text-left">배합</th>
-                <th class="py-1.5 text-right">경도</th>
-                <th class="py-1.5 text-right">강성</th>
-                <th class="py-1.5 text-right">유연</th>
-                <th class="py-1.5 text-right">인장</th>
-                <th class="py-1.5 text-right">내열</th>
+                <th class="py-1.5 text-left">${tr('시편', 'Specimen')}</th>
+                <th class="py-1.5 text-left">${tr('배합', 'Blend')}</th>
+                <th class="py-1.5 text-right">${tr('경도', 'Hard')}</th>
+                <th class="py-1.5 text-right">${tr('강성', 'Stiff')}</th>
+                <th class="py-1.5 text-right">${tr('유연', 'Flex')}</th>
+                <th class="py-1.5 text-right">${tr('인장', 'Tens')}</th>
+                <th class="py-1.5 text-right">${tr('내열', 'Heat')}</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-[var(--card-border)]">
               ${state.experiments.map((e) => `
                 <tr>
-                  <td class="py-1.5 font-semibold">${e.label}</td>
-                  <td class="py-1.5 text-[var(--muted-foreground)]">${e.items.map((x) => `${(MatSim.getMaterialById(x.id) || {}).short || x.id} ${x.weight}%`).join('+')}</td>
+                  <td class="py-1.5 font-semibold">${MatSim.isEn() ? (e.labelEn || e.label) : e.label}</td>
+                  <td class="py-1.5 text-[var(--muted-foreground)]">${e.items.map((x) => `${MatSim.matShort(MatSim.getMaterialById(x.id)) || x.id} ${x.weight}%`).join('+')}</td>
                   <td class="py-1.5 text-right font-mono">${e.measured.hardness}</td>
                   <td class="py-1.5 text-right font-mono">${e.measured.stiffness}</td>
                   <td class="py-1.5 text-right font-mono">${e.measured.flexibility}</td>
@@ -1273,15 +1331,15 @@
           ${state.experiments.map((e) => `
             <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-1.5 text-xs">
               <div class="flex items-center justify-between gap-2">
-                <span class="font-bold">${e.label}</span>
-                <span class="text-[var(--muted-foreground)] truncate">${e.items.map((x) => `${(MatSim.getMaterialById(x.id) || {}).short || x.id} ${x.weight}%`).join(' + ')}</span>
+                <span class="font-bold">${MatSim.isEn() ? (e.labelEn || e.label) : e.label}</span>
+                <span class="text-[var(--muted-foreground)] truncate">${e.items.map((x) => `${MatSim.matShort(MatSim.getMaterialById(x.id)) || x.id} ${x.weight}%`).join(' + ')}</span>
               </div>
               <div class="grid grid-cols-5 gap-1 text-center font-mono bg-[var(--card)] rounded p-1.5 border border-[var(--card-border)]">
-                <div><span class="block text-[var(--muted-foreground)]">경도</span><strong>${e.measured.hardness}</strong></div>
-                <div><span class="block text-[var(--muted-foreground)]">강성</span><strong>${e.measured.stiffness}</strong></div>
-                <div><span class="block text-[var(--muted-foreground)]">유연</span><strong>${e.measured.flexibility}</strong></div>
-                <div><span class="block text-[var(--muted-foreground)]">인장</span><strong>${e.measured.tensile}</strong></div>
-                <div><span class="block text-[var(--muted-foreground)]">내열</span><strong>${e.measured.thermal}</strong></div>
+                <div><span class="block text-[var(--muted-foreground)]">${tr('경도', 'Hard')}</span><strong>${e.measured.hardness}</strong></div>
+                <div><span class="block text-[var(--muted-foreground)]">${tr('강성', 'Stiff')}</span><strong>${e.measured.stiffness}</strong></div>
+                <div><span class="block text-[var(--muted-foreground)]">${tr('유연', 'Flex')}</span><strong>${e.measured.flexibility}</strong></div>
+                <div><span class="block text-[var(--muted-foreground)]">${tr('인장', 'Tens')}</span><strong>${e.measured.tensile}</strong></div>
+                <div><span class="block text-[var(--muted-foreground)]">${tr('내열', 'Heat')}</span><strong>${e.measured.thermal}</strong></div>
               </div>
             </div>
           `).join('')}
@@ -1313,7 +1371,7 @@
     state.versions.unshift({
       id: 'ver_' + Date.now(),
       name,
-      savedAt: new Date().toLocaleString('ko-KR'),
+      savedAt: new Date().toLocaleString(MatSim.isEn() ? 'en-US' : 'ko-KR'),
       processCond: { ...state.processCond },
       mix: sim.items.map((it) => ({ id: it.id, weight: Math.round(it.weight * 100) })),
       summary: formatCompShort(sim.items),
@@ -1326,7 +1384,7 @@
       warnings: sim.warnings.length
     });
     persistVersions();
-    showToast(`'${name}' 버전이 프로젝트 이력에 저장되었습니다.`);
+    showToast(tr(`'${name}' 버전이 프로젝트 이력에 저장되었습니다.`, `Saved version '${name}'.`));
   }
 
   function loadVersionToMixer(idx) {
@@ -1334,7 +1392,7 @@
     if (!v) return;
     state.mix = v.mix.map((x) => ({ ...x }));
     switchTab('mixer');
-    showToast(`'${v.name}' 배합을 불러왔습니다.`);
+    showToast(tr(`'${v.name}' 배합을 불러왔습니다.`, `Loaded '${v.name}' into Mixer Lab.`));
   }
 
   function deleteVersion(idx) {
@@ -1346,7 +1404,7 @@
   function renderVersions() {
     const wrap = document.getElementById('versions-table-wrap');
     if (!state.versions.length) {
-      wrap.innerHTML = '<p class="text-xs text-[var(--muted-foreground)] py-8 text-center">저장된 버전이 없습니다. 상단 "+ 현재 저장" 또는 배합 랩의 "버전 저장" 버튼으로 시편 대안을 추가해 비교해 보세요.</p>';
+      wrap.innerHTML = `<p class="text-xs text-[var(--muted-foreground)] py-8 text-center">${tr('저장된 버전이 없습니다. 상단 "+ 현재 저장" 또는 배합 랩의 "버전 저장" 버튼으로 시편 대안을 추가해 비교해 보세요.', 'No saved versions yet. Use "+ Save Current" above or "Save Version" in Mixer Lab to compare candidates.')}</p>`;
       return;
     }
     const minCost = Math.min(...state.versions.map((v) => v.cost));
@@ -1356,18 +1414,18 @@
         <table class="w-full text-xs border-collapse min-w-[760px]">
           <thead>
             <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-              <th class="py-2 pr-3 text-left">버전 / 저장시각</th>
-              <th class="py-2 px-2 text-left">배합 조성</th>
-              <th class="py-2 px-2 text-right">경도</th>
-              <th class="py-2 px-2 text-right">강성</th>
-              <th class="py-2 px-2 text-right">유연</th>
-              <th class="py-2 px-2 text-right">인장</th>
-              <th class="py-2 px-2 text-right">내열</th>
+              <th class="py-2 pr-3 text-left">${tr('버전 / 저장시각', 'Version / Saved')}</th>
+              <th class="py-2 px-2 text-left">${tr('배합 조성', 'Composition')}</th>
+              <th class="py-2 px-2 text-right">${tr('경도', 'Hard')}</th>
+              <th class="py-2 px-2 text-right">${tr('강성', 'Stiff')}</th>
+              <th class="py-2 px-2 text-right">${tr('유연', 'Flex')}</th>
+              <th class="py-2 px-2 text-right">${tr('인장', 'Tens')}</th>
+              <th class="py-2 px-2 text-right">${tr('내열', 'Heat')}</th>
               <th class="py-2 px-2 text-right">Izod</th>
-              <th class="py-2 px-2 text-right">밀도</th>
-              <th class="py-2 px-2 text-right">원가(₩/kg)</th>
+              <th class="py-2 px-2 text-right">${tr('밀도', 'Dens')}</th>
+              <th class="py-2 px-2 text-right">${tr('원가(₩/kg)', 'Cost')}</th>
               <th class="py-2 px-2 text-right">CO₂</th>
-              <th class="py-2 pl-2 text-right">작업</th>
+              <th class="py-2 pl-2 text-right">${tr('작업', 'Actions')}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-[var(--card-border)]">
@@ -1377,7 +1435,7 @@
                   <div class="font-bold">${v.name}</div>
                   <div class="text-[var(--muted-foreground)]">${v.savedAt}</div>
                 </td>
-                <td class="py-2.5 px-2 font-medium">${v.summary}</td>
+                <td class="py-2.5 px-2 font-medium">${formatCompShort(v.mix)}</td>
                 <td class="py-2.5 px-2 text-right font-mono">${v.props.hardness}</td>
                 <td class="py-2.5 px-2 text-right font-mono">${v.props.stiffness}</td>
                 <td class="py-2.5 px-2 text-right font-mono">${v.props.flexibility}</td>
@@ -1388,8 +1446,8 @@
                 <td class="py-2.5 px-2 text-right font-mono ${v.cost === minCost ? 'text-[var(--success)] font-bold' : ''}">₩${v.cost.toLocaleString()}</td>
                 <td class="py-2.5 px-2 text-right font-mono ${v.co2 === minCo2 ? 'text-[var(--success)] font-bold' : ''}">${v.co2}</td>
                 <td class="py-2.5 pl-2 text-right whitespace-nowrap">
-                  <button type="button" onclick="loadVersionToMixer(${idx})" class="text-[var(--link)] font-semibold hover:underline mr-2">불러오기</button>
-                  <button type="button" onclick="deleteVersion(${idx})" class="text-[var(--error)] hover:underline">삭제</button>
+                  <button type="button" onclick="loadVersionToMixer(${idx})" class="text-[var(--link)] font-semibold hover:underline mr-2">${tr('불러오기', 'Load')}</button>
+                  <button type="button" onclick="deleteVersion(${idx})" class="text-[var(--error)] hover:underline">${tr('삭제', 'Del')}</button>
                 </td>
               </tr>
             `).join('')}
@@ -1405,20 +1463,20 @@
                 <div class="text-[var(--muted-foreground)]">${v.savedAt}</div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick="loadVersionToMixer(${idx})" class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">불러오기</button>
-                <button type="button" onclick="deleteVersion(${idx})" class="px-2 py-1 rounded-lg text-[var(--error)] border border-[var(--border)]">삭제</button>
+                <button type="button" onclick="loadVersionToMixer(${idx})" class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">${tr('불러오기', 'Load')}</button>
+                <button type="button" onclick="deleteVersion(${idx})" class="px-2 py-1 rounded-lg text-[var(--error)] border border-[var(--border)]">${tr('삭제', 'Del')}</button>
               </div>
             </div>
-            <div class="font-medium text-[var(--foreground)]">${v.summary}</div>
+            <div class="font-medium text-[var(--foreground)]">${formatCompShort(v.mix)}</div>
             <div class="grid grid-cols-5 gap-1 text-center font-mono bg-[var(--card)] rounded-lg p-2 border border-[var(--card-border)]">
-              <div><span class="block text-[var(--muted-foreground)]">경도</span><strong>${v.props.hardness}</strong></div>
-              <div><span class="block text-[var(--muted-foreground)]">강성</span><strong>${v.props.stiffness}</strong></div>
-              <div><span class="block text-[var(--muted-foreground)]">유연</span><strong>${v.props.flexibility}</strong></div>
-              <div><span class="block text-[var(--muted-foreground)]">인장</span><strong>${v.props.tensile}</strong></div>
-              <div><span class="block text-[var(--muted-foreground)]">내열</span><strong>${v.props.thermal}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">${tr('경도', 'Hard')}</span><strong>${v.props.hardness}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">${tr('강성', 'Stiff')}</span><strong>${v.props.stiffness}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">${tr('유연', 'Flex')}</span><strong>${v.props.flexibility}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">${tr('인장', 'Tens')}</span><strong>${v.props.tensile}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">${tr('내열', 'Heat')}</span><strong>${v.props.thermal}</strong></div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[var(--muted-foreground)]">
-              <span>Izod ${v.izod} · 밀도 ${v.density}</span>
+              <span>Izod ${v.izod} · ${tr('밀도', 'Dens')} ${v.density}</span>
               <span class="${v.cost === minCost ? 'text-[var(--success)] font-bold' : ''}">₩${v.cost.toLocaleString()}/kg</span>
               <span class="${v.co2 === minCo2 ? 'text-[var(--success)] font-bold' : ''}">${v.co2} CO₂</span>
             </div>
@@ -1429,10 +1487,12 @@
   }
 
   function downloadVersionsCSV() {
-    if (!state.versions.length) return showToast('저장된 버전이 없습니다.');
-    const headers = ['버전명', '저장시각', '배합조성', '경도', '강성', '유연성', '인장강도', '내열성', '경량성', 'Izod(kJ/m2)', '밀도(g/cm3)', '원가(KRW/kg)', '탄소(kgCO2e/kg)'];
+    if (!state.versions.length) return showToast(tr('저장된 버전이 없습니다.', 'No saved versions to export.'));
+    const headers = MatSim.isEn()
+      ? ['Version', 'SavedAt', 'Composition', 'Hardness', 'Stiffness', 'Flexibility', 'Tensile', 'Thermal', 'Lightweight', 'Izod(kJ/m2)', 'Density(g/cm3)', 'Cost(KRW/kg)', 'CO2(kgCO2e/kg)']
+      : ['버전명', '저장시각', '배합조성', '경도', '강성', '유연성', '인장강도', '내열성', '경량성', 'Izod(kJ/m2)', '밀도(g/cm3)', '원가(KRW/kg)', '탄소(kgCO2e/kg)'];
     const rows = state.versions.map((v) => [
-      v.name, v.savedAt, v.summary,
+      v.name, v.savedAt, formatCompShort(v.mix),
       v.props.hardness, v.props.stiffness, v.props.flexibility, v.props.tensile, v.props.thermal, v.props.lightweight,
       v.izod, v.density, v.cost, v.co2
     ]);
@@ -1442,53 +1502,55 @@
   function printTechnicalReport() {
     const sim = MatSim.simulateBlend(state.mix, state.processCond);
     const batchKg = Math.max(0.1, Number(document.getElementById('bom-batch-kg').value) || 100);
-    const nowStr = new Date().toLocaleString('ko-KR');
+    const nowStr = new Date().toLocaleString(MatSim.isEn() ? 'en-US' : 'ko-KR');
+    const pInfo = MatSim.PROCESS_TYPES[state.processCond.processType];
+    const oInfo = MatSim.ORIENTATION_FACTORS[state.processCond.orientation];
 
     const root = document.getElementById('print-report-root');
     root.innerHTML = `
       <div style="border-bottom: 2px solid #0f766e; padding-bottom: 10px; margin-bottom: 16px;">
-        <h1 style="font-size: 20px; font-weight: 700; margin: 0;">MatLab Sim Pro v${APP_VERSION} — 소재 배합 기술 검토 성적서</h1>
+        <h1 style="font-size: 20px; font-weight: 700; margin: 0;">MatLab Sim Pro v${APP_VERSION} — ${tr('소재 배합 기술 검토 성적서', 'Material Formulation Technical Report')}</h1>
         <div style="font-size: 12px; color: #475569; margin-top: 4px;">
-          발행일시: ${nowStr} | 성형공정: ${MatSim.PROCESS_TYPES[state.processCond.processType].label} | 배향: ${MatSim.ORIENTATION_FACTORS[state.processCond.orientation].label} | 환경: ${state.processCond.ambientTemp}°C / ${state.processCond.humidity}%RH | ML보정: ${sim.mlCalibrated ? '활성' : '미적용'}
+          ${tr('발행일시', 'Generated')}: ${nowStr} | ${tr('성형공정', 'Process')}: ${tr(pInfo.label, pInfo.labelEn)} | ${tr('배향', 'Orient')}: ${tr(oInfo.label, oInfo.labelEn)} | ${tr('환경', 'Env')}: ${state.processCond.ambientTemp}°C / ${state.processCond.humidity}%RH | ML: ${sim.mlCalibrated ? tr('활성', 'Active') : tr('미적용', 'Off')}
         </div>
       </div>
 
-      <h2 style="font-size: 14px; font-weight: 700; margin: 12px 0 4px;">1. 배합 조성 및 배치 BOM (기준 배치: ${batchKg} kg)</h2>
+      <h2 style="font-size: 14px; font-weight: 700; margin: 12px 0 4px;">1. ${tr(`배합 조성 및 배치 BOM (기준 배치: ${batchKg} kg)`, `Formulation & Batch BOM (Batch Size: ${batchKg} kg)`)}</h2>
       <table>
-        <thead><tr><th>소재명</th><th>대표 그레이드</th><th>비율(%)</th><th>투입량(kg)</th><th>단가(₩/kg)</th><th>소요비용(₩)</th><th>탄소(kgCO₂e)</th></tr></thead>
+        <thead><tr><th>${tr('소재명', 'Material')}</th><th>${tr('대표 그레이드', 'Grade')}</th><th>${tr('비율(%)', 'Ratio(%)')}</th><th>${tr('투입량(kg)', 'Mass(kg)')}</th><th>${tr('단가(₩/kg)', 'Unit Cost')}</th><th>${tr('소요비용(₩)', 'Batch Cost')}</th><th>${tr('탄소(kgCO₂e)', 'CO₂(kg)')}</th></tr></thead>
         <tbody>
           ${sim.items.map((it) => {
             const kg = +(it.weight * batchKg).toFixed(2);
-            return `<tr><td>${it.mat.name}</td><td>${it.mat.grade || '-'}</td><td>${(it.weight * 100).toFixed(1)}%</td><td>${kg}</td><td>₩${it.mat.cost.toLocaleString()}</td><td>₩${Math.round(kg * it.mat.cost).toLocaleString()}</td><td>${(kg * it.mat.co2).toFixed(1)}</td></tr>`;
+            return `<tr><td>${MatSim.matName(it.mat)}</td><td>${MatSim.matGrade(it.mat) || '-'}</td><td>${(it.weight * 100).toFixed(1)}%</td><td>${kg}</td><td>₩${it.mat.cost.toLocaleString()}</td><td>₩${Math.round(kg * it.mat.cost).toLocaleString()}</td><td>${(kg * it.mat.co2).toFixed(1)}</td></tr>`;
           }).join('')}
-          <tr style="font-weight:700;"><td>합계</td><td>-</td><td>100%</td><td>${batchKg}</td><td>₩${Math.round(sim.cost).toLocaleString()}</td><td>₩${Math.round(batchKg * sim.cost).toLocaleString()}</td><td>${(batchKg * sim.co2).toFixed(1)}</td></tr>
+          <tr style="font-weight:700;"><td>${tr('합계', 'Total')}</td><td>-</td><td>100%</td><td>${batchKg}</td><td>₩${Math.round(sim.cost).toLocaleString()}</td><td>₩${Math.round(batchKg * sim.cost).toLocaleString()}</td><td>${(batchKg * sim.co2).toFixed(1)}</td></tr>
         </tbody>
       </table>
 
-      <h2 style="font-size: 14px; font-weight: 700; margin: 16px 0 4px;">2. 예측 물리적 특성 및 규제·ESG 판정</h2>
+      <h2 style="font-size: 14px; font-weight: 700; margin: 16px 0 4px;">2. ${tr('예측 물리적 특성 및 규제·ESG 판정', 'Predicted Physical Properties & Compliance')}</h2>
       <table>
-        <thead><tr><th>물성 항목</th><th>예측 지수 (0~100)</th><th>95% 신뢰구간</th><th>공학적 환산치 (ASTM/ISO)</th></tr></thead>
+        <thead><tr><th>${tr('물성 항목', 'Property')}</th><th>${tr('예측 지수 (0~100)', 'Index (0–100)')}</th><th>${tr('95% 신뢰구간', '95% CI')}</th><th>${tr('공학적 환산치 (ASTM/ISO)', 'Engineering Value')}</th></tr></thead>
         <tbody>
-          ${MatSim.PROPS.map((p) => `<tr><td>${p.label} (${p.en})</td><td>${sim.props[p.id]}</td><td>${sim.uncertainty ? '±' + sim.uncertainty[p.id] : '-'}</td><td>${p.formatReal(sim.props[p.id], sim)}</td></tr>`).join('')}
-          <tr><td>충격강도 (Izod Notched)</td><td>-</td><td>-</td><td>${sim.izod} kJ/m²</td></tr>
-          <tr><td>권장 가공 온도 창</td><td>-</td><td>-</td><td>${sim.procWindow[0]} ~ ${sim.procWindow[1]} °C</td></tr>
-          <tr><td>규제 및 ESG 충족</td><td colspan="3">${Object.entries(sim.compliance).map(([k, v]) => `${k}: ${v ? '충족' : '미충족'}`).join(' | ')} (탄소발자국: ${sim.co2} kgCO₂e/kg)</td></tr>
+          ${MatSim.PROPS.map((p) => `<tr><td>${MatSim.propLabel(p)} (${p.en})</td><td>${sim.props[p.id]}</td><td>${sim.uncertainty ? '±' + sim.uncertainty[p.id] : '-'}</td><td>${p.formatReal(sim.props[p.id], sim)}</td></tr>`).join('')}
+          <tr><td>${tr('충격강도 (Izod Notched)', 'Izod Notched Impact')}</td><td>-</td><td>-</td><td>${sim.izod} kJ/m²</td></tr>
+          <tr><td>${tr('권장 가공 온도 창', 'Processing Temp Window')}</td><td>-</td><td>-</td><td>${sim.procWindow[0]} ~ ${sim.procWindow[1]} °C</td></tr>
+          <tr><td>${tr('규제 및 ESG 충족', 'Compliance & ESG')}</td><td colspan="3">${Object.entries(sim.compliance).map(([k, v]) => `${k}: ${v ? tr('충족', 'Pass') : tr('미충족', 'Fail')}`).join(' | ')} (CO₂: ${sim.co2} kgCO₂e/kg)</td></tr>
         </tbody>
       </table>
 
-      <h2 style="font-size: 14px; font-weight: 700; margin: 16px 0 4px;">3. 시너지 및 공정 주의사항</h2>
+      <h2 style="font-size: 14px; font-weight: 700; margin: 16px 0 4px;">3. ${tr('시너지 및 공정 주의사항', 'Synergies & Processability Notes')}</h2>
       <ul style="font-size: 12px; margin: 4px 0 12px 18px;">
-        ${sim.synergies.map((s) => `<li>[시너지] ${s}</li>`).join('')}
-        ${sim.warnings.map((w) => `<li>[주의] ${w}</li>`).join('')}
-        ${!sim.synergies.length && !sim.warnings.length ? '<li>특이 공정 경고 없음</li>' : ''}
+        ${sim.synergies.map((s) => `<li>[${tr('시너지', 'Synergy')}] ${s}</li>`).join('')}
+        ${sim.warnings.map((w) => `<li>[${tr('주의', 'Warning')}] ${w}</li>`).join('')}
+        ${!sim.synergies.length && !sim.warnings.length ? `<li>${tr('특이 공정 경고 없음', 'No process warnings')}</li>` : ''}
       </ul>
 
       ${state.versions.length ? `
-        <h2 style="font-size: 14px; font-weight: 700; margin: 16px 0 4px;">4. 저장된 프로젝트 버전 비교표</h2>
+        <h2 style="font-size: 14px; font-weight: 700; margin: 16px 0 4px;">4. ${tr('저장된 프로젝트 버전 비교표', 'Saved Version Comparison')}</h2>
         <table>
-          <thead><tr><th>버전</th><th>조성</th><th>경도</th><th>강성</th><th>유연</th><th>인장</th><th>내열</th><th>원가(₩/kg)</th><th>CO₂</th></tr></thead>
+          <thead><tr><th>${tr('버전', 'Version')}</th><th>${tr('조성', 'Blend')}</th><th>${tr('경도', 'Hard')}</th><th>${tr('강성', 'Stiff')}</th><th>${tr('유연', 'Flex')}</th><th>${tr('인장', 'Tens')}</th><th>${tr('내열', 'Heat')}</th><th>${tr('원가(₩/kg)', 'Cost')}</th><th>CO₂</th></tr></thead>
           <tbody>
-            ${state.versions.map((v) => `<tr><td>${v.name}</td><td>${v.summary}</td><td>${v.props.hardness}</td><td>${v.props.stiffness}</td><td>${v.props.flexibility}</td><td>${v.props.tensile}</td><td>${v.props.thermal}</td><td>₩${v.cost.toLocaleString()}</td><td>${v.co2}</td></tr>`).join('')}
+            ${state.versions.map((v) => `<tr><td>${v.name}</td><td>${formatCompShort(v.mix)}</td><td>${v.props.hardness}</td><td>${v.props.stiffness}</td><td>${v.props.flexibility}</td><td>${v.props.tensile}</td><td>${v.props.thermal}</td><td>₩${v.cost.toLocaleString()}</td><td>${v.co2}</td></tr>`).join('')}
           </tbody>
         </table>
       ` : ''}
@@ -1506,7 +1568,7 @@
   }
 
   function renderLibrary() {
-    const filters = [['all', '전체'], ...Object.entries(MatSim.CATEGORIES).map(([k, v]) => [k, v.badge])];
+    const filters = [['all', tr('전체', 'All')], ...Object.keys(MatSim.CATEGORIES).map((k) => [k, MatSim.catBadge(k)])];
     document.getElementById('lib-filter-bar').innerHTML = filters.map(([k, lbl]) => `
       <button type="button" onclick="setLibFilter('${k}')"
         class="px-2.5 py-1.5 sm:py-1 rounded-lg text-xs border ${
@@ -1518,7 +1580,7 @@
     const rows = MatSim.MATERIALS.filter((m) => {
       if (state.libCatFilter !== 'all' && m.category !== state.libCatFilter) return false;
       if (!q) return true;
-      const hay = `${m.name} ${m.grade || ''} ${m.note || ''} ${(m.tags || []).join(' ')}`.toLowerCase();
+      const hay = `${m.name} ${m.nameEn || ''} ${m.grade || ''} ${m.gradeEn || ''} ${m.note || ''} ${m.noteEn || ''} ${(m.tags || []).join(' ')}`.toLowerCase();
       return hay.includes(q);
     });
 
@@ -1527,24 +1589,24 @@
         <table class="w-full text-xs text-left border-collapse min-w-[740px]">
           <thead>
             <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-              <th class="py-2 pr-2">소재명 / 그레이드</th>
-              <th class="py-2 px-1.5">인증</th>
-              <th class="py-2 px-1.5 text-right">경도</th>
-              <th class="py-2 px-1.5 text-right">강성</th>
-              <th class="py-2 px-1.5 text-right">유연</th>
-              <th class="py-2 px-1.5 text-right">인장</th>
-              <th class="py-2 px-1.5 text-right">내열</th>
-              <th class="py-2 px-1.5 text-right">밀도</th>
+              <th class="py-2 pr-2">${tr('소재명 / 그레이드', 'Material / Grade')}</th>
+              <th class="py-2 px-1.5">${tr('인증', 'Tags')}</th>
+              <th class="py-2 px-1.5 text-right">${tr('경도', 'Hard')}</th>
+              <th class="py-2 px-1.5 text-right">${tr('강성', 'Stiff')}</th>
+              <th class="py-2 px-1.5 text-right">${tr('유연', 'Flex')}</th>
+              <th class="py-2 px-1.5 text-right">${tr('인장', 'Tens')}</th>
+              <th class="py-2 px-1.5 text-right">${tr('내열', 'Heat')}</th>
+              <th class="py-2 px-1.5 text-right">${tr('밀도', 'Dens')}</th>
               <th class="py-2 px-1.5 text-right">CO₂</th>
-              <th class="py-2 pl-1.5 text-right">단가</th>
+              <th class="py-2 pl-1.5 text-right">${tr('단가', 'Cost')}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-[var(--card-border)]">
             ${rows.map((m) => `
               <tr class="hover:bg-[var(--background)]">
                 <td class="py-2 pr-2">
-                  <div class="font-bold">${m.name}</div>
-                  <div class="text-[var(--muted-foreground)]">${m.grade || m.note} · 가공 ${m.procTemp[0]}~${m.procTemp[1]}°C</div>
+                  <div class="font-bold">${MatSim.matName(m)}</div>
+                  <div class="text-[var(--muted-foreground)]">${MatSim.matGrade(m) || MatSim.matNote(m)} · ${tr('가공', 'Proc')} ${m.procTemp[0]}~${m.procTemp[1]}°C</div>
                 </td>
                 <td class="py-2 px-1.5">
                   <div class="flex flex-wrap gap-1">${(m.tags || []).map((t) => `<span class="px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">${t}</span>`).join('')}</div>
@@ -1567,20 +1629,20 @@
           <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <div class="font-bold text-[var(--foreground)]">${m.name}</div>
-                <div class="text-[var(--muted-foreground)]">${m.grade || m.note}</div>
+                <div class="font-bold text-[var(--foreground)]">${MatSim.matName(m)}</div>
+                <div class="text-[var(--muted-foreground)]">${MatSim.matGrade(m) || MatSim.matNote(m)}</div>
               </div>
-              <span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] shrink-0">${MatSim.CATEGORIES[m.category].badge}</span>
+              <span class="px-2 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] shrink-0">${MatSim.catBadge(m.category)}</span>
             </div>
             <div class="grid grid-cols-5 gap-1 text-center font-mono bg-[var(--card)] rounded-lg p-1.5 border border-[var(--card-border)]">
-              <div><span class="block text-[var(--muted-foreground)]">경도</span><strong>${m.props.hardness}</strong></div>
-              <div><span class="block text-[var(--muted-foreground)]">강성</span><strong>${m.props.stiffness}</strong></div>
-              <div><span class="block text-[var(--muted-foreground)]">유연</span><strong>${m.props.flexibility}</strong></div>
-              <div><span class="block text-[var(--muted-foreground)]">인장</span><strong>${m.props.tensile}</strong></div>
-              <div><span class="block text-[var(--muted-foreground)]">내열</span><strong>${m.props.thermal}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">${tr('경도', 'Hard')}</span><strong>${m.props.hardness}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">${tr('강성', 'Stiff')}</span><strong>${m.props.stiffness}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">${tr('유연', 'Flex')}</span><strong>${m.props.flexibility}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">${tr('인장', 'Tens')}</span><strong>${m.props.tensile}</strong></div>
+              <div><span class="block text-[var(--muted-foreground)]">${tr('내열', 'Heat')}</span><strong>${m.props.thermal}</strong></div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[var(--muted-foreground)]">
-              <span>밀도 ${m.density.toFixed(2)} · 가공 ${m.procTemp[0]}~${m.procTemp[1]}°C</span>
+              <span>${tr('밀도', 'Dens')} ${m.density.toFixed(2)} · ${tr('가공', 'Proc')} ${m.procTemp[0]}~${m.procTemp[1]}°C</span>
               <span class="text-[var(--foreground)] font-semibold">₩${m.cost.toLocaleString()} · ${m.co2} CO₂</span>
             </div>
             <div class="flex flex-wrap gap-1">${(m.tags || []).map((t) => `<span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">${t}</span>`).join('')}</div>
@@ -1595,11 +1657,11 @@
       .map((p) => `
         <div class="space-y-0.5">
           <div class="flex justify-between">
-            <span class="text-[var(--muted-foreground)]">${p.label}</span>
+            <span class="text-[var(--muted-foreground)]">${MatSim.propLabel(p)}</span>
             <span id="cm-val-${p.id}" class="font-mono font-bold">55</span>
           </div>
           <input id="cm-${p.id}" type="range" min="0" max="100" value="55"
-            oninput="document.getElementById('cm-val-${p.id}').textContent = this.value" class="w-full h-1.5 cursor-pointer" />
+            oninput="document.getElementById('cm-val-${p.id}').textContent = this.value" class="w-full cursor-pointer" />
         </div>
       `)
       .join('');
@@ -1610,11 +1672,15 @@
     const name = document.getElementById('cm-name').value.trim();
     if (!name) return;
     const tags = Array.from(document.querySelectorAll('input[name="cm-tag"]:checked')).map((el) => el.value);
+    const grade = document.getElementById('cm-grade').value.trim() || tr('사내 커스텀 그레이드', 'Custom Grade');
     const newMat = {
       id: 'custom_' + Date.now(),
       name,
+      nameEn: name,
       short: name.slice(0, 8),
-      grade: document.getElementById('cm-grade').value.trim() || '사내 커스텀 그레이드',
+      shortEn: name.slice(0, 8),
+      grade,
+      gradeEn: grade,
       category: document.getElementById('cm-cat').value,
       density: Number(document.getElementById('cm-density').value) || 1.2,
       cost: Number(document.getElementById('cm-cost').value) || 12000,
@@ -1630,7 +1696,8 @@
         tensile: Number(document.getElementById('cm-tensile').value),
         thermal: Number(document.getElementById('cm-thermal').value)
       },
-      note: '사용자 커스텀 등록 소재'
+      note: '사용자 커스텀 등록 소재',
+      noteEn: 'User-registered custom material'
     };
     MatSim.MATERIALS.push(newMat);
     persistCustomMaterials();
@@ -1638,13 +1705,13 @@
     renderCustomFormSliders();
     renderLibrary();
     runOptimization();
-    showToast(`'${name}' 소재가 DB에 등록되었습니다.`);
+    showToast(tr(`'${name}' 소재가 DB에 등록되었습니다.`, `Registered '${name}' to database.`));
   }
 
   function exportMaterialsCSV() {
     const headers = ['id', 'name', 'grade', 'category', 'density', 'cost', 'co2', 'hardness', 'stiffness', 'flexibility', 'tensile', 'thermal', 'tags'];
     const rows = MatSim.MATERIALS.map((m) => [
-      m.id, m.name, m.grade || '', m.category, m.density, m.cost, m.co2,
+      m.id, MatSim.matName(m), MatSim.matGrade(m), m.category, m.density, m.cost, m.co2,
       m.props.hardness, m.props.stiffness, m.props.flexibility, m.props.tensile, m.props.thermal,
       (m.tags || []).join('|')
     ]);
@@ -1664,8 +1731,11 @@
         MatSim.MATERIALS.push({
           id,
           name: r.name,
+          nameEn: r.name,
           short: r.name.slice(0, 8),
-          grade: r.grade || 'TDS 임포트',
+          shortEn: r.name.slice(0, 8),
+          grade: r.grade || 'TDS Import',
+          gradeEn: r.grade || 'TDS Import',
           category: MatSim.CATEGORIES[r.category] ? r.category : 'matrix',
           density: Number(r.density) || 1.2,
           cost: Number(r.cost) || 10000,
@@ -1681,7 +1751,8 @@
             tensile: MatSim.clamp(Number(r.tensile) || 50, 0, 100),
             thermal: MatSim.clamp(Number(r.thermal) || 50, 0, 100)
           },
-          note: 'TDS CSV 임포트 소재'
+          note: 'TDS CSV 임포트 소재',
+          noteEn: 'Imported via TDS CSV'
         });
         added++;
       }
@@ -1689,17 +1760,14 @@
         persistCustomMaterials();
         renderLibrary();
         runOptimization();
-        showToast(`TDS CSV에서 ${added}종 소재를 추가했습니다.`);
+        showToast(tr(`TDS CSV에서 ${added}종 소재를 추가했습니다.`, `Imported ${added} materials from TDS CSV.`));
       } else {
-        showToast('가져올 수 있는 유효한 소재 행(name 열 필수)이 없습니다.');
+        showToast(tr('가져올 수 있는 유효한 소재 행(name 열 필수)이 없습니다.', 'No valid rows found ("name" column required).'));
       }
     };
     reader.readAsText(file);
     event.target.value = '';
   }
-
-  const APP_VERSION = '2.2.0';
-  const APP_BUILD_CODE = 20200;
 
   function renderVersionBadges() {
     document.querySelectorAll('[data-app-version]').forEach((el) => {
@@ -1720,7 +1788,7 @@
   }
 
   async function checkAppUpdate() {
-    showToast('최신 릴리즈 확인 중...');
+    showToast(tr('최신 릴리즈 확인 중...', 'Checking for updates...'));
     try {
       const resp = await fetch('https://api.github.com/repos/knoxxr/material-simulator/releases/latest', {
         headers: { Accept: 'application/vnd.github+json' }
@@ -1729,7 +1797,7 @@
       const data = await resp.json();
       const latest = String(data.tag_name || '').replace(/^v/, '');
       if (!latest || compareSemver(latest, APP_VERSION) <= 0) {
-        showToast(`현재 최신 버전 (v${APP_VERSION})을 사용 중입니다.`);
+        showToast(tr(`현재 최신 버전 (v${APP_VERSION})을 사용 중입니다.`, `You are on the latest version (v${APP_VERSION}).`));
         return;
       }
 
@@ -1737,20 +1805,26 @@
       const apkAsset = assets.find((a) => a && typeof a.name === 'string' && a.name.endsWith('.apk'));
 
       if (window.AndroidBridge && typeof window.AndroidBridge.installUpdate === 'function' && apkAsset && apkAsset.browser_download_url) {
-        const ok = window.confirm(`새 버전 v${latest}이 출시되었습니다.\n기존 데이터를 유지한 채 바로 다운로드 및 업데이트할까요?`);
+        const ok = window.confirm(
+          tr(
+            `새 버전 v${latest}이 출시되었습니다.\n기존 데이터를 유지한 채 바로 다운로드 및 업데이트할까요?`,
+            `New version v${latest} is available.\nDownload and update in-place while keeping your data?`
+          )
+        );
         if (ok) {
           window.AndroidBridge.installUpdate(apkAsset.browser_download_url, apkAsset.name);
         }
       } else {
-        showToast(`새 버전 v${latest} 출시! GitHub Releases에서 다운로드하세요.`);
+        showToast(tr(`새 버전 v${latest} 출시! GitHub Releases에서 다운로드하세요.`, `New release v${latest} available on GitHub Releases!`));
       }
     } catch (_) {
-      showToast(`오프라인 상태이거나 확인 불가 (현재 버전: v${APP_VERSION})`);
+      showToast(tr(`오프라인 상태이거나 확인 불가 (현재 버전: v${APP_VERSION})`, `Offline or unable to check (current: v${APP_VERSION})`));
     }
   }
 
-  // Expose handlers to global scope for inline HTML event attributes
   Object.assign(global, {
+    toggleLang,
+    setAppLang,
     checkAppUpdate,
     toggleMobileProcessBar,
     toggleTheme,
@@ -1805,9 +1879,6 @@
     importMaterialsCSV
   });
 
-  // =========================================================================
-  // INITIALIZE APP
-  // =========================================================================
   function init() {
     let initTheme = 'light';
     try {
@@ -1815,8 +1886,12 @@
         (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     } catch (_) {}
     applyTheme(initTheme);
+    MatSim.applyStaticI18n();
+    updateThemeButtonLabel();
     renderVersionBadges();
     updateProcessSummaryText();
+    const chev = document.getElementById('proc-toggle-chevron');
+    if (chev) chev.textContent = tr('설정 ▾', 'Edit ▾');
     loadPersisted();
     initMCPropSelect();
     renderPresets();

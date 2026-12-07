@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Generate store-ready screenshots for Google Play, Microsoft Store, macOS, Linux, and GitHub.
-Captures live rendered screens of MatLab Sim Pro v2.2.0 via Playwright Chromium.
+Generate store-ready Korean (screenshots/) and English (screenshots/en/) screenshots
+for Google Play, Microsoft Store, macOS, Linux, and GitHub.
+Captures live rendered screens of MatLab Sim Pro v2.3.0 via Playwright Chromium.
 """
 import base64
-import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -12,8 +12,9 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB_INDEX = (ROOT / "web" / "index.html").as_uri()
-OUT_DIR = ROOT / "screenshots"
+OUT_ROOT = ROOT / "screenshots"
 ICON_PATH = ROOT / "assets" / "icon.png"
+APP_VERSION = "v2.3.0"
 
 
 def img_to_data_uri(path: Path) -> str:
@@ -21,7 +22,16 @@ def img_to_data_uri(path: Path) -> str:
     return f"data:image/png;base64,{data}"
 
 
-def compose_phone_promo(page, raw_img: Path, out_path: Path, badge: str, title: str, subtitle: str, dark_bg: bool):
+def compose_phone_promo(
+    page,
+    raw_img: Path,
+    out_path: Path,
+    badge: str,
+    title: str,
+    subtitle: str,
+    dark_bg: bool,
+    lang: str,
+):
     bg_css = (
         "linear-gradient(155deg, #0b111a 0%, #102530 55%, #0f3b3c 100%)"
         if dark_bg
@@ -32,10 +42,17 @@ def compose_phone_promo(page, raw_img: Path, out_path: Path, badge: str, title: 
     badge_bg = "rgba(20, 184, 166, 0.18)" if dark_bg else "rgba(15, 118, 110, 0.12)"
     badge_fg = "#5eead4" if dark_bg else "#0f766e"
     frame_border = "#1e293b" if dark_bg else "#0f172a"
+    font_family = (
+        '"Inter", "Noto Sans", "DejaVu Sans", sans-serif'
+        if lang == "en"
+        else '"Noto Sans CJK KR", "Noto Sans KR", sans-serif'
+    )
+    title_size = "48px" if lang == "en" else "52px"
+    sub_size = "25px" if lang == "en" else "28px"
     data_uri = img_to_data_uri(raw_img)
 
     html = f"""<!DOCTYPE html>
-<html lang="ko">
+<html lang="{lang}">
 <head>
 <meta charset="UTF-8">
 <style>
@@ -44,7 +61,7 @@ def compose_phone_promo(page, raw_img: Path, out_path: Path, badge: str, title: 
     width: 1080px;
     height: 1920px;
     background: {bg_css};
-    font-family: "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
+    font-family: {font_family};
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -65,7 +82,7 @@ def compose_phone_promo(page, raw_img: Path, out_path: Path, badge: str, title: 
   }}
   h1 {{
     color: {fg};
-    font-size: 52px;
+    font-size: {title_size};
     font-weight: 800;
     line-height: 1.24;
     text-align: center;
@@ -75,7 +92,7 @@ def compose_phone_promo(page, raw_img: Path, out_path: Path, badge: str, title: 
   }}
   p {{
     color: {sub_fg};
-    font-size: 28px;
+    font-size: {sub_size};
     font-weight: 500;
     line-height: 1.38;
     text-align: center;
@@ -124,13 +141,30 @@ def compose_phone_promo(page, raw_img: Path, out_path: Path, badge: str, title: 
     page.screenshot(path=str(out_path))
 
 
-def compose_feature_graphic(page, raw_img_1: Path, raw_img_2: Path, out_path: Path):
+def compose_feature_graphic(page, raw_img_1: Path, raw_img_2: Path, out_path: Path, lang: str):
     icon_uri = img_to_data_uri(ICON_PATH)
     shot1_uri = img_to_data_uri(raw_img_1)
     shot2_uri = img_to_data_uri(raw_img_2)
 
+    if lang == "en":
+        font_family = '"Inter", "Noto Sans", "DejaVu Sans", sans-serif'
+        heading = "Composite Material<br/>Formulation &amp; DOE Lab"
+        desc = "Inverse target-property blend optimizer with Pareto trade-offs,<br/>GP ML calibration, Monte Carlo Cpk &amp; offline BOM reports"
+        pills = ["100% Offline", "Pareto Trade-off", "GP ML &amp; DOE", "Monte Carlo Cpk"]
+        h1_size = "36px"
+        desc_size = "16px"
+    else:
+        font_family = '"Noto Sans CJK KR", "Noto Sans KR", sans-serif'
+        heading = "소재 배합 · 역설계<br/>물성 시뮬레이터"
+        desc = "원하는 경도·강성·유연성에 맞는 최적 배합 추천부터<br/>파레토 분석·GP 머신러닝 보정·양산 공차 검증까지"
+        pills = ["100% 오프라인", "파레토 최적화", "GP ML · DOE", "Monte Carlo Cpk"]
+        h1_size = "39px"
+        desc_size = "17px"
+
+    pills_html = "".join(f'<span class="pill">{p}</span>' for p in pills)
+
     html = f"""<!DOCTYPE html>
-<html lang="ko">
+<html lang="{lang}">
 <head>
 <meta charset="UTF-8">
 <style>
@@ -139,7 +173,7 @@ def compose_feature_graphic(page, raw_img_1: Path, raw_img_2: Path, out_path: Pa
     width: 1024px;
     height: 500px;
     background: linear-gradient(135deg, #0b1320 0%, #0f2c36 55%, #0f5c56 100%);
-    font-family: "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
+    font-family: {font_family};
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -148,7 +182,7 @@ def compose_feature_graphic(page, raw_img_1: Path, raw_img_2: Path, out_path: Pa
     position: relative;
   }}
   .left {{
-    width: 530px;
+    width: 536px;
     z-index: 2;
   }}
   .brand {{
@@ -182,7 +216,7 @@ def compose_feature_graphic(page, raw_img_1: Path, raw_img_2: Path, out_path: Pa
   }}
   h1 {{
     color: #ffffff;
-    font-size: 39px;
+    font-size: {h1_size};
     font-weight: 800;
     line-height: 1.24;
     letter-spacing: -0.02em;
@@ -191,8 +225,8 @@ def compose_feature_graphic(page, raw_img_1: Path, raw_img_2: Path, out_path: Pa
   }}
   .desc {{
     color: #cbd5e1;
-    font-size: 17px;
-    line-height: 1.45;
+    font-size: {desc_size};
+    line-height: 1.48;
     margin-bottom: 22px;
     word-break: keep-all;
   }}
@@ -252,16 +286,11 @@ def compose_feature_graphic(page, raw_img_1: Path, raw_img_2: Path, out_path: Pa
   <div class="left">
     <div class="brand">
       <img src="{icon_uri}" alt="Icon" />
-      <div class="brand-text">MatLab Sim Pro <span class="ver">v2.2.0</span></div>
+      <div class="brand-text">MatLab Sim Pro <span class="ver">{APP_VERSION}</span></div>
     </div>
-    <h1>소재 배합 · 역설계<br/>물성 시뮬레이터</h1>
-    <div class="desc">원하는 경도·강성·유연성에 맞는 최적 배합 추천부터<br/>파레토 분석·GP 머신러닝 보정·양산 공차 검증까지</div>
-    <div class="pills">
-      <span class="pill">100% 오프라인</span>
-      <span class="pill">파레토 최적화</span>
-      <span class="pill">GP ML · DOE</span>
-      <span class="pill">Monte Carlo Cpk</span>
-    </div>
+    <h1>{heading}</h1>
+    <div class="desc">{desc}</div>
+    <div class="pills">{pills_html}</div>
   </div>
   <div class="right">
     <div class="mock mock-back"><img src="{shot2_uri}" alt="Dark preview" /></div>
@@ -274,176 +303,203 @@ def compose_feature_graphic(page, raw_img_1: Path, raw_img_2: Path, out_path: Pa
     page.screenshot(path=str(out_path))
 
 
-def main():
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(ICON_PATH, OUT_DIR / "store-icon-512x512.png")
+PROMO_SPECS = {
+    "ko": [
+        ("phone-01-inverse-recommend.png", "역설계 · 목표 물성 추천", "원하는 물성만 입력하면\n최적 소재·비율을 추천", "경도·강성·유연성 목표치와 ASTM 실측 단위 지원", False),
+        ("phone-02-pareto-tradeoff.png", "파레토 다목적 최적화", "성능·원가·탄소발자국\n파레토 곡선으로 비교", "비지배 최적해 위 점을 탭해 최적 절충점 선택", True),
+        ("phone-03-mixer-bom.png", "복합재 배합 랩 · BOM", "실시간 물성 시뮬레이션과\n상용화제 자동 처방", "Halpin-Tsai 모델 · 배치 BOM CSV · PDF 성적서", False),
+        ("phone-04-montecarlo-cpk.png", "Monte Carlo 양산 공차", "500회 확률 시뮬레이션으로\n양산 합격률 · Cpk 검증", "분포 히스토그램과 원료 민감도 토네이도 차트", True),
+        ("phone-05-ml-doe.png", "GP 머신러닝 보정 · DOE", "실측 데이터로 AI 보정하고\n다음 시편 실험까지 설계", "95% 신뢰구간(±σ) 표시 · 베이지안 Mixture DOE", False),
+        ("phone-06-material-db.png", "21종 상용 그레이드 TDS", "모바일 카드 뷰로 한눈에 보는\n소재 DB · 원가 · 인증", "RoHS·FDA·UL94 V-0·친환경 필터 & 오프라인 동작", True),
+    ],
+    "en": [
+        ("phone-01-inverse-recommend.png", "Inverse Formulation Design", "Set Target Properties,\nGet Optimal Blends Instantly", "6-axis index & ASTM/ISO units with cost & ESG limits", False),
+        ("phone-02-pareto-tradeoff.png", "Pareto Frontier Trade-off", "Balance Performance, Cost\n& Carbon Footprint Visually", "Tap any non-dominated solution to inspect trade-offs", True),
+        ("phone-03-mixer-bom.png", "Formulation Lab & BOM", "Real-Time Halpin-Tsai Physics\n& Auto-Compatibilizer", "Process/temp modeling, batch BOM CSV & PDF report", False),
+        ("phone-04-montecarlo-cpk.png", "Monte Carlo Tolerance & Cpk", "Verify Production Yield\nwith 500-Trial Simulations", "Distribution histogram & Tornado sensitivity ranking", True),
+        ("phone-05-ml-doe.png", "GP ML Calibration & DOE", "Train on Lab Data &\nPlan Next 5 Specimens", "Physics-informed GP (95% CI ±σ) & Bayesian Mixture DOE", False),
+        ("phone-06-material-db.png", "21 Commercial TDS Grades", "Offline Material Library\nwith Cost & Certifications", "RoHS, REACH, FDA, UL94 V-0 & Eco-Bio filters built in", True),
+    ],
+}
+
+
+def generate_locale(browser, lang: str, out_dir: Path):
+    out_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ICON_PATH, out_dir / "store-icon-512x512.png")
+    url = f"{WEB_INDEX}?lang={lang}"
+
+    set_theme_js = """([t, lang]) => {
+      document.documentElement.setAttribute('data-theme', t);
+      const btn = document.getElementById('theme-toggle');
+      if (btn) btn.textContent = lang === 'en' ? (t === 'dark' ? 'Light' : 'Dark') : (t === 'dark' ? '라이트' : '다크');
+      const toast = document.getElementById('toast');
+      if (toast) toast.classList.add('hidden');
+    }"""
 
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp = Path(tmpdir)
-        with sync_playwright() as p:
-            browser = p.chromium.launch()
 
-            # ------------------------------------------------------------------
-            # 1. CAPTURE MOBILE RAW SCREENS (390x760 @ 3x -> crisp 1170x2280)
-            # ------------------------------------------------------------------
-            m_ctx = browser.new_context(
-                viewport={"width": 390, "height": 760},
-                device_scale_factor=3,
-                has_touch=True,
-                is_mobile=True,
+        # ------------------------------------------------------------------
+        # 1. CAPTURE MOBILE RAW SCREENS (390x760 @ 3x -> crisp 1170x2280)
+        # ------------------------------------------------------------------
+        m_ctx = browser.new_context(
+            viewport={"width": 390, "height": 760},
+            device_scale_factor=3,
+            has_touch=True,
+            is_mobile=True,
+        )
+        mp = m_ctx.new_page()
+        mp.goto(url, wait_until="networkidle")
+        mp.wait_for_timeout(400)
+
+        mp.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; }")
+
+        # Seed sample ML data + 2 saved versions so tabs 4 & 5 look rich
+        mp.evaluate("""() => {
+          loadSampleLabData();
+          quickSaveVersion();
+          applyPreset('drone_frame');
+          loadSelectedCandToMixer();
+          quickSaveVersion();
+          applyPreset('phone_case');
+          switchTab('recommend');
+          window.scrollTo(0, 0);
+          const toast = document.getElementById('toast');
+          if (toast) toast.classList.add('hidden');
+        }""")
+        mp.evaluate(set_theme_js, ["light", lang])
+        mp.wait_for_timeout(300)
+
+        # Shot 1: Inverse Design top (Light)
+        mp.evaluate("() => window.scrollTo(0, 0)")
+        mp.wait_for_timeout(150)
+        raw_m1 = tmp / "m1.png"
+        mp.screenshot(path=str(raw_m1))
+
+        # Shot 2: Pareto Trade-off & Candidate Cards (Dark)
+        mp.evaluate(set_theme_js, ["dark", lang])
+        mp.evaluate("""() => {
+          const card = document.getElementById('pareto-chart-wrap').closest('.rounded-xl');
+          const y = card.getBoundingClientRect().top + window.scrollY - 12;
+          window.scrollTo(0, y);
+        }""")
+        mp.wait_for_timeout(200)
+        raw_m2 = tmp / "m2.png"
+        mp.screenshot(path=str(raw_m2))
+
+        # Shot 3: Mixer Lab Radar + KPIs + Compliance (Light)
+        mp.evaluate("() => { switchTab('mixer'); }")
+        mp.evaluate(set_theme_js, ["light", lang])
+        mp.evaluate("""() => {
+          const card = document.getElementById('mix-radar-container').closest('.rounded-xl');
+          const y = card.getBoundingClientRect().top + window.scrollY - 12;
+          window.scrollTo(0, y);
+        }""")
+        mp.wait_for_timeout(200)
+        raw_m3 = tmp / "m3.png"
+        mp.screenshot(path=str(raw_m3))
+
+        # Shot 4: Monte Carlo Tolerance & Tornado (Dark)
+        mp.evaluate("() => { switchTab('sensitivity'); }")
+        mp.evaluate(set_theme_js, ["dark", lang])
+        mp.evaluate("""() => {
+          const el = document.getElementById('mc-kpi-row');
+          const y = el.getBoundingClientRect().top + window.scrollY - 12;
+          window.scrollTo(0, y);
+        }""")
+        mp.wait_for_timeout(200)
+        raw_m4 = tmp / "m4.png"
+        mp.screenshot(path=str(raw_m4))
+
+        # Shot 5: GP ML Calibration & Metrics top (Light)
+        mp.evaluate("() => { switchTab('mldoe'); window.scrollTo(0, 0); }")
+        mp.evaluate(set_theme_js, ["light", lang])
+        mp.wait_for_timeout(200)
+        raw_m5 = tmp / "m5.png"
+        mp.screenshot(path=str(raw_m5))
+
+        # Shot 6: Commercial Material DB Mobile Cards (Dark)
+        mp.evaluate("() => { switchTab('library'); window.scrollTo(0, 0); }")
+        mp.evaluate(set_theme_js, ["dark", lang])
+        mp.wait_for_timeout(200)
+        raw_m6 = tmp / "m6.png"
+        mp.screenshot(path=str(raw_m6))
+
+        m_ctx.close()
+
+        # ------------------------------------------------------------------
+        # 2. COMPOSE 6 GOOGLE PLAY PHONE PROMO SCREENSHOTS (1080x1920)
+        # ------------------------------------------------------------------
+        comp_ctx = browser.new_context(viewport={"width": 1080, "height": 1920}, device_scale_factor=1)
+        cp = comp_ctx.new_page()
+
+        raw_imgs = [raw_m1, raw_m2, raw_m3, raw_m4, raw_m5, raw_m6]
+        for raw_p, (fname, badge, title, sub, dark_bg) in zip(raw_imgs, PROMO_SPECS[lang]):
+            compose_phone_promo(
+                cp,
+                raw_p,
+                out_dir / fname,
+                badge,
+                title.replace("\n", "<br/>"),
+                sub,
+                dark_bg,
+                lang,
             )
-            mp = m_ctx.new_page()
-            mp.goto(WEB_INDEX, wait_until="networkidle")
-            mp.wait_for_timeout(400)
+            print(f"[{lang}] Created {fname} (1080x1920)")
 
-            set_theme_js = """(t) => {
-              document.documentElement.setAttribute('data-theme', t);
-              const btn = document.getElementById('theme-toggle');
-              if (btn) btn.textContent = t === 'dark' ? '라이트' : '다크';
-              const toast = document.getElementById('toast');
-              if (toast) toast.classList.add('hidden');
-            }"""
+        compose_feature_graphic(cp, raw_m1, raw_m2, out_dir / "feature-graphic-1024x500.png", lang)
+        print(f"[{lang}] Created feature-graphic-1024x500.png (1024x500)")
+        comp_ctx.close()
 
-            # Disable smooth scrolling so viewport snaps instantaneously without mid-animation artifacts
-            mp.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; }")
+        # ------------------------------------------------------------------
+        # 3. CAPTURE 4 DESKTOP / TABLET SCREENSHOTS (1920x1080)
+        # ------------------------------------------------------------------
+        d_ctx = browser.new_context(viewport={"width": 1280, "height": 720}, device_scale_factor=1.5)
+        dp = d_ctx.new_page()
+        dp.goto(url, wait_until="networkidle")
+        dp.wait_for_timeout(400)
+        dp.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; }")
 
-            # Seed sample ML data + 2 saved versions so tabs 4 & 5 look rich
-            mp.evaluate("""() => {
-              loadSampleLabData();
-              quickSaveVersion();
-              applyPreset('drone_frame');
-              loadSelectedCandToMixer();
-              quickSaveVersion();
-              applyPreset('phone_case');
-              switchTab('recommend');
-              window.scrollTo(0, 0);
-              const toast = document.getElementById('toast');
-              if (toast) toast.classList.add('hidden');
-            }""")
-            mp.evaluate(set_theme_js, "light")
-            mp.wait_for_timeout(300)
+        dp.evaluate("""() => {
+          loadSampleLabData();
+          applyPreset('phone_case');
+          switchTab('recommend');
+          window.scrollTo(0, 0);
+        }""")
+        dp.evaluate(set_theme_js, ["light", lang])
+        dp.wait_for_timeout(300)
+        dp.screenshot(path=str(out_dir / "desktop-01-inverse-pareto-light.png"))
+        print(f"[{lang}] Created desktop-01-inverse-pareto-light.png (1920x1080)")
 
-            # Shot 1: Inverse Design top (Light)
-            mp.evaluate("() => window.scrollTo(0, 0)")
-            mp.wait_for_timeout(150)
-            raw_m1 = tmp / "m1.png"
-            mp.screenshot(path=str(raw_m1))
+        dp.evaluate("() => { switchTab('mixer'); window.scrollTo(0, 0); }")
+        dp.evaluate(set_theme_js, ["dark", lang])
+        dp.wait_for_timeout(300)
+        dp.screenshot(path=str(out_dir / "desktop-02-mixer-bom-dark.png"))
+        print(f"[{lang}] Created desktop-02-mixer-bom-dark.png (1920x1080)")
 
-            # Shot 2: Pareto Trade-off & Candidate Cards (Dark)
-            mp.evaluate(set_theme_js, "dark")
-            mp.evaluate("""() => {
-              const card = document.getElementById('pareto-chart-wrap').closest('.rounded-xl');
-              const y = card.getBoundingClientRect().top + window.scrollY - 12;
-              window.scrollTo(0, y);
-            }""")
-            mp.wait_for_timeout(200)
-            raw_m2 = tmp / "m2.png"
-            mp.screenshot(path=str(raw_m2))
+        dp.evaluate("() => { switchTab('sensitivity'); window.scrollTo(0, 0); }")
+        dp.evaluate(set_theme_js, ["light", lang])
+        dp.wait_for_timeout(300)
+        dp.screenshot(path=str(out_dir / "desktop-03-montecarlo-light.png"))
+        print(f"[{lang}] Created desktop-03-montecarlo-light.png (1920x1080)")
 
-            # Shot 3: Mixer Lab Radar + KPIs + Compliance (Light)
-            mp.evaluate("() => { switchTab('mixer'); }")
-            mp.evaluate(set_theme_js, "light")
-            mp.evaluate("""() => {
-              const card = document.getElementById('mix-radar-container').closest('.rounded-xl');
-              const y = card.getBoundingClientRect().top + window.scrollY - 12;
-              window.scrollTo(0, y);
-            }""")
-            mp.wait_for_timeout(200)
-            raw_m3 = tmp / "m3.png"
-            mp.screenshot(path=str(raw_m3))
+        dp.evaluate("() => { switchTab('mldoe'); window.scrollTo(0, 0); }")
+        dp.evaluate(set_theme_js, ["dark", lang])
+        dp.wait_for_timeout(300)
+        dp.screenshot(path=str(out_dir / "desktop-04-mldoe-dark.png"))
+        print(f"[{lang}] Created desktop-04-mldoe-dark.png (1920x1080)")
 
-            # Shot 4: Monte Carlo Tolerance & Tornado (Dark)
-            mp.evaluate("() => { switchTab('sensitivity'); }")
-            mp.evaluate(set_theme_js, "dark")
-            mp.evaluate("""() => {
-              const el = document.getElementById('mc-kpi-row');
-              const y = el.getBoundingClientRect().top + window.scrollY - 12;
-              window.scrollTo(0, y);
-            }""")
-            mp.wait_for_timeout(200)
-            raw_m4 = tmp / "m4.png"
-            mp.screenshot(path=str(raw_m4))
+        d_ctx.close()
 
-            # Shot 5: GP ML Calibration & Metrics top (Light)
-            mp.evaluate("() => { switchTab('mldoe'); window.scrollTo(0, 0); }")
-            mp.evaluate(set_theme_js, "light")
-            mp.wait_for_timeout(200)
-            raw_m5 = tmp / "m5.png"
-            mp.screenshot(path=str(raw_m5))
 
-            # Shot 6: Commercial Material DB Mobile Cards (Dark)
-            mp.evaluate("() => { switchTab('library'); window.scrollTo(0, 0); }")
-            mp.evaluate(set_theme_js, "dark")
-            mp.wait_for_timeout(200)
-            raw_m6 = tmp / "m6.png"
-            mp.screenshot(path=str(raw_m6))
+def main():
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        generate_locale(browser, "ko", OUT_ROOT)
+        generate_locale(browser, "en", OUT_ROOT / "en")
+        browser.close()
 
-            m_ctx.close()
-
-            # ------------------------------------------------------------------
-            # 2. COMPOSE 6 GOOGLE PLAY PHONE PROMO SCREENSHOTS (1080x1920)
-            # ------------------------------------------------------------------
-            comp_ctx = browser.new_context(viewport={"width": 1080, "height": 1920}, device_scale_factor=1)
-            cp = comp_ctx.new_page()
-
-            promos = [
-                (raw_m1, "phone-01-inverse-recommend.png", "역설계 · 목표 물성 추천", "원하는 물성만 입력하면\n최적 소재·비율을 추천", "경도·강성·유연성 목표치와 ASTM 실측 단위 지원", False),
-                (raw_m2, "phone-02-pareto-tradeoff.png", "파레토 다목적 최적화", "성능·원가·탄소발자국\n파레토 곡선으로 비교", "비지배 최적해 위 점을 탭해 최적 절충점 선택", True),
-                (raw_m3, "phone-03-mixer-bom.png", "복합재 배합 랩 · BOM", "실시간 물성 시뮬레이션과\n상용화제 자동 처방", "Halpin-Tsai 모델 · 배치 BOM CSV · PDF 성적서", False),
-                (raw_m4, "phone-04-montecarlo-cpk.png", "Monte Carlo 양산 공차", "500회 확률 시뮬레이션으로\n양산 합격률 · Cpk 검증", "분포 히스토그램과 원료 민감도 토네이도 차트", True),
-                (raw_m5, "phone-05-ml-doe.png", "GP 머신러닝 보정 · DOE", "실측 데이터로 AI 보정하고\n다음 시편 실험까지 설계", "95% 신뢰구간(±σ) 표시 · 베이지안 Mixture DOE", False),
-                (raw_m6, "phone-06-material-db.png", "21종 상용 그레이드 TDS", "모바일 카드 뷰로 한눈에 보는\n소재 DB · 원가 · 인증", "RoHS·FDA·UL94 V-0·친환경 필터 & 오프라인 동작", True),
-            ]
-            for raw_p, fname, badge, title, sub, dark_bg in promos:
-                compose_phone_promo(cp, raw_p, OUT_DIR / fname, badge, title.replace("\n", "<br/>"), sub, dark_bg)
-                print(f"Created {fname} (1080x1920)")
-
-            # Feature Graphic (1024x500)
-            compose_feature_graphic(cp, raw_m1, raw_m2, OUT_DIR / "feature-graphic-1024x500.png")
-            print("Created feature-graphic-1024x500.png (1024x500)")
-            comp_ctx.close()
-
-            # ------------------------------------------------------------------
-            # 3. CAPTURE 4 DESKTOP / TABLET SCREENSHOTS (1920x1080)
-            # ------------------------------------------------------------------
-            d_ctx = browser.new_context(viewport={"width": 1280, "height": 720}, device_scale_factor=1.5)
-            dp = d_ctx.new_page()
-            dp.goto(WEB_INDEX, wait_until="networkidle")
-            dp.wait_for_timeout(400)
-
-            dp.evaluate("""() => {
-              loadSampleLabData();
-              applyPreset('phone_case');
-              switchTab('recommend');
-              window.scrollTo(0, 0);
-            }""")
-            dp.evaluate(set_theme_js, "light")
-            dp.wait_for_timeout(300)
-            dp.screenshot(path=str(OUT_DIR / "desktop-01-inverse-pareto-light.png"))
-            print("Created desktop-01-inverse-pareto-light.png (1920x1080)")
-
-            dp.evaluate("() => { switchTab('mixer'); window.scrollTo(0, 0); }")
-            dp.evaluate(set_theme_js, "dark")
-            dp.wait_for_timeout(300)
-            dp.screenshot(path=str(OUT_DIR / "desktop-02-mixer-bom-dark.png"))
-            print("Created desktop-02-mixer-bom-dark.png (1920x1080)")
-
-            dp.evaluate("() => { switchTab('sensitivity'); window.scrollTo(0, 0); }")
-            dp.evaluate(set_theme_js, "light")
-            dp.wait_for_timeout(300)
-            dp.screenshot(path=str(OUT_DIR / "desktop-03-montecarlo-light.png"))
-            print("Created desktop-03-montecarlo-light.png (1920x1080)")
-
-            dp.evaluate("() => { switchTab('mldoe'); window.scrollTo(0, 0); }")
-            dp.evaluate(set_theme_js, "dark")
-            dp.wait_for_timeout(300)
-            dp.screenshot(path=str(OUT_DIR / "desktop-04-mldoe-dark.png"))
-            print("Created desktop-04-mldoe-dark.png (1920x1080)")
-
-            d_ctx.close()
-            browser.close()
-
-    print("\nAll store screenshots generated successfully in:", OUT_DIR)
+    print("\nAll KO & EN store screenshots generated successfully in:", OUT_ROOT)
 
 
 if __name__ == "__main__":

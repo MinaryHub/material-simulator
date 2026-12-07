@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>MatLab Sim Pro v2.2.0 — 상용 소재 배합 · 역설계 · DOE 시뮬레이터</title>
-  <meta name="description" content="목표 물리적 특성 기반 역설계, 파레토 최적화, Physics-Informed ML 실험 보정, Monte Carlo 양산 공차 분석, Mixture DOE, ESG·BOM 리포팅을 지원하는 초경량 크로스 플랫폼 소재 시뮬레이터." />
+  <title>MatLab Sim Pro v2.3.0 — 상용 소재 배합 · 역설계 · DOE 시뮬레이터</title>
+  <meta name="description" content="Bilingual (KO/EN) offline composite material formulation simulator with inverse design, Pareto frontier optimization, Physics-Informed GP ML calibration, Monte Carlo Cpk, Mixture DOE, and ESG/BOM reporting." />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
@@ -14,102 +14,92 @@
 
     <!-- Header & Desktop Navigation -->
     <header class="flex flex-col gap-3 pb-3 border-b border-[var(--border)]">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-sm shrink-0 shadow-sm">
+      <div class="flex items-center justify-between gap-1.5 sm:gap-2">
+        <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+          <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-xs sm:text-sm shrink-0 shadow-sm">
             M
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-              <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">MatLab Sim Pro</h1>
-              <span data-app-version class="px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-xs font-mono font-bold shrink-0">v2.2.0</span>
-              <span id="hdr-ml-badge" class="hidden px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--primary)] text-[var(--primary)] text-xs font-semibold shrink-0">ML 활성</span>
+              <h1 class="text-[14px] sm:text-lg font-bold tracking-tight whitespace-nowrap">MatLab Sim Pro</h1>
+              <span data-app-version class="px-1.5 sm:px-2 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] text-[11px] sm:text-xs font-mono font-bold shrink-0">v2.3.0</span>
+              <span id="hdr-ml-badge" data-i18n="ml_active" class="hidden px-1.5 sm:px-2 py-0.5 rounded-md bg-[var(--background)] border border-[var(--primary)] text-[var(--primary)] text-[11px] sm:text-xs font-semibold shrink-0">ML 활성</span>
             </div>
-            <p class="hidden sm:block text-xs text-[var(--muted-foreground)] truncate mt-0.5">
+            <p data-i18n="app_subtitle" class="hidden sm:block text-xs text-[var(--muted-foreground)] truncate mt-0.5">
               역설계 · 파레토 최적화 · ML 실험 보정 · Monte Carlo 공차 · Mixture DOE · ESG/BOM
             </p>
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" onclick="checkAppUpdate()" title="최신 버전 확인 및 업데이트"
-            class="px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-semibold hover:bg-[var(--accent)] transition-colors">
-            <span class="hidden sm:inline">업데이트 확인</span>
-            <span class="sm:hidden">업데이트</span>
+        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <button id="lang-toggle" type="button" onclick="toggleLang()" title="Switch Language (KO/EN)"
+            class="px-2 sm:px-2.5 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--primary)]/30 text-[11px] sm:text-xs font-bold hover:opacity-85 transition-opacity">
+            EN
           </button>
-          <button type="button" onclick="printTechnicalReport()" title="공식 기술 성적서 PDF 인쇄"
-            class="px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-semibold hover:bg-[var(--accent)] transition-colors">
-            <span class="hidden sm:inline">PDF 리포트</span>
-            <span class="sm:hidden">PDF</span>
+          <button type="button" onclick="checkAppUpdate()"
+            class="px-2 sm:px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[11px] sm:text-xs font-semibold hover:bg-[var(--accent)] transition-colors">
+            <span data-i18n="btn_update_full" class="hidden sm:inline">업데이트 확인</span>
+            <span data-i18n="btn_update_short" class="sm:hidden">업데이트</span>
           </button>
-          <button id="theme-toggle" type="button" onclick="toggleTheme()" title="라이트/다크 테마 전환"
-            class="px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-semibold hover:bg-[var(--accent)] transition-colors">
+          <button type="button" onclick="printTechnicalReport()"
+            class="px-2 sm:px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[11px] sm:text-xs font-semibold hover:bg-[var(--accent)] transition-colors">
+            <span data-i18n="btn_pdf_full" class="hidden sm:inline">PDF 리포트</span>
+            <span data-i18n="btn_pdf_short" class="sm:hidden">PDF</span>
+          </button>
+          <button id="theme-toggle" type="button" onclick="toggleTheme()"
+            class="px-2 sm:px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[11px] sm:text-xs font-semibold hover:bg-[var(--accent)] transition-colors">
             다크
           </button>
         </div>
       </div>
 
-      <!-- Desktop Tab Bar (hidden on mobile where fixed bottom nav is used) -->
+      <!-- Desktop Tab Bar -->
       <nav class="hidden md:flex tab-strip items-center gap-1 overflow-x-auto whitespace-nowrap bg-[var(--card)] border border-[var(--border)] p-1 rounded-xl" role="tablist">
-        <button id="tab-recommend" type="button" role="tab" onclick="switchTab('recommend')" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
-          1. 역설계 · 파레토
-        </button>
-        <button id="tab-mixer" type="button" role="tab" onclick="switchTab('mixer')" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
-          2. 배합 랩 · BOM
-        </button>
-        <button id="tab-sensitivity" type="button" role="tab" onclick="switchTab('sensitivity')" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
-          3. 공차 · 민감도
-        </button>
-        <button id="tab-mldoe" type="button" role="tab" onclick="switchTab('mldoe')" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
-          4. ML 보정 · DOE
-        </button>
-        <button id="tab-versions" type="button" role="tab" onclick="switchTab('versions')" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
-          5. 버전 비교
-        </button>
-        <button id="tab-library" type="button" role="tab" onclick="switchTab('library')" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">
-          6. 소재 DB · TDS
-        </button>
+        <button id="tab-recommend" type="button" role="tab" onclick="switchTab('recommend')" data-i18n="tab_1" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">1. 역설계 · 파레토</button>
+        <button id="tab-mixer" type="button" role="tab" onclick="switchTab('mixer')" data-i18n="tab_2" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">2. 배합 랩 · BOM</button>
+        <button id="tab-sensitivity" type="button" role="tab" onclick="switchTab('sensitivity')" data-i18n="tab_3" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">3. 공차 · 민감도</button>
+        <button id="tab-mldoe" type="button" role="tab" onclick="switchTab('mldoe')" data-i18n="tab_4" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">4. ML 보정 · DOE</button>
+        <button id="tab-versions" type="button" role="tab" onclick="switchTab('versions')" data-i18n="tab_5" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">5. 버전 비교</button>
+        <button id="tab-library" type="button" role="tab" onclick="switchTab('library')" data-i18n="tab_6" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors">6. 소재 DB · TDS</button>
       </nav>
     </header>
 
-    <!-- Global Process & Environment Bar (Collapsible 1-row pill on mobile, expanded inline on desktop) -->
+    <!-- Global Process & Environment Bar -->
     <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-3.5 py-2.5 text-xs">
-      <!-- Mobile Summary Toggle Row -->
       <button type="button" onclick="toggleMobileProcessBar()"
         class="sm:hidden w-full flex items-center justify-between gap-2 text-left">
         <div class="flex items-center gap-2 min-w-0">
-          <span class="font-bold text-[var(--primary)] shrink-0">공정·환경</span>
+          <span data-i18n="proc_short_title" class="font-bold text-[var(--primary)] shrink-0">공정·환경</span>
           <span id="proc-summary-text" class="text-[var(--muted-foreground)] font-mono truncate">사출 · 3D · 25°C · 50%</span>
         </div>
         <span id="proc-toggle-chevron" class="text-[var(--muted-foreground)] font-semibold shrink-0">설정 ▾</span>
       </button>
 
-      <!-- Controls (hidden on mobile until toggled, always flex on sm+) -->
       <div id="proc-controls-body" class="hidden sm:flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 pt-3 sm:pt-0 mt-2.5 sm:mt-0 border-t sm:border-t-0 border-[var(--card-border)]">
         <div class="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center gap-2">
-          <span class="hidden sm:inline font-bold text-[var(--muted-foreground)]">공정·환경 조건</span>
+          <span data-i18n="proc_full_title" class="hidden sm:inline font-bold text-[var(--muted-foreground)]">공정·환경 조건</span>
           <select id="proc-type" onchange="updateProcessCond()"
             class="w-full sm:w-auto px-2.5 py-2 sm:py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)]">
-            <option value="injection">사출 성형 (Injection)</option>
-            <option value="extrusion">압출 성형 (Extrusion)</option>
-            <option value="compression">압축/프리프레그 (Compression)</option>
-            <option value="fdm">3D 프린팅 (FDM/FFF)</option>
+            <option value="injection" data-i18n="proc_opt_inj">사출 성형 (Injection)</option>
+            <option value="extrusion" data-i18n="proc_opt_ext">압출 성형 (Extrusion)</option>
+            <option value="compression" data-i18n="proc_opt_cmp">압축/프리프레그 (Compression)</option>
+            <option value="fdm" data-i18n="proc_opt_fdm">3D 프린팅 (FDM/FFF)</option>
           </select>
           <select id="proc-ori" onchange="updateProcessCond()"
             class="w-full sm:w-auto px-2.5 py-2 sm:py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)]">
-            <option value="3d">섬유 배향: 등방성 (3D)</option>
-            <option value="2d">섬유 배향: 평면 (2D)</option>
-            <option value="1d">섬유 배향: 단방향 (1D UD)</option>
+            <option value="3d" data-i18n="ori_opt_3d">섬유 배향: 등방성 (3D)</option>
+            <option value="2d" data-i18n="ori_opt_2d">섬유 배향: 평면 (2D)</option>
+            <option value="1d" data-i18n="ori_opt_1d">섬유 배향: 단방향 (1D UD)</option>
           </select>
         </div>
         <div class="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center gap-2.5 sm:gap-3">
           <label class="flex items-center justify-between sm:justify-start gap-2">
-            <span class="text-[var(--muted-foreground)] shrink-0">운용온도</span>
+            <span data-i18n="lbl_temp" class="text-[var(--muted-foreground)] shrink-0">운용온도</span>
             <input id="proc-temp" type="range" min="-40" max="200" step="5" value="25" oninput="updateProcessCond()" class="flex-1 sm:w-20 cursor-pointer" />
             <span id="proc-temp-val" class="font-mono font-bold w-11 text-right shrink-0">25°C</span>
           </label>
           <label class="flex items-center justify-between sm:justify-start gap-2">
-            <span class="text-[var(--muted-foreground)] shrink-0">상대습도</span>
+            <span data-i18n="lbl_hum" class="text-[var(--muted-foreground)] shrink-0">상대습도</span>
             <input id="proc-hum" type="range" min="0" max="100" step="5" value="50" oninput="updateProcessCond()" class="flex-1 sm:w-16 cursor-pointer" />
             <span id="proc-hum-val" class="font-mono font-bold w-11 text-right shrink-0">50%</span>
           </label>
@@ -123,25 +113,24 @@
     <section id="view-recommend" class="space-y-4">
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-xs font-semibold text-[var(--muted-foreground)]">개발 시나리오 프리셋</span>
+          <span data-i18n="preset_heading" class="text-xs font-semibold text-[var(--muted-foreground)]">개발 시나리오 프리셋</span>
           <div class="inline-flex rounded-lg border border-[var(--border)] overflow-hidden text-xs">
-            <button id="unit-mode-index" type="button" onclick="setInputUnitMode('index')" class="px-2.5 py-1.5 sm:py-1 font-semibold">지수 (0~100)</button>
-            <button id="unit-mode-real" type="button" onclick="setInputUnitMode('real')" class="px-2.5 py-1.5 sm:py-1 font-semibold">실측 (ASTM/ISO)</button>
+            <button id="unit-mode-index" type="button" onclick="setInputUnitMode('index')" data-i18n="unit_index" class="px-2.5 py-1.5 sm:py-1 font-semibold">지수 (0~100)</button>
+            <button id="unit-mode-real" type="button" onclick="setInputUnitMode('real')" data-i18n="unit_real" class="px-2.5 py-1.5 sm:py-1 font-semibold">실측 (ASTM/ISO)</button>
           </div>
         </div>
         <div id="preset-buttons" class="flex sm:flex-wrap gap-2 overflow-x-auto sm:overflow-visible pb-1 sm:pb-0 tab-strip"></div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <!-- Left: Targets & ESG/Cost Constraints -->
         <div class="lg:col-span-5 space-y-4 min-w-0">
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
             <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
               <div>
-                <h2 class="text-sm font-bold">목표 물리적 특성 설정</h2>
+                <h2 data-i18n="target_heading" class="text-sm font-bold">목표 물리적 특성 설정</h2>
                 <p id="target-unit-hint" class="text-xs text-[var(--muted-foreground)]">지수(0~100)와 항목별 중요도를 지정하세요</p>
               </div>
-              <button type="button" onclick="resetTargets()"
+              <button type="button" onclick="resetTargets()" data-i18n="btn_reset"
                 class="text-xs px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85 shrink-0 font-semibold">
                 초기화
               </button>
@@ -150,87 +139,85 @@
           </div>
 
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
-            <h3 class="text-sm font-bold pb-2 border-b border-[var(--card-border)]">원가 · 탄소(ESG) · 규제 제약 조건</h3>
+            <h3 data-i18n="constraints_heading" class="text-sm font-bold pb-2 border-b border-[var(--card-border)]">원가 · 탄소(ESG) · 규제 제약 조건</h3>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <label class="block space-y-1">
-                <span class="text-xs text-[var(--muted-foreground)]">최대 소재 수</span>
+                <span data-i18n="lbl_max_mats" class="text-xs text-[var(--muted-foreground)]">최대 소재 수</span>
                 <select id="opt-max-mats" onchange="runOptimization()"
                   class="w-full text-xs px-2.5 py-2.5 sm:py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
-                  <option value="2">최대 2종</option>
-                  <option value="3" selected>최대 3종</option>
-                  <option value="4">최대 4종</option>
+                  <option value="2" data-i18n="opt_max_2">최대 2종</option>
+                  <option value="3" selected data-i18n="opt_max_3">최대 3종</option>
+                  <option value="4" data-i18n="opt_max_4">최대 4종</option>
                 </select>
               </label>
 
               <label class="block space-y-1">
-                <span class="text-xs text-[var(--muted-foreground)]">단가 상한 (₩/kg)</span>
+                <span data-i18n="lbl_max_cost" class="text-xs text-[var(--muted-foreground)]">단가 상한 (₩/kg)</span>
                 <select id="opt-max-cost" onchange="runOptimization()"
                   class="w-full text-xs px-2.5 py-2.5 sm:py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
-                  <option value="0" selected>제한 없음</option>
-                  <option value="6000">6,000원 이하</option>
-                  <option value="15000">15,000원 이하</option>
-                  <option value="35000">35,000원 이하</option>
-                  <option value="80000">80,000원 이하</option>
+                  <option value="0" selected data-i18n="opt_unlimited">제한 없음</option>
+                  <option value="6000" data-i18n="opt_cost_6k">6,000원 이하</option>
+                  <option value="15000" data-i18n="opt_cost_15k">15,000원 이하</option>
+                  <option value="35000" data-i18n="opt_cost_35k">35,000원 이하</option>
+                  <option value="80000" data-i18n="opt_cost_80k">80,000원 이하</option>
                 </select>
               </label>
 
               <label class="block space-y-1">
-                <span class="text-xs text-[var(--muted-foreground)]">탄소 상한 (kgCO₂e)</span>
+                <span data-i18n="lbl_max_co2" class="text-xs text-[var(--muted-foreground)]">탄소 상한 (kgCO₂e)</span>
                 <select id="opt-max-co2" onchange="runOptimization()"
                   class="w-full text-xs px-2.5 py-2.5 sm:py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
-                  <option value="0" selected>제한 없음</option>
-                  <option value="2.5">2.5 이하 (초저탄소)</option>
-                  <option value="4.5">4.5 이하 (저탄소)</option>
-                  <option value="8.0">8.0 이하 (표준)</option>
+                  <option value="0" selected data-i18n="opt_unlimited">제한 없음</option>
+                  <option value="2.5" data-i18n="opt_co2_25">2.5 이하 (초저탄소)</option>
+                  <option value="4.5" data-i18n="opt_co2_45">4.5 이하 (저탄소)</option>
+                  <option value="8.0" data-i18n="opt_co2_80">8.0 이하 (표준)</option>
                 </select>
               </label>
             </div>
 
             <div class="space-y-1.5">
-              <span class="text-xs text-[var(--muted-foreground)] block">필수 규제 · 인증 조건</span>
+              <span data-i18n="lbl_compliance" class="text-xs text-[var(--muted-foreground)] block">필수 규제 · 인증 조건</span>
               <div id="opt-compliance-filters" class="flex flex-wrap gap-1.5"></div>
             </div>
 
             <div class="space-y-1.5">
-              <span class="text-xs text-[var(--muted-foreground)] block">허용 소재군</span>
+              <span data-i18n="lbl_allowed_cats" class="text-xs text-[var(--muted-foreground)] block">허용 소재군</span>
               <div id="opt-cat-filters" class="flex flex-wrap gap-1.5"></div>
             </div>
 
             <div class="flex flex-wrap items-center gap-x-4 gap-y-2.5 pt-2 border-t border-[var(--card-border)]">
               <label class="inline-flex items-center gap-2 text-xs cursor-pointer py-0.5">
                 <input id="opt-feasible" type="checkbox" checked onchange="runOptimization()" class="w-4 h-4" />
-                <span>공정 가능 배합만</span>
+                <span data-i18n="chk_feasible">공정 가능 배합만</span>
               </label>
               <label class="inline-flex items-center gap-2 text-xs cursor-pointer py-0.5">
                 <input id="opt-cost-priority" type="checkbox" onchange="runOptimization()" class="w-4 h-4" />
-                <span>저원가 우선</span>
+                <span data-i18n="chk_low_cost">저원가 우선</span>
               </label>
               <label class="inline-flex items-center gap-2 text-xs cursor-pointer py-0.5">
                 <input id="opt-co2-priority" type="checkbox" onchange="runOptimization()" class="w-4 h-4" />
-                <span>저탄소 우선</span>
+                <span data-i18n="chk_low_co2">저탄소 우선</span>
               </label>
             </div>
 
-            <button type="button" onclick="runOptimization(true)"
+            <button type="button" onclick="runOptimization(true)" data-i18n="btn_reopt"
               class="w-full py-3 sm:py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90">
               최적 배합 · 파레토 곡선 재탐색
             </button>
           </div>
         </div>
 
-        <!-- Right: Radar + Pareto Front + Candidate List -->
         <div class="lg:col-span-7 space-y-4 min-w-0">
-          <!-- Selected Candidate & Radar -->
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
               <div>
-                <h2 class="text-sm font-bold">선택 배합 상세 분석</h2>
-                <p id="opt-status-text" class="text-xs text-[var(--muted-foreground)]">파레토 점이나 후보 카드를 탭해 비교하세요</p>
+                <h2 data-i18n="selected_heading" class="text-sm font-bold">선택 배합 상세 분석</h2>
+                <p id="opt-status-text" data-i18n="selected_sub" class="text-xs text-[var(--muted-foreground)]">파레토 점이나 후보 카드를 탭해 비교하세요</p>
               </div>
               <div class="flex items-center gap-3 text-xs">
-                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-[var(--chart-2)] inline-block"></span>목표</span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2 rounded-sm bg-[var(--chart-1)] inline-block opacity-80"></span>예측</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-[var(--chart-2)] inline-block"></span><span data-i18n="legend_target">목표</span></span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2 rounded-sm bg-[var(--chart-1)] inline-block opacity-80"></span><span data-i18n="legend_pred">예측</span></span>
               </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
@@ -241,28 +228,26 @@
             </div>
           </div>
 
-          <!-- Interactive Pareto Frontier Chart -->
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
               <div>
-                <h3 class="text-sm font-bold">파레토 프론티어 (Trade-off) 분석</h3>
-                <p class="text-xs text-[var(--muted-foreground)]">최적해 곡선 위 각 점을 탭해 절충 배합을 선택하세요</p>
+                <h3 data-i18n="pareto_heading" class="text-sm font-bold">파레토 프론티어 (Trade-off) 분석</h3>
+                <p data-i18n="pareto_sub" class="text-xs text-[var(--muted-foreground)]">최적해 곡선 위 각 점을 탭해 절충 배합을 선택하세요</p>
               </div>
               <select id="pareto-mode" onchange="renderPareto()"
                 class="w-full sm:w-auto text-xs px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
-                <option value="match_cost">적합도 vs 원가 (₩/kg)</option>
-                <option value="stiffness_flexibility">강성 vs 유연성</option>
-                <option value="lightweight_co2">경량성 vs 탄소발자국 (CO₂)</option>
-                <option value="thermal_cost">내열성 vs 원가 (₩/kg)</option>
+                <option value="match_cost" data-i18n="pareto_m1">적합도 vs 원가 (₩/kg)</option>
+                <option value="stiffness_flexibility" data-i18n="pareto_m2">강성 vs 유연성</option>
+                <option value="lightweight_co2" data-i18n="pareto_m3">경량성 vs 탄소발자국 (CO₂)</option>
+                <option value="thermal_cost" data-i18n="pareto_m4">내열성 vs 원가 (₩/kg)</option>
               </select>
             </div>
             <div id="pareto-chart-wrap" class="w-full overflow-x-auto"></div>
           </div>
 
-          <!-- Candidate Cards -->
           <div class="space-y-2.5">
             <div class="flex items-center justify-between">
-              <h3 class="text-sm font-bold">상위 추천 후보 배합</h3>
+              <h3 data-i18n="top_candidates" class="text-sm font-bold">상위 추천 후보 배합</h3>
               <span id="opt-eval-badge" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
             </div>
             <div id="rec-cards-list" class="grid grid-cols-1 gap-2.5"></div>
@@ -276,25 +261,24 @@
     <!-- =================================================================== -->
     <section id="view-mixer" class="hidden space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <!-- Left: Composition & Diagnostics -->
         <div class="lg:col-span-5 space-y-4 min-w-0">
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
               <div>
-                <h2 class="text-sm font-bold">배합 구성 (최대 6종)</h2>
-                <p class="text-xs text-[var(--muted-foreground)]">질량 분율(%)을 조절해 물성 변화를 검증합니다</p>
+                <h2 data-i18n="mix_heading" class="text-sm font-bold">배합 구성 (최대 6종)</h2>
+                <p data-i18n="mix_sub" class="text-xs text-[var(--muted-foreground)]">질량 분율(%)을 조절해 물성 변화를 검증합니다</p>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" onclick="normalizeMix()" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">100% 정규화</button>
-                <button type="button" onclick="saveBaseline()" class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)]">기준 저장</button>
-                <button type="button" onclick="quickSaveVersion()" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">버전 저장</button>
+                <button type="button" onclick="normalizeMix()" data-i18n="btn_norm" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">100% 정규화</button>
+                <button type="button" onclick="saveBaseline()" data-i18n="btn_baseline" class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)]">기준 저장</button>
+                <button type="button" onclick="quickSaveVersion()" data-i18n="btn_save_ver" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">버전 저장</button>
               </div>
             </div>
 
             <div class="space-y-1.5">
               <div class="flex items-center justify-between text-xs">
-                <span class="text-[var(--muted-foreground)]">배합 비율 시각화</span>
-                <span id="mix-total-badge" class="font-mono font-semibold">입력 합계: 100%</span>
+                <span data-i18n="lbl_mix_bar" class="text-[var(--muted-foreground)]">배합 비율 시각화</span>
+                <span id="mix-total-badge" class="font-mono font-semibold">100%</span>
               </div>
               <div id="mix-stacked-bar" class="h-3.5 w-full rounded-full overflow-hidden flex bg-[var(--background)] border border-[var(--border)]"></div>
             </div>
@@ -303,25 +287,23 @@
 
             <div class="pt-2.5 border-t border-[var(--card-border)] flex gap-2">
               <select id="mix-add-select" class="flex-1 min-w-0 text-xs px-2.5 py-2.5 sm:py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></select>
-              <button type="button" onclick="addMaterialToMix()" class="px-4 py-2.5 sm:py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold shrink-0">+ 추가</button>
+              <button type="button" onclick="addMaterialToMix()" data-i18n="btn_add" class="px-4 py-2.5 sm:py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold shrink-0">+ 추가</button>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)] text-xs">
-              <button type="button" onclick="copyMixToTargets()" class="text-[var(--link)] font-semibold hover:underline py-1">현재 물성으로 대체 배합 역탐색 →</button>
-              <button type="button" onclick="exportMixJSON()" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] py-1">JSON 복사</button>
+              <button type="button" onclick="copyMixToTargets()" data-i18n="btn_copy_targets" class="text-[var(--link)] font-semibold hover:underline py-1">현재 물성으로 대체 배합 역탐색 →</button>
+              <button type="button" onclick="exportMixJSON()" data-i18n="btn_copy_json" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] py-1">JSON 복사</button>
             </div>
           </div>
 
-          <!-- Diagnostics & Auto-Compatibilizer -->
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
-            <h3 class="text-sm font-bold pb-2 border-b border-[var(--card-border)]">상호작용 · 공정성 · 상용화제 자동 처방</h3>
+            <h3 data-i18n="diag_heading" class="text-sm font-bold pb-2 border-b border-[var(--card-border)]">상호작용 · 공정성 · 상용화제 자동 처방</h3>
             <div id="mix-diagnostics" class="space-y-2"></div>
           </div>
 
-          <!-- Batch BOM Calculator -->
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
             <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
-              <h3 class="text-sm font-bold">생산 배치 BOM 계산기</h3>
+              <h3 data-i18n="bom_heading" class="text-sm font-bold">생산 배치 BOM 계산기</h3>
               <div class="flex items-center gap-1.5 text-xs">
                 <input id="bom-batch-kg" type="number" min="0.1" step="5" value="100" oninput="renderBOM()"
                   class="w-20 px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-right" />
@@ -330,19 +312,18 @@
             </div>
             <div id="bom-table-wrap" class="overflow-x-auto"></div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-              <button type="button" onclick="downloadBOMCSV()" class="py-2.5 sm:py-2 px-3 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold">BOM CSV (Excel) 다운로드</button>
-              <button type="button" onclick="printTechnicalReport()" class="py-2.5 sm:py-2 px-3 rounded-lg border border-[var(--border)] text-xs font-semibold hover:bg-[var(--accent)]">기술 성적서 PDF 인쇄</button>
+              <button type="button" onclick="downloadBOMCSV()" data-i18n="btn_bom_csv" class="py-2.5 sm:py-2 px-3 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold">BOM CSV (Excel) 다운로드</button>
+              <button type="button" onclick="printTechnicalReport()" data-i18n="btn_print_pdf" class="py-2.5 sm:py-2 px-3 rounded-lg border border-[var(--border)] text-xs font-semibold hover:bg-[var(--accent)]">기술 성적서 PDF 인쇄</button>
             </div>
           </div>
         </div>
 
-        <!-- Right: Predicted Properties -->
         <div class="lg:col-span-7 space-y-4 min-w-0">
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
               <div>
-                <h2 class="text-sm font-bold">예측 물리적 특성 · ESG · 가공 조건</h2>
-                <p id="mix-model-subtitle" class="text-xs text-[var(--muted-foreground)]">Halpin-Tsai + 섬유 배향 + 온도/습도 모델</p>
+                <h2 data-i18n="mix_pred_heading" class="text-sm font-bold">예측 물리적 특성 · ESG · 가공 조건</h2>
+                <p id="mix-model-subtitle" class="text-xs text-[var(--muted-foreground)]">Halpin-Tsai</p>
               </div>
               <div id="baseline-indicator" class="flex items-center gap-2 text-xs"></div>
             </div>
@@ -360,7 +341,7 @@
           </div>
 
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
-            <h3 class="text-sm font-bold pb-2 border-b border-[var(--card-border)]">6대 핵심 물성 · 실측 공학 환산치</h3>
+            <h3 data-i18n="mix_detail_heading" class="text-sm font-bold pb-2 border-b border-[var(--card-border)]">6대 핵심 물성 · 실측 공학 환산치</h3>
             <div id="mix-props-detail" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
           </div>
         </div>
@@ -374,21 +355,21 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div class="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5 min-w-0">
           <div class="pb-2 border-b border-[var(--card-border)]">
-            <h2 class="text-sm font-bold">양산 공차 시뮬레이션 설정</h2>
-            <p class="text-xs text-[var(--muted-foreground)]">배합 랩의 현재 배합을 대상으로 500회 Monte Carlo 검증</p>
+            <h2 data-i18n="mc_heading" class="text-sm font-bold">양산 공차 시뮬레이션 설정</h2>
+            <p data-i18n="mc_sub" class="text-xs text-[var(--muted-foreground)]">배합 랩의 현재 배합을 대상으로 500회 Monte Carlo 검증</p>
           </div>
 
           <div id="mc-active-blend" class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs font-medium"></div>
 
           <label class="block space-y-1 text-xs">
-            <span class="text-[var(--muted-foreground)]">검증 대상 물성</span>
+            <span data-i18n="lbl_mc_prop" class="text-[var(--muted-foreground)]">검증 대상 물성</span>
             <select id="mc-prop" onchange="syncMCSpecDefaults(); runSensitivityUI()"
               class="w-full px-2.5 py-2.5 sm:py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></select>
           </label>
 
           <div class="space-y-1 text-xs">
             <div class="flex justify-between">
-              <span class="text-[var(--muted-foreground)]">원료 계량 허용 오차 (±%)</span>
+              <span data-i18n="lbl_mc_ratio_tol" class="text-[var(--muted-foreground)]">원료 계량 허용 오차 (±%)</span>
               <span id="mc-ratio-tol-val" class="font-mono font-bold">±2.0%</span>
             </div>
             <input id="mc-ratio-tol" type="range" min="0.5" max="6" step="0.5" value="2.0"
@@ -398,7 +379,7 @@
 
           <div class="space-y-1 text-xs">
             <div class="flex justify-between">
-              <span class="text-[var(--muted-foreground)]">운용/공정 온도 편차 (±°C)</span>
+              <span data-i18n="lbl_mc_temp_tol" class="text-[var(--muted-foreground)]">운용/공정 온도 편차 (±°C)</span>
               <span id="mc-temp-tol-val" class="font-mono font-bold">±10°C</span>
             </div>
             <input id="mc-temp-tol" type="range" min="2" max="30" step="2" value="10"
@@ -408,18 +389,18 @@
 
           <div class="grid grid-cols-2 gap-2.5 text-xs">
             <label class="block space-y-1">
-              <span class="text-[var(--muted-foreground)]">규격 하한 (LSL)</span>
+              <span data-i18n="lbl_lsl" class="text-[var(--muted-foreground)]">규격 하한 (LSL)</span>
               <input id="mc-lsl" type="number" step="1" value="65" onchange="runSensitivityUI()"
                 class="w-full px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono" />
             </label>
             <label class="block space-y-1">
-              <span class="text-[var(--muted-foreground)]">규격 상한 (USL)</span>
+              <span data-i18n="lbl_usl" class="text-[var(--muted-foreground)]">규격 상한 (USL)</span>
               <input id="mc-usl" type="number" step="1" value="85" onchange="runSensitivityUI()"
                 class="w-full px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono" />
             </label>
           </div>
 
-          <button type="button" onclick="runSensitivityUI(true)"
+          <button type="button" onclick="runSensitivityUI(true)" data-i18n="btn_mc_run"
             class="w-full py-3 sm:py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90">
             500회 Monte Carlo 재실행
           </button>
@@ -429,14 +410,14 @@
           <div id="mc-kpi-row" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
 
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
-            <h3 class="text-sm font-bold">물성 분포 히스토그램 및 규격(LSL / USL) 판정</h3>
+            <h3 data-i18n="mc_hist_heading" class="text-sm font-bold">물성 분포 히스토그램 및 규격(LSL / USL) 판정</h3>
             <div id="mc-hist-wrap" class="w-full overflow-x-auto"></div>
           </div>
 
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
             <div>
-              <h3 class="text-sm font-bold">민감도 토네이도 차트 (Tornado Sensitivity)</h3>
-              <p class="text-xs text-[var(--muted-foreground)]">어떤 원료의 계량 오차가 물성 변동에 가장 큰 영향을 미치는지 순위화합니다</p>
+              <h3 data-i18n="mc_tornado_heading" class="text-sm font-bold">민감도 토네이도 차트 (Tornado Sensitivity)</h3>
+              <p data-i18n="mc_tornado_sub" class="text-xs text-[var(--muted-foreground)]">어떤 원료의 계량 오차가 물성 변동에 가장 큰 영향을 미치는지 순위화합니다</p>
             </div>
             <div id="mc-tornado-wrap" class="w-full overflow-x-auto"></div>
           </div>
@@ -453,50 +434,49 @@
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
               <div>
-                <h2 class="text-sm font-bold">Physics-Informed GP 머신러닝 보정</h2>
-                <p class="text-xs text-[var(--muted-foreground)]">실측 실험 데이터로 물리 모델 오차를 학습하고 95% 신뢰구간(±σ) 산출</p>
+                <h2 data-i18n="ml_heading" class="text-sm font-bold">Physics-Informed GP 머신러닝 보정</h2>
+                <p data-i18n="ml_sub" class="text-xs text-[var(--muted-foreground)]">실측 실험 데이터로 물리 모델 오차를 학습하고 95% 신뢰구간(±σ) 산출</p>
               </div>
               <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer px-3 py-2 sm:py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)]">
                 <input id="ml-enable-toggle" type="checkbox" onchange="toggleMLCalibration(this.checked)" class="w-4 h-4" />
-                <span>ML 보정 적용</span>
+                <span data-i18n="chk_ml_enable">ML 보정 적용</span>
               </label>
             </div>
 
             <div id="ml-metrics-box" class="grid grid-cols-3 gap-2"></div>
 
             <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 text-xs">
-              <button type="button" onclick="loadSampleLabData()" class="px-3 py-2 sm:py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">
+              <button type="button" onclick="loadSampleLabData()" data-i18n="btn_load_sample" class="px-3 py-2 sm:py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">
                 샘플 실측 8건 로드
               </button>
               <label class="px-3 py-2 sm:py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold cursor-pointer text-center">
-                CSV 임포트
+                <span data-i18n="btn_csv_import">CSV 임포트</span>
                 <input type="file" accept=".csv" class="hidden" onchange="importExperimentsCSV(event)" />
               </label>
-              <button type="button" onclick="exportExperimentsCSV()" class="px-3 py-2 sm:py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)]">
+              <button type="button" onclick="exportExperimentsCSV()" data-i18n="btn_csv_export" class="px-3 py-2 sm:py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)]">
                 CSV 내보내기
               </button>
-              <button type="button" onclick="clearExperiments()" class="px-3 py-2 sm:py-1.5 rounded-lg text-[var(--error)] border border-[var(--border)] hover:bg-[var(--accent)]">
+              <button type="button" onclick="clearExperiments()" data-i18n="btn_reset" class="px-3 py-2 sm:py-1.5 rounded-lg text-[var(--error)] border border-[var(--border)] hover:bg-[var(--accent)]">
                 초기화
               </button>
             </div>
 
-            <!-- Add Current Mix as Lab Measurement -->
             <form onsubmit="handleAddExperiment(event)" class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2.5 text-xs">
-              <div class="font-bold">배합 랩의 현재 배합을 실측 데이터로 등록</div>
+              <div data-i18n="exp_form_title" class="font-bold">배합 랩의 현재 배합을 실측 데이터로 등록</div>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <input id="exp-label" type="text" placeholder="시편명 (예: LAB-09)" required
+                <input id="exp-label" type="text" data-i18n-placeholder="ph_exp_label" placeholder="시편명 (예: LAB-09)" required
                   class="col-span-2 px-2.5 py-2 sm:py-1.5 rounded bg-[var(--card)] border border-[var(--border)]" />
-                <input id="exp-hardness" type="number" step="0.5" min="0" max="100" placeholder="실측 경도" required
+                <input id="exp-hardness" type="number" step="0.5" min="0" max="100" data-i18n-placeholder="ph_exp_h" placeholder="실측 경도" required
                   class="px-2.5 py-2 sm:py-1.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono" />
-                <input id="exp-stiffness" type="number" step="0.5" min="0" max="100" placeholder="실측 강성" required
+                <input id="exp-stiffness" type="number" step="0.5" min="0" max="100" data-i18n-placeholder="ph_exp_s" placeholder="실측 강성" required
                   class="px-2.5 py-2 sm:py-1.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono" />
-                <input id="exp-flexibility" type="number" step="0.5" min="0" max="100" placeholder="실측 유연" required
+                <input id="exp-flexibility" type="number" step="0.5" min="0" max="100" data-i18n-placeholder="ph_exp_f" placeholder="실측 유연" required
                   class="px-2.5 py-2 sm:py-1.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono" />
-                <input id="exp-tensile" type="number" step="0.5" min="0" max="100" placeholder="실측 인장" required
+                <input id="exp-tensile" type="number" step="0.5" min="0" max="100" data-i18n-placeholder="ph_exp_t" placeholder="실측 인장" required
                   class="px-2.5 py-2 sm:py-1.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono" />
-                <input id="exp-thermal" type="number" step="0.5" min="0" max="100" placeholder="실측 내열" required
+                <input id="exp-thermal" type="number" step="0.5" min="0" max="100" data-i18n-placeholder="ph_exp_th" placeholder="실측 내열" required
                   class="px-2.5 py-2 sm:py-1.5 rounded bg-[var(--card)] border border-[var(--border)] font-mono" />
-                <button type="submit" class="px-2.5 py-2 sm:py-1.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">+ 등록·학습</button>
+                <button type="submit" data-i18n="btn_exp_add" class="px-2.5 py-2 sm:py-1.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">+ 등록·학습</button>
               </div>
             </form>
 
@@ -508,24 +488,24 @@
           <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
               <div>
-                <h2 class="text-sm font-bold">베이지안 Mixture DOE (다음 시편 실험 추천)</h2>
-                <p class="text-xs text-[var(--muted-foreground)]">최소 실험 횟수로 목표 물성에 도달할 다음 제작 배합 5건</p>
+                <h2 data-i18n="doe_heading" class="text-sm font-bold">베이지안 Mixture DOE (다음 시편 실험 추천)</h2>
+                <p data-i18n="doe_sub" class="text-xs text-[var(--muted-foreground)]">최소 실험 횟수로 목표 물성에 도달할 다음 제작 배합 5건</p>
               </div>
-              <button type="button" onclick="downloadDOECSV()" class="text-xs px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">
+              <button type="button" onclick="downloadDOECSV()" data-i18n="btn_doe_csv" class="text-xs px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">
                 실험계획표 CSV
               </button>
             </div>
 
             <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
               <div class="flex items-center justify-between">
-                <span class="text-[var(--muted-foreground)]">탐색 전략 (활용 ↔ 탐험)</span>
+                <span data-i18n="lbl_doe_strategy" class="text-[var(--muted-foreground)]">탐색 전략 (활용 ↔ 탐험)</span>
                 <span id="doe-beta-val" class="font-mono font-bold">균형 (0.45)</span>
               </div>
               <input id="doe-beta" type="range" min="0" max="1" step="0.05" value="0.45"
                 oninput="updateDOEBeta(this.value)" class="w-full cursor-pointer" />
               <div class="flex justify-between text-[var(--muted-foreground)]">
-                <span>목표 근접 정밀 검증</span>
-                <span>미탐색 영역·불확실성 해소</span>
+                <span data-i18n="lbl_doe_exploit">목표 근접 정밀 검증</span>
+                <span data-i18n="lbl_doe_explore">미탐색 영역·불확실성 해소</span>
               </div>
             </div>
 
@@ -542,22 +522,22 @@
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[var(--card-border)]">
           <div>
-            <h2 class="text-sm font-bold">배합 버전 관리 · 다중 시편 비교표</h2>
-            <p class="text-xs text-[var(--muted-foreground)]">여러 배합 대안(A/B/C안)을 저장하고 물성·원가·탄소를 비교하세요</p>
+            <h2 data-i18n="ver_heading" class="text-sm font-bold">배합 버전 관리 · 다중 시편 비교표</h2>
+            <p data-i18n="ver_sub" class="text-xs text-[var(--muted-foreground)]">여러 배합 대안(A/B/C안)을 저장하고 물성·원가·탄소를 비교하세요</p>
           </div>
           <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2 text-xs">
             <div class="flex gap-2">
-              <input id="ver-name-input" type="text" placeholder="버전명 (예: 2차 시편-난연)"
+              <input id="ver-name-input" type="text" data-i18n-placeholder="ph_ver_name" placeholder="버전명 (예: 2차 시편-난연)"
                 class="flex-1 sm:w-44 px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
-              <button type="button" onclick="saveCurrentAsVersion()" class="px-3 py-2 sm:py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold shrink-0">
+              <button type="button" onclick="saveCurrentAsVersion()" data-i18n="btn_ver_save" class="px-3 py-2 sm:py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold shrink-0">
                 + 현재 저장
               </button>
             </div>
             <div class="grid grid-cols-2 sm:flex gap-2">
-              <button type="button" onclick="downloadVersionsCSV()" class="px-3 py-2 sm:py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">
+              <button type="button" onclick="downloadVersionsCSV()" data-i18n="btn_ver_csv" class="px-3 py-2 sm:py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">
                 비교표 CSV
               </button>
-              <button type="button" onclick="printTechnicalReport()" class="px-3 py-2 sm:py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)]">
+              <button type="button" onclick="printTechnicalReport()" data-i18n="btn_pdf_print_short" class="px-3 py-2 sm:py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)]">
                 PDF 인쇄
               </button>
             </div>
@@ -576,22 +556,22 @@
         <div class="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
             <div>
-              <h2 class="text-sm font-bold">상용 그레이드 소재 데이터베이스 (TDS)</h2>
-              <p class="text-xs text-[var(--muted-foreground)]">물성, 밀도, 단가, 탄소발자국(CO₂), 가공온도, 인증</p>
+              <h2 data-i18n="lib_heading" class="text-sm font-bold">상용 그레이드 소재 데이터베이스 (TDS)</h2>
+              <p data-i18n="lib_sub" class="text-xs text-[var(--muted-foreground)]">물성, 밀도, 단가, 탄소발자국(CO₂), 가공온도, 인증</p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 text-xs">
               <label class="px-2.5 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold cursor-pointer">
-                TDS CSV 업로드
+                <span data-i18n="btn_tds_upload">TDS CSV 업로드</span>
                 <input type="file" accept=".csv" class="hidden" onchange="importMaterialsCSV(event)" />
               </label>
-              <button type="button" onclick="exportMaterialsCSV()" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)]">
+              <button type="button" onclick="exportMaterialsCSV()" data-i18n="btn_db_download" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)]">
                 DB CSV 다운로드
               </button>
             </div>
           </div>
 
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <input id="lib-search" type="search" placeholder="소재명, 그레이드, 인증(FDA, UL94) 검색..." oninput="renderLibrary()"
+            <input id="lib-search" type="search" data-i18n-placeholder="ph_lib_search" placeholder="소재명, 그레이드, 인증(FDA, UL94) 검색..." oninput="renderLibrary()"
               class="w-full sm:flex-1 text-xs px-3 py-2 sm:py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
             <div id="lib-filter-bar" class="flex flex-wrap items-center gap-1"></div>
           </div>
@@ -599,37 +579,36 @@
           <div id="lib-table-wrap"></div>
         </div>
 
-        <!-- Custom Material Registration -->
         <div class="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
           <div class="pb-2 border-b border-[var(--card-border)]">
-            <h3 class="text-sm font-bold">신규 소재 / 사내 그레이드 등록</h3>
-            <p class="text-xs text-[var(--muted-foreground)]">로컬 자동 저장 · 모든 엔진에 즉시 반영</p>
+            <h3 data-i18n="cm_heading" class="text-sm font-bold">신규 소재 / 사내 그레이드 등록</h3>
+            <p data-i18n="cm_sub" class="text-xs text-[var(--muted-foreground)]">로컬 자동 저장 · 모든 엔진에 즉시 반영</p>
           </div>
 
           <form id="custom-mat-form" onsubmit="handleAddCustomMaterial(event)" class="space-y-2.5 text-xs">
             <label class="block space-y-1">
-              <span class="text-[var(--muted-foreground)]">소재명</span>
-              <input id="cm-name" type="text" required placeholder="예: 바이오 나일론 PA11"
+              <span data-i18n="lbl_cm_name" class="text-[var(--muted-foreground)]">소재명</span>
+              <input id="cm-name" type="text" required data-i18n-placeholder="ph_cm_name" placeholder="예: 바이오 나일론 PA11"
                 class="w-full px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
             </label>
             <label class="block space-y-1">
-              <span class="text-[var(--muted-foreground)]">대표 그레이드 / 비고</span>
-              <input id="cm-grade" type="text" placeholder="예: Arkema Rilsan PA11"
+              <span data-i18n="lbl_cm_grade" class="text-[var(--muted-foreground)]">대표 그레이드 / 비고</span>
+              <input id="cm-grade" type="text" data-i18n-placeholder="ph_cm_grade" placeholder="예: Arkema Rilsan PA11"
                 class="w-full px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
             </label>
 
             <div class="grid grid-cols-2 gap-2">
               <label class="block space-y-1">
-                <span class="text-[var(--muted-foreground)]">분류</span>
+                <span data-i18n="lbl_cm_cat" class="text-[var(--muted-foreground)]">분류</span>
                 <select id="cm-cat" class="w-full px-2 py-2 sm:py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
-                  <option value="matrix">고분자 수지</option>
-                  <option value="elastomer">탄성체/고무</option>
-                  <option value="fiber">강화 섬유</option>
-                  <option value="additive">기능성 첨가제</option>
+                  <option value="matrix" data-i18n="opt_cat_matrix">고분자 수지</option>
+                  <option value="elastomer" data-i18n="opt_cat_elastomer">탄성체/고무</option>
+                  <option value="fiber" data-i18n="opt_cat_fiber">강화 섬유</option>
+                  <option value="additive" data-i18n="opt_cat_additive">기능성 첨가제</option>
                 </select>
               </label>
               <label class="block space-y-1">
-                <span class="text-[var(--muted-foreground)]">밀도 (g/cm³)</span>
+                <span data-i18n="lbl_cm_density" class="text-[var(--muted-foreground)]">밀도 (g/cm³)</span>
                 <input id="cm-density" type="number" step="0.05" min="0.5" max="4.0" value="1.15" required
                   class="w-full px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono" />
               </label>
@@ -637,12 +616,12 @@
 
             <div class="grid grid-cols-2 gap-2">
               <label class="block space-y-1">
-                <span class="text-[var(--muted-foreground)]">단가 (₩/kg)</span>
+                <span data-i18n="lbl_cm_cost" class="text-[var(--muted-foreground)]">단가 (₩/kg)</span>
                 <input id="cm-cost" type="number" step="500" min="500" value="14000" required
                   class="w-full px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono" />
               </label>
               <label class="block space-y-1">
-                <span class="text-[var(--muted-foreground)]">탄소 (kgCO₂e/kg)</span>
+                <span data-i18n="lbl_cm_co2" class="text-[var(--muted-foreground)]">탄소 (kgCO₂e/kg)</span>
                 <input id="cm-co2" type="number" step="0.1" min="0.1" value="3.2" required
                   class="w-full px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono" />
               </label>
@@ -658,7 +637,7 @@
 
             <div id="cm-sliders" class="space-y-2.5 pt-1"></div>
 
-            <button type="submit" class="w-full py-2.5 sm:py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold hover:opacity-90">
+            <button type="submit" data-i18n="btn_cm_add" class="w-full py-2.5 sm:py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold hover:opacity-90">
               + 커스텀 소재 등록
             </button>
           </form>
@@ -670,42 +649,42 @@
     <footer class="pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
       <div class="flex items-center gap-2 font-mono">
         <span class="font-bold text-[var(--foreground)]">MatLab Sim Pro</span>
-        <span data-app-version class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-semibold">v2.2.0</span>
-        <span data-app-build>Build 20200</span>
+        <span data-app-version class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-semibold">v2.3.0</span>
+        <span data-app-build>Build 20300</span>
       </div>
       <div class="flex items-center gap-3">
-        <span>완전 오프라인 복합재 시뮬레이션 엔진</span>
-        <button type="button" onclick="checkAppUpdate()" class="text-[var(--link)] font-semibold hover:underline">업데이트 확인</button>
+        <span data-i18n="footer_engine">완전 오프라인 복합재 시뮬레이션 엔진</span>
+        <button type="button" onclick="checkAppUpdate()" data-i18n="btn_update_full" class="text-[var(--link)] font-semibold hover:underline">업데이트 확인</button>
       </div>
     </footer>
   </div>
 
   <!-- Fixed Native-Style Mobile Bottom Navigation Bar (< md) -->
-  <nav id="mobile-bottom-nav" class="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--card)]/95 border-t border-[var(--border)] px-1 pt-1.5" role="tablist" aria-label="모바일 하단 메뉴">
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--card)]/95 border-t border-[var(--border)] px-1 pt-1.5" role="tablist">
     <div class="grid grid-cols-6 gap-0.5 max-w-lg mx-auto">
       <button id="mnav-recommend" type="button" onclick="switchTab('recommend')" class="mnav-btn flex flex-col items-center justify-center py-1 rounded-lg transition-colors">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/></svg>
-        <span class="text-xs font-semibold leading-none">역설계</span>
+        <span data-i18n="mnav_1" class="text-xs font-semibold leading-none">역설계</span>
       </button>
       <button id="mnav-mixer" type="button" onclick="switchTab('mixer')" class="mnav-btn flex flex-col items-center justify-center py-1 rounded-lg transition-colors">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v5.5L5.5 17A3 3 0 0 0 8.1 21h7.8a3 3 0 0 0 2.6-4L14 8.5V3"/></svg>
-        <span class="text-xs font-semibold leading-none">배합랩</span>
+        <span data-i18n="mnav_2" class="text-xs font-semibold leading-none">배합랩</span>
       </button>
       <button id="mnav-sensitivity" type="button" onclick="switchTab('sensitivity')" class="mnav-btn flex flex-col items-center justify-center py-1 rounded-lg transition-colors">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 20h18M6 16v-5m4 5V8m4 8v-3m4 3V5"/></svg>
-        <span class="text-xs font-semibold leading-none">공차</span>
+        <span data-i18n="mnav_3" class="text-xs font-semibold leading-none">공차</span>
       </button>
       <button id="mnav-mldoe" type="button" onclick="switchTab('mldoe')" class="mnav-btn flex flex-col items-center justify-center py-1 rounded-lg transition-colors">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 2.5-1.3 4.7-3.3 6H8.3A7 7 0 0 1 12 2Zm-3 16h6m-5 3h4"/></svg>
-        <span class="text-xs font-semibold leading-none">ML·DOE</span>
+        <span data-i18n="mnav_4" class="text-xs font-semibold leading-none">ML·DOE</span>
       </button>
       <button id="mnav-versions" type="button" onclick="switchTab('versions')" class="mnav-btn flex flex-col items-center justify-center py-1 rounded-lg transition-colors">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 6V4m0 2a2 2 0 1 0 0 4m0-4a2 2 0 1 1 0 4m-6 8a2 2 0 1 0 0-4m0 4a2 2 0 1 1 0-4m0 4v2m0-6V4m12 14a2 2 0 1 0 0-4m0 4a2 2 0 1 1 0-4m0 4v2m0-6V4"/></svg>
-        <span class="text-xs font-semibold leading-none">버전</span>
+        <span data-i18n="mnav_5" class="text-xs font-semibold leading-none">버전</span>
       </button>
       <button id="mnav-library" type="button" onclick="switchTab('library')" class="mnav-btn flex flex-col items-center justify-center py-1 rounded-lg transition-colors">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
-        <span class="text-xs font-semibold leading-none">소재DB</span>
+        <span data-i18n="mnav_6" class="text-xs font-semibold leading-none">소재DB</span>
       </button>
     </div>
   </nav>
@@ -713,9 +692,10 @@
   <!-- Dedicated Official Print / PDF Report Layout -->
   <div id="print-report-root"></div>
 
-  <!-- Toast (positioned above mobile bottom nav on small screens) -->
+  <!-- Toast -->
   <div id="toast" class="fixed bottom-20 md:bottom-4 left-3 right-3 md:left-auto md:right-4 z-50 hidden px-3.5 py-2.5 rounded-xl bg-[var(--foreground)] text-[var(--background)] text-xs font-semibold shadow-lg text-center md:text-left"></div>
 
+  <script src="./js/i18n.js"></script>
   <script src="./js/materials.js"></script>
   <script src="./js/physics.js"></script>
   <script src="./js/ml_doe.js"></script>
