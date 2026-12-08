@@ -1,15 +1,15 @@
-# MatLab Sim Pro v2.4 — Material Blend Finder & Real-World Feel Simulator (EN/KO · Tauri v2 + Android)
+# MatLab Sim Pro v2.5 — Smart Material Blend Finder & Feel Simulator (EN/KO · Tauri v2 + Android)
 
 ![MatLab Sim Pro Feature Graphic](screenshots/en/feature-graphic-1024x500.png)
 
-여러 소재를 조합했을 때 나타나는 감촉과 물리적 특성을 **일상 제품 예시(레고, 폰케이스, 알루미늄 자전거 프레임 등)**로 직관적으로 비교하며, 목표 성능·원가·탄소발자국(CO₂)·안전 인증 조건을 만족하는 최적 배합과 다음 시편 실험 계획(DOE)까지 도출하는 **Rust/Tauri v2 초경량 크로스 플랫폼 오프라인 소재 시뮬레이터**입니다. (**English 기본 / 한국어 실시간 전환 지원**)
+여러 소재를 조합했을 때 나타나는 감촉과 물리적 특성을 **일상 제품 예시(레고, 폰케이스, 알루미늄 자전거 프레임 등)**로 직관적으로 비교하며, **부피 분율 Halpin-Tsai 미세역학 · 터보 다목적 솔버(44ms) · 1,000회 가상 양산 검증**까지 지원하는 **Rust/Tauri v2 초경량 크로스 플랫폼 오프라인 소재 시뮬레이터**입니다. (**English 기본 / 한국어 실시간 전환 지원**)
 
 ### 미리보기 ([English](screenshots/en/) · 한국어)
-| Desktop (Light · Find Blend & Feel Guide) | Desktop (Dark · Mix Lab & Cost Sheet) |
+| Desktop (Light · Find Blend & Feel Guide) | Desktop (Dark · Mix Lab & Readiness KPIs) |
 | :---: | :---: |
 | ![Desktop Light EN](screenshots/en/desktop-01-inverse-pareto-light.png) | ![Desktop Dark EN](screenshots/en/desktop-02-mixer-bom-dark.png) |
 
-| Mobile · Find Blend (EN) | Mobile · Trade-off (EN) | 모바일 · 배합 추천 (KO) | 모바일 · 양산 안정성 (KO) |
+| Mobile · Find Blend (EN) | Mobile · Pareto Trade-off (EN) | 모바일 · 배합 찾기 (KO) | 모바일 · 1,000회 양산 검증 (KO) |
 | :---: | :---: | :---: | :---: |
 | ![Phone 1 EN](screenshots/en/phone-01-inverse-recommend.png) | ![Phone 2 EN](screenshots/en/phone-02-pareto-tradeoff.png) | ![Phone 1 KO](screenshots/phone-01-inverse-recommend.png) | ![Phone 4 KO](screenshots/phone-04-montecarlo-cpk.png) |
 
@@ -26,12 +26,12 @@
 
 ## 주요 기능
 
-1. **English 기본 · 한영 실시간 전환 & 쉬운 용어 설명서 (v2.4.0)**: 영어 기본 시작 + 헤더 `한`/`EN` 원클릭 전환, 어려운 공학 용어를 일상 표현으로 풀고 원클릭 `Term Guide (?)` 모달 제공
-2. **현실 제품 수준 실시간 비교 (Real-World Feel Guide, v2.4.0)**: 경도·강성·유연성·인장강도·내열성·경량성·충격 저항 수치를 슬라이더 조작과 동시에 일상 제품(실리콘 시계줄, 폰케이스, 레고, 알루미늄 프레임 등)으로 즉시 매핑 표시
-3. **맞춤 배합 추천 · 파레토 균형점 차트**: 6대 물성 점수(0~100) 및 ASTM/ISO 실험 단위 입력, 원가·탄소(CO₂)·안전 인증(RoHS/REACH/FDA/UL94 V-0/친환경) 제약 최적화, 인터랙티브 2D 파레토 트레이드오프 차트
-4. **직접 배합실 · 층분리 방지제 자동 추천 · 원가표(BOM)**: 복합재 물리 모델(Halpin-Tsai) + 섬유 방향 + 성형 공정 + 온도/습도 반영, 상용화제 원클릭 처방, 배치 원가표 CSV 및 기술 성적서 PDF 인쇄
-5. **양산 안정성 검사 (Monte Carlo Cpk) & AI 실측 보정 · 실험 추천(DOE)**: 500회 가상 배치 합격률·Cpk 판정·민감도 차트, 실제 시편 데이터로 AI 오차 보정(±σ) 및 다음 실험 배합 5건 자동 추천
-6. **저장본 비교 & 21종 상용 소재 사전(TDS)**: 다중 후보 비교표, CSV 임포트/엑스포트, 인앱 GitHub 최신 릴리즈 업데이트 확인
+1. **심플 · 모바일 퍼스트 4탭 UI (v2.5.0)**: `Find` · `Mix` · `Lab` · `Library` 4대 워크스페이스, 원탭 중요도 배지, 모바일 플로팅 실시간 1위 배합 바(자동 숨김), 접이식 고급 필터/파레토 드로어
+2. **상용 이상급 미세역학 & 터보 솔버 (v2.5.0)**: 밀도 기반 부피 분율($V_f$) Halpin-Tsai 모델, 양산 준비도(0~100)·흐름성·금형 수축률(%)·열전도도(W/m·K)·ESD/EMI 차폐 판정, 5,600+ 조합 44ms 탐색 및 상용화제 자동 치유
+3. **English 기본 · 한영 실시간 전환 & 쉬운 용어 설명서**: 영어 기본 시작 + 헤더 `한`/`EN` 원클릭 전환, 원클릭 `Guide (?)` 용어 설명 모달
+4. **현실 제품 수준 실시간 비교 (Real-World Feel Guide)**: 경도·강성·유연성·인장강도·내열성·경량성·충격 저항 수치를 일상 제품(실리콘 시계줄, 폰케이스, 레고, 알루미늄 프레임 등)으로 실시간 매핑
+5. **1,000회 가상 양산 검사 (Monte Carlo Cpk/PPM) & AI 실측 보정 · 실험 추천(DOE)**: 17ms 만에 합격률·불량률(PPM)·Cpk·민감도 차트 산출, 실제 시편 데이터로 AI 오차 보정(±σ) 및 다음 실험 배합 5건 자동 추천
+6. **저장본 비교 & 21종 상용 소재 사전(TDS)**: 다중 후보 비교표, 배치 BOM 원가표 CSV, 기술 성적서 PDF 인쇄, 인앱 GitHub 최신 릴리즈 업데이트 확인
 
 ## 로컬 개발 및 빌드
 

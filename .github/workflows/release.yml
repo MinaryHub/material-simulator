@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v2.4.0)'
+        description: 'Release tag (e.g. v2.5.0)'
         required: true
-        default: 'v2.4.0'
+        default: 'v2.5.0'
 
 permissions:
   contents: write
@@ -180,13 +180,14 @@ jobs:
             TAG="${{ github.event.inputs.tag }}"
           fi
           cat <<EOF > release_notes.md
-          ## MatLab Sim Pro (${TAG}) — Real-World Feel Guide, Plain-Language UX & English Default (EN / KO)
+          ## MatLab Sim Pro (${TAG}) — Minimalist Mobile-First UI & Commercial+ Micromechanics Engine
 
           ### What's New / 주요 변경사항 (${TAG})
-          - **English Default + Real-Time KO/EN Toggle (영어 기본 · 한영 실시간 전환)**: Launches in English by default with one-click \`한\` / \`EN\` switching in the header (persisted automatically).
-          - **Live Real-World Everyday Benchmarks (경도·강성 등 현실 제품 수준 실시간 표시)**: Every slider, recommended recipe summary, Mix Lab property card, and drop-impact KPI now shows real-world everyday equivalents live (e.g., *Silicone watch strap*, *Hard phone case*, *LEGO brick / hard hat*, *Aluminum bike frame ~70 GPa*, *Safety goggles*).
-          - **Plain-Language UI & Built-in Term Guide (쉬운 용어 개선 & 원클릭 용어 설명서)**: Simplified technical jargon across all 6 tabs with concise inline descriptions plus a one-click **Term Guide (\`?\`)** modal covering Shore A/D, MPa/GPa, Elongation, HDT, Izod, Pareto, Compatibilizer, Cpk & LSL/USL, AI Calibration, DOE, and BOM/TDS.
-          - **In-Place Android Update & MinaryHub Migration**: Uses the same persistent release signing key (\`SHA-256: 7C:55:72:23:1A:CC:2D:B9:...\`) with \`versionCode: 20400\` and updated \`MinaryHub/material-simulator\` release checker — existing Android installs (\`v2.1.1+\`) update cleanly without data loss.
+          - **Minimalist 4-Workspace Mobile-First UI (심플 · 모바일 퍼스트 4탭 UI)**: Streamlined 6 tabs into 4 spacious workspaces (\`Find\`, \`Mix\`, \`Lab\`, \`Library\`), replaced 24 slider priority buttons with 1-tap cycle pills (\`Off\` → \`Normal\` → \`High\` → \`★ Must\`), added a floating mobile live-match bar (auto-hides once the #1 recipe is in view), and organized advanced filters/Pareto/BOM into clean collapsible drawers.
+          - **True Volume-Fraction Halpin-Tsai Micromechanics (부피 분율 Halpin-Tsai 미세역학)**: Upgraded composite stiffness & property modeling to exact density-derived volume fractions (\`Vf\`) with orientation shape factors, plus 5 factory production outputs: **Readiness Score (0–100)**, **Melt Flowability**, **Mold Shrinkage (%)**, **Thermal Conductivity (W/m·K)**, and **ESD / EMI Shielding** status.
+          - **Turbo Multi-Objective Solver + Auto-Healing Compatibilizer (터보 솔버 & 상용화제 자동 치유)**: O(1) material index & fast-path physics evaluate 5,600+ blends with 0.5% fine-grid polish and Pareto diversity seeding in ~44ms, automatically testing 4% compatibilizer injection to heal phase-separated candidates and generating a 1-sentence plain explanation for the top match.
+          - **1,000-Batch Production Quality Check (1,000회 가상 양산 + 불량률 PPM)**: Doubled Monte Carlo simulations to 1,000 virtual batches (~17ms) with estimated defect PPM alongside Pass Rate and Cpk stability status.
+          - **In-Place Android Update**: Uses the persistent release signing key (\`SHA-256: 7C:55:72:23:1A:CC:2D:B9:...\`) with \`versionCode: 20500\` — existing Android installs (\`v2.1.1+\`) update cleanly while keeping all saved recipes & lab data.
 
           ### Downloads / 플랫폼별 다운로드
           - **Windows (x64)**: \`*-win-x64-setup.exe\` (NSIS Installer) / \`*-win-x64.msi\` (Enterprise MSI)
