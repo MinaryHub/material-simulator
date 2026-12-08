@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB_INDEX = (ROOT / "web" / "index.html").as_uri()
 OUT_ROOT = ROOT / "screenshots"
 ICON_PATH = ROOT / "assets" / "icon.png"
-APP_VERSION = "v2.3.0"
+APP_VERSION = "v2.4.0"
 
 
 def img_to_data_uri(path: Path) -> str:

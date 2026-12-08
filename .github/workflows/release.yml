@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v2.3.0)'
+        description: 'Release tag (e.g. v2.4.0)'
         required: true
-        default: 'v2.3.0'
+        default: 'v2.4.0'
 
 permissions:
   contents: write
@@ -180,14 +180,15 @@ jobs:
             TAG="${{ github.event.inputs.tag }}"
           fi
           cat <<EOF > release_notes.md
-          ## MatLab Sim Pro (${TAG}) — Tauri v2 Multi-Platform Desktop & Android Release (KO / EN)
+          ## MatLab Sim Pro (${TAG}) — Real-World Feel Guide, Plain-Language UX & English Default (EN / KO)
 
-          ### 주요 변경사항 / What's New (${TAG})
-          - **한국어 / English 실시간 언어 전환 (Real-time KO/EN Toggle)**: 헤더 \`EN\` / \`한\` 버튼으로 앱 전체 UI, 21종 소재 DB(이름·그레이드·비고), Halpin-Tsai 물리 경고·상용화제 처방, SVG 차트(레이더·파레토·히스토그램·토네이도), GP ML & DOE 사유, 배치 BOM CSV 및 PDF 기술 성적서를 새로고침 없이 즉시 전환 (시스템 언어 자동 감지 + 설정 자동 저장)
-          - **영문 앱 스토어 스크린샷 추가 (English Store Assets)**: \`screenshots/en/\` 폴더에 Google Play·데스크톱 등록용 영문 스크린샷 12종(모바일 6종, 데스크톱 4종, Feature Graphic, 앱 아이콘) 및 \`v2.3.0\` 한국어 스크린샷 최신화 포함
-          - **Android 기존 앱 덮어쓰기 업데이트 지원**: \`v2.1.1\`/\`v2.2.0\`과 동일한 고정 서명 키(\`SHA-256: 7C:55:72:23:1A:CC:2D:B9:...\`) 및 자동 증가 \`versionCode\`(\`20300\`) 적용 — 앱 상단 **업데이트 / Update** 버튼으로 데이터 손실 없이 바로 업데이트 가능
+          ### What's New / 주요 변경사항 (${TAG})
+          - **English Default + Real-Time KO/EN Toggle (영어 기본 · 한영 실시간 전환)**: Launches in English by default with one-click \`한\` / \`EN\` switching in the header (persisted automatically).
+          - **Live Real-World Everyday Benchmarks (경도·강성 등 현실 제품 수준 실시간 표시)**: Every slider, recommended recipe summary, Mix Lab property card, and drop-impact KPI now shows real-world everyday equivalents live (e.g., *Silicone watch strap*, *Hard phone case*, *LEGO brick / hard hat*, *Aluminum bike frame ~70 GPa*, *Safety goggles*).
+          - **Plain-Language UI & Built-in Term Guide (쉬운 용어 개선 & 원클릭 용어 설명서)**: Simplified technical jargon across all 6 tabs with concise inline descriptions plus a one-click **Term Guide (\`?\`)** modal covering Shore A/D, MPa/GPa, Elongation, HDT, Izod, Pareto, Compatibilizer, Cpk & LSL/USL, AI Calibration, DOE, and BOM/TDS.
+          - **In-Place Android Update & MinaryHub Migration**: Uses the same persistent release signing key (\`SHA-256: 7C:55:72:23:1A:CC:2D:B9:...\`) with \`versionCode: 20400\` and updated \`MinaryHub/material-simulator\` release checker — existing Android installs (\`v2.1.1+\`) update cleanly without data loss.
 
-          ### 플랫폼별 다운로드 / Downloads
+          ### Downloads / 플랫폼별 다운로드
           - **Windows (x64)**: \`*-win-x64-setup.exe\` (NSIS Installer) / \`*-win-x64.msi\` (Enterprise MSI)
           - **macOS (Apple Silicon / Intel)**: \`*-mac-arm64.dmg\` / \`*-mac-x64.dmg\`
           - **Linux (x64)**: \`*-linux-x86_64.AppImage\` / \`*-linux-amd64.deb\`

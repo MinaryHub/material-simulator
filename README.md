@@ -1,21 +1,21 @@
-# MatLab Sim Pro v2.3 — 초경량 소재 배합 · 역설계 · ML/DOE 시뮬레이터 (Tauri v2 + Android · KO/EN)
+# MatLab Sim Pro v2.4 — Material Blend Finder & Real-World Feel Simulator (EN/KO · Tauri v2 + Android)
 
-![MatLab Sim Pro Feature Graphic](screenshots/feature-graphic-1024x500.png)
+![MatLab Sim Pro Feature Graphic](screenshots/en/feature-graphic-1024x500.png)
 
-여러 소재를 조합했을 때 나타나는 물리적 특성을 정밀 예측하고, 목표 물성·원가·탄소발자국(LCA)·규제 조건을 만족하는 최적 배합과 다음 시편 실험 계획(DOE)까지 도출하는 **Rust/Tauri v2 초경량 크로스 플랫폼 오프라인 소재 개발 프로그램**입니다. (한국어/English 실시간 전환 지원)
+여러 소재를 조합했을 때 나타나는 감촉과 물리적 특성을 **일상 제품 예시(레고, 폰케이스, 알루미늄 자전거 프레임 등)**로 직관적으로 비교하며, 목표 성능·원가·탄소발자국(CO₂)·안전 인증 조건을 만족하는 최적 배합과 다음 시편 실험 계획(DOE)까지 도출하는 **Rust/Tauri v2 초경량 크로스 플랫폼 오프라인 소재 시뮬레이터**입니다. (**English 기본 / 한국어 실시간 전환 지원**)
 
-### 미리보기 (한국어 · [English Screenshots](screenshots/en/))
-| 데스크톱 (라이트 · 역설계/파레토) | 데스크톱 (다크 · 배합 랩/BOM) |
+### 미리보기 ([English](screenshots/en/) · 한국어)
+| Desktop (Light · Find Blend & Feel Guide) | Desktop (Dark · Mix Lab & Cost Sheet) |
 | :---: | :---: |
-| ![Desktop Light](screenshots/desktop-01-inverse-pareto-light.png) | ![Desktop Dark](screenshots/desktop-02-mixer-bom-dark.png) |
+| ![Desktop Light EN](screenshots/en/desktop-01-inverse-pareto-light.png) | ![Desktop Dark EN](screenshots/en/desktop-02-mixer-bom-dark.png) |
 
-| 모바일 · 역설계 (KO) | 모바일 · 파레토 (KO) | Mobile · Inverse Design (EN) | Mobile · Pareto (EN) |
+| Mobile · Find Blend (EN) | Mobile · Trade-off (EN) | 모바일 · 배합 추천 (KO) | 모바일 · 양산 안정성 (KO) |
 | :---: | :---: | :---: | :---: |
-| ![Phone 1 KO](screenshots/phone-01-inverse-recommend.png) | ![Phone 2 KO](screenshots/phone-02-pareto-tradeoff.png) | ![Phone 1 EN](screenshots/en/phone-01-inverse-recommend.png) | ![Phone 2 EN](screenshots/en/phone-02-pareto-tradeoff.png) |
+| ![Phone 1 EN](screenshots/en/phone-01-inverse-recommend.png) | ![Phone 2 EN](screenshots/en/phone-02-pareto-tradeoff.png) | ![Phone 1 KO](screenshots/phone-01-inverse-recommend.png) | ![Phone 4 KO](screenshots/phone-04-montecarlo-cpk.png) |
 
-## 다운로드 (GitHub Releases)
+## 다운로드 / Downloads (GitHub Releases)
 
-[Releases 페이지](https://github.com/knoxxr/material-simulator/releases)에서 OS별 초경량 네이티브 설치 파일을 내려받을 수 있습니다. (v2.1부터 Electron 대비 데스크톱 용량 **~90% 절감**)
+[Releases 페이지](https://github.com/MinaryHub/material-simulator/releases)에서 OS별 초경량 네이티브 설치 파일을 내려받을 수 있습니다. (Electron 대비 데스크톱 용량 **~90% 절감**)
 
 | 플랫폼 | 파일 형식 | 비고 |
 | --- | --- | --- |
@@ -26,12 +26,12 @@
 
 ## 주요 기능
 
-1. **한국어 / English 실시간 다국어 전환 (v2.3.0)**: 헤더 `EN`/`한` 토글로 UI·21종 소재 TDS·물리 경고·파레토/토네이도/히스토그램 차트·BOM CSV·PDF 기술 성적서를 새로고침 없이 즉시 전환 (시스템 언어 자동 감지 + 설정 영구 저장)
-2. **역설계 · 파레토 프론티어 최적화**: 6대 물성 지수(0~100) 및 ASTM/ISO 실측 단위 입력, 원가·탄소발자국(LCA)·규제 인증(RoHS/REACH/FDA/UL94 V-0/친환경) 제약 최적화, 인터랙티브 2D 파레토 트레이드오프 차트
-3. **배합 랩 · 공정/환경 모델 · 상용화제 자동 처방 · BOM**: Halpin-Tsai + 섬유 배향(3D/2D/1D) + 성형공정 + 운용 온도(-40~200°C)·습도(%RH) 모델, Izod 충격강도, 상용화제 원클릭 자동 처방, 배치 BOM CSV 및 공식 기술 성적서 PDF 인쇄
-4. **Monte Carlo 양산 공차 · 민감도 분석**: 500회 확률 시뮬레이션으로 합격률(%), Cp/Cpk, 분포 히스토그램, 민감도 토네이도 차트 산출
-5. **Physics-Informed GP ML 보정 & 베이지안 Mixture DOE**: 실측 CSV/샘플 데이터로 잔차 학습(LOOCV 개선율 + 95% 신뢰구간 ±σ) 및 다음 시편 실험 5건 자동 설계
-6. **프로젝트 버전 비교 & 21종 상용 TDS DB**: 다중 버전 비교표, TDS CSV 일괄 임포트/엑스포트, 인앱 GitHub 최신 릴리즈 업데이트 확인
+1. **English 기본 · 한영 실시간 전환 & 쉬운 용어 설명서 (v2.4.0)**: 영어 기본 시작 + 헤더 `한`/`EN` 원클릭 전환, 어려운 공학 용어를 일상 표현으로 풀고 원클릭 `Term Guide (?)` 모달 제공
+2. **현실 제품 수준 실시간 비교 (Real-World Feel Guide, v2.4.0)**: 경도·강성·유연성·인장강도·내열성·경량성·충격 저항 수치를 슬라이더 조작과 동시에 일상 제품(실리콘 시계줄, 폰케이스, 레고, 알루미늄 프레임 등)으로 즉시 매핑 표시
+3. **맞춤 배합 추천 · 파레토 균형점 차트**: 6대 물성 점수(0~100) 및 ASTM/ISO 실험 단위 입력, 원가·탄소(CO₂)·안전 인증(RoHS/REACH/FDA/UL94 V-0/친환경) 제약 최적화, 인터랙티브 2D 파레토 트레이드오프 차트
+4. **직접 배합실 · 층분리 방지제 자동 추천 · 원가표(BOM)**: 복합재 물리 모델(Halpin-Tsai) + 섬유 방향 + 성형 공정 + 온도/습도 반영, 상용화제 원클릭 처방, 배치 원가표 CSV 및 기술 성적서 PDF 인쇄
+5. **양산 안정성 검사 (Monte Carlo Cpk) & AI 실측 보정 · 실험 추천(DOE)**: 500회 가상 배치 합격률·Cpk 판정·민감도 차트, 실제 시편 데이터로 AI 오차 보정(±σ) 및 다음 실험 배합 5건 자동 추천
+6. **저장본 비교 & 21종 상용 소재 사전(TDS)**: 다중 후보 비교표, CSV 임포트/엑스포트, 인앱 GitHub 최신 릴리즈 업데이트 확인
 
 ## 로컬 개발 및 빌드
 

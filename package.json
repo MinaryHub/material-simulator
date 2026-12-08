@@ -1,9 +1,9 @@
 {
   "name": "material-simulator",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "소재 배합 및 물리적 특성 역설계·파레토·ML·DOE 시뮬레이터 (MatLab Sim Pro — Tauri v2)",
   "author": "knoxxr <knoxxr@users.noreply.github.com>",
-  "homepage": "https://github.com/knoxxr/material-simulator",
+  "homepage": "https://github.com/MinaryHub/material-simulator",
   "license": "MIT",
   "scripts": {
     "build:css": "tailwindcss -i ./web/input.css -o ./web/styles.css --minify",
