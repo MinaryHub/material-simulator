@@ -240,14 +240,14 @@
   }
 
   function runMonteCarloAnalysis(mixItems, targetPropId, opts) {
-    const trials = opts.trials || 500;
+    const trials = opts.trials || 1000;
     const ratioTolPct = opts.ratioTolPct || 2.0; // ±% dosing error (2-sigma)
     const tempTolC = opts.tempTolC || 10;        // ±°C process/ambient variation
     const lsl = Number(opts.lsl);
     const usl = Number(opts.usl);
     const proc = { ...MatSim.DEFAULT_PROCESS, ...(opts.processCond || {}) };
 
-    const baseSim = MatSim.simulateBlend(mixItems, proc);
+    const baseSim = MatSim.simulateBlend(mixItems, proc, false, true);
     const baseVal = baseSim.props[targetPropId];
     const normItems = baseSim.items.map((it) => ({ id: it.id, weight: it.weight * 100 }));
 
@@ -261,7 +261,7 @@
         weight: Math.max(0.2, it.weight + randn() * (ratioTolPct / 2))
       }));
       const pTemp = proc.ambientTemp + randn() * (tempTolC / 2);
-      const sim = MatSim.simulateBlend(perturbed, { ...proc, ambientTemp: pTemp });
+      const sim = MatSim.simulateBlend(perturbed, { ...proc, ambientTemp: pTemp }, false, true);
       const val = sim.props[targetPropId];
       values[t] = val;
       sum += val;
@@ -280,6 +280,7 @@
     }
     const std = Math.sqrt(varSum / Math.max(1, trials - 1));
     const yieldPct = +(passCount / trials * 100).toFixed(1);
+    const defectPpm = Math.round(((trials - passCount) / trials) * 1000000);
     const safeStd = Math.max(std, 0.05);
     const cp = +((usl - lsl) / (6 * safeStd)).toFixed(2);
     const cpk = +(Math.min((usl - mean) / (3 * safeStd), (mean - lsl) / (3 * safeStd))).toFixed(2);
@@ -311,8 +312,8 @@
         id: it.id,
         weight: idx === i ? it.weight + ratioTolPct : it.weight
       }));
-      const vLow = MatSim.simulateBlend(minusItems, proc).props[targetPropId];
-      const vHigh = MatSim.simulateBlend(plusItems, proc).props[targetPropId];
+      const vLow = MatSim.simulateBlend(minusItems, proc, false, true).props[targetPropId];
+      const vHigh = MatSim.simulateBlend(plusItems, proc, false, true).props[targetPropId];
       const mName = mat ? (MatSim.matShort ? MatSim.matShort(mat) : mat.short) : normItems[i].id;
       tornado.push({
         label: MatSim.tr ? MatSim.tr(`${mName} 비율 (±${ratioTolPct}%)`, `${mName} Ratio (±${ratioTolPct}%)`) : `${mName} 비율 (±${ratioTolPct}%)`,
@@ -323,10 +324,10 @@
     }
 
     // Ambient temperature sensitivity
-    const tLow = MatSim.simulateBlend(normItems, { ...proc, ambientTemp: proc.ambientTemp - tempTolC }).props[targetPropId];
-    const tHigh = MatSim.simulateBlend(normItems, { ...proc, ambientTemp: proc.ambientTemp + tempTolC }).props[targetPropId];
+    const tLow = MatSim.simulateBlend(normItems, { ...proc, ambientTemp: proc.ambientTemp - tempTolC }, false, true).props[targetPropId];
+    const tHigh = MatSim.simulateBlend(normItems, { ...proc, ambientTemp: proc.ambientTemp + tempTolC }, false, true).props[targetPropId];
     tornado.push({
-      label: MatSim.tr ? MatSim.tr(`운용 온도 (±${tempTolC}°C)`, `Operating Temp (±${tempTolC}°C)`) : `운용 온도 (±${tempTolC}°C)`,
+      label: MatSim.tr ? MatSim.tr(`사용 온도 (±${tempTolC}°C)`, `Use Temp (±${tempTolC}°C)`) : `사용 온도 (±${tempTolC}°C)`,
       lowDelta: +(tLow - baseVal).toFixed(2),
       highDelta: +(tHigh - baseVal).toFixed(2),
       swing: +Math.abs(tHigh - tLow).toFixed(2)
@@ -335,6 +336,7 @@
     tornado.sort((a, b) => b.swing - a.swing);
 
     return {
+      trials,
       targetPropId,
       baseVal: +baseVal.toFixed(2),
       mean: +mean.toFixed(2),
@@ -344,6 +346,7 @@
       lsl,
       usl,
       yieldPct,
+      defectPpm,
       cp,
       cpk,
       bins,

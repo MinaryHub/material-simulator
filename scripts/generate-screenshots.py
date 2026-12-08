@@ -308,16 +308,16 @@ PROMO_SPECS = {
         ("phone-01-inverse-recommend.png", "역설계 · 목표 물성 추천", "원하는 물성만 입력하면\n최적 소재·비율을 추천", "경도·강성·유연성 목표치와 ASTM 실측 단위 지원", False),
         ("phone-02-pareto-tradeoff.png", "파레토 다목적 최적화", "성능·원가·탄소발자국\n파레토 곡선으로 비교", "비지배 최적해 위 점을 탭해 최적 절충점 선택", True),
         ("phone-03-mixer-bom.png", "복합재 배합 랩 · BOM", "실시간 물성 시뮬레이션과\n상용화제 자동 처방", "Halpin-Tsai 모델 · 배치 BOM CSV · PDF 성적서", False),
-        ("phone-04-montecarlo-cpk.png", "Monte Carlo 양산 공차", "500회 확률 시뮬레이션으로\n양산 합격률 · Cpk 검증", "분포 히스토그램과 원료 민감도 토네이도 차트", True),
-        ("phone-05-ml-doe.png", "GP 머신러닝 보정 · DOE", "실측 데이터로 AI 보정하고\n다음 시편 실험까지 설계", "95% 신뢰구간(±σ) 표시 · 베이지안 Mixture DOE", False),
-        ("phone-06-material-db.png", "21종 상용 그레이드 TDS", "모바일 카드 뷰로 한눈에 보는\n소재 DB · 원가 · 인증", "RoHS·FDA·UL94 V-0·친환경 필터 & 오프라인 동작", True),
+        ("phone-04-montecarlo-cpk.png", "Monte Carlo 양산 안정성", "1,000회 가상 양산으로\n합격률 · PPM · Cpk 검증", "분포 히스토그램과 원료 민감도 토네이도 차트", True),
+        ("phone-05-ml-doe.png", "AI 실측 보정 · 실험 추천", "실측 데이터로 AI 보정하고\n다음 시편 실험까지 설계", "95% 신뢰구간(±σ) 표시 · 베이지안 Mixture DOE", False),
+        ("phone-06-material-db.png", "21종 상용 그레이드 사전", "모바일 카드 뷰로 한눈에 보는\n소재 DB · 원가 · 인증", "RoHS·FDA·UL94 V-0·친환경 필터 & 오프라인 동작", True),
     ],
     "en": [
-        ("phone-01-inverse-recommend.png", "Inverse Formulation Design", "Set Target Properties,\nGet Optimal Blends Instantly", "6-axis index & ASTM/ISO units with cost & ESG limits", False),
+        ("phone-01-inverse-recommend.png", "Simple Feel · Pro Engine", "Set Target Feel,\nGet Optimal Blends Instantly", "Live real-world equivalents & ASTM/ISO lab units", False),
         ("phone-02-pareto-tradeoff.png", "Pareto Frontier Trade-off", "Balance Performance, Cost\n& Carbon Footprint Visually", "Tap any non-dominated solution to inspect trade-offs", True),
-        ("phone-03-mixer-bom.png", "Formulation Lab & BOM", "Real-Time Halpin-Tsai Physics\n& Auto-Compatibilizer", "Process/temp modeling, batch BOM CSV & PDF report", False),
-        ("phone-04-montecarlo-cpk.png", "Monte Carlo Tolerance & Cpk", "Verify Production Yield\nwith 500-Trial Simulations", "Distribution histogram & Tornado sensitivity ranking", True),
-        ("phone-05-ml-doe.png", "GP ML Calibration & DOE", "Train on Lab Data &\nPlan Next 5 Specimens", "Physics-informed GP (95% CI ±σ) & Bayesian Mixture DOE", False),
+        ("phone-03-mixer-bom.png", "Mix Lab & Factory Metrics", "Volume-Fraction Halpin-Tsai\n& Readiness Score", "Melt flow, shrinkage, thermal k, BOM CSV & PDF report", False),
+        ("phone-04-montecarlo-cpk.png", "1,000-Batch Quality Check", "Verify Pass Rate, PPM &\nCpk Before Factory Runs", "Distribution histogram & Tornado sensitivity ranking", True),
+        ("phone-05-ml-doe.png", "AI Lab Calibration & DOE", "Train on Lab Data &\nPlan Next 5 Specimens", "Physics-informed GP (95% CI ±σ) & Bayesian Mixture DOE", False),
         ("phone-06-material-db.png", "21 Commercial TDS Grades", "Offline Material Library\nwith Cost & Certifications", "RoHS, REACH, FDA, UL94 V-0 & Eco-Bio filters built in", True),
     ],
 }
@@ -364,14 +364,15 @@ def generate_locale(browser, lang: str, out_dir: Path):
           applyPreset('phone_case');
           switchTab('recommend');
           window.scrollTo(0, 0);
+          window.dispatchEvent(new Event('scroll'));
           const toast = document.getElementById('toast');
           if (toast) toast.classList.add('hidden');
         }""")
         mp.evaluate(set_theme_js, ["light", lang])
         mp.wait_for_timeout(300)
 
-        # Shot 1: Inverse Design top (Light)
-        mp.evaluate("() => window.scrollTo(0, 0)")
+        # Shot 1: Inverse Design top (Light) with floating live-match bar
+        mp.evaluate("() => { window.scrollTo(0, 0); window.dispatchEvent(new Event('scroll')); }")
         mp.wait_for_timeout(150)
         raw_m1 = tmp / "m1.png"
         mp.screenshot(path=str(raw_m1))
@@ -379,9 +380,12 @@ def generate_locale(browser, lang: str, out_dir: Path):
         # Shot 2: Pareto Trade-off & Candidate Cards (Dark)
         mp.evaluate(set_theme_js, ["dark", lang])
         mp.evaluate("""() => {
-          const card = document.getElementById('pareto-chart-wrap').closest('.rounded-xl');
+          const d = document.getElementById('drawer-pareto');
+          if (d) d.open = true;
+          const card = document.getElementById('pareto-chart-wrap').closest('.surface');
           const y = card.getBoundingClientRect().top + window.scrollY - 12;
           window.scrollTo(0, y);
+          window.dispatchEvent(new Event('scroll'));
         }""")
         mp.wait_for_timeout(200)
         raw_m2 = tmp / "m2.png"
@@ -391,7 +395,7 @@ def generate_locale(browser, lang: str, out_dir: Path):
         mp.evaluate("() => { switchTab('mixer'); }")
         mp.evaluate(set_theme_js, ["light", lang])
         mp.evaluate("""() => {
-          const card = document.getElementById('mix-radar-container').closest('.rounded-xl');
+          const card = document.getElementById('mix-radar-container').closest('.surface');
           const y = card.getBoundingClientRect().top + window.scrollY - 12;
           window.scrollTo(0, y);
         }""")

@@ -551,6 +551,60 @@
     return tr('고무 범퍼 · 충격 흡수재급', 'Rubber bumper / shock absorber');
   }
 
+  // Commercial-grade processing & thermal constants per material ID
+  const EXTRA_SPEC = {
+    epoxy:          { kTherm: 0.22, shrinkPct: 0.45, flowScore: 76 },
+    pc:             { kTherm: 0.20, shrinkPct: 0.60, flowScore: 62 },
+    abs:            { kTherm: 0.18, shrinkPct: 0.55, flowScore: 84 },
+    pp:             { kTherm: 0.16, shrinkPct: 1.55, flowScore: 92 },
+    rpp:            { kTherm: 0.16, shrinkPct: 1.60, flowScore: 86 },
+    pa66:           { kTherm: 0.25, shrinkPct: 1.45, flowScore: 78 },
+    peek:           { kTherm: 0.25, shrinkPct: 1.15, flowScore: 46 },
+    pla:            { kTherm: 0.13, shrinkPct: 0.40, flowScore: 88 },
+    petg:           { kTherm: 0.20, shrinkPct: 0.45, flowScore: 80 },
+    tpu:            { kTherm: 0.19, shrinkPct: 0.85, flowScore: 74 },
+    silicone:       { kTherm: 0.24, shrinkPct: 2.20, flowScore: 68 },
+    epdm:           { kTherm: 0.26, shrinkPct: 1.80, flowScore: 64 },
+    cf:             { kTherm: 9.50, shrinkPct: 0.05, flowScore: 22, conductive: true },
+    gf:             { kTherm: 1.10, shrinkPct: 0.10, flowScore: 30 },
+    aramid:         { kTherm: 0.04, shrinkPct: 0.08, flowScore: 24 },
+    cnf:            { kTherm: 0.45, shrinkPct: 0.20, flowScore: 34 },
+    silica:         { kTherm: 1.40, shrinkPct: 0.05, flowScore: 28 },
+    graphene:       { kTherm: 180.0, shrinkPct: 0.02, flowScore: 18, conductive: true },
+    plasticizer:    { kTherm: 0.15, shrinkPct: 0.90, flowScore: 98 },
+    fr_ath:         { kTherm: 0.85, shrinkPct: 0.25, flowScore: 42 },
+    compatibilizer: { kTherm: 0.18, shrinkPct: 0.80, flowScore: 90 }
+  };
+
+  const MATERIALS = BASE_MATERIALS.map((m) => {
+    const extra = EXTRA_SPEC[m.id] || { kTherm: 0.20, shrinkPct: 0.70, flowScore: 72 };
+    return {
+      ...m,
+      ...extra,
+      props: { ...m.props },
+      tags: [...m.tags],
+      procTemp: [...m.procTemp]
+    };
+  });
+
+  const matMap = new Map();
+  function rebuildMaterialIndex() {
+    matMap.clear();
+    for (let i = 0; i < MATERIALS.length; i++) {
+      matMap.set(MATERIALS[i].id, MATERIALS[i]);
+    }
+  }
+  rebuildMaterialIndex();
+
+  function getMaterialById(id) {
+    let m = matMap.get(id);
+    if (!m) {
+      rebuildMaterialIndex();
+      m = matMap.get(id);
+    }
+    return m;
+  }
+
   MatSim.clamp = clamp;
   MatSim.densityToLightweight = densityToLightweight;
   MatSim.lightweightToDensity = lightweightToDensity;
@@ -562,8 +616,9 @@
   MatSim.getRealWorldExample = getRealWorldExample;
   MatSim.realWorldExample = realWorldExample;
   MatSim.izodExample = izodExample;
-  MatSim.MATERIALS = BASE_MATERIALS.map((m) => ({ ...m, props: { ...m.props }, tags: [...m.tags], procTemp: [...m.procTemp] }));
+  MatSim.MATERIALS = MATERIALS;
   MatSim.PRESETS = PRESETS;
   MatSim.SAMPLE_LAB_EXPERIMENTS = SAMPLE_LAB_EXPERIMENTS;
-  MatSim.getMaterialById = (id) => MatSim.MATERIALS.find((m) => m.id === id);
+  MatSim.rebuildMaterialIndex = rebuildMaterialIndex;
+  MatSim.getMaterialById = getMaterialById;
 })(window);
