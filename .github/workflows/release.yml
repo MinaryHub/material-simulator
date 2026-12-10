@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v2.5.0)'
+        description: 'Release tag (e.g. v2.6.0)'
         required: true
-        default: 'v2.5.0'
+        default: 'v2.6.0'
 
 permissions:
   contents: write
@@ -180,14 +180,14 @@ jobs:
             TAG="${{ github.event.inputs.tag }}"
           fi
           cat <<EOF > release_notes.md
-          ## MatLab Sim Pro (${TAG}) — Minimalist Mobile-First UI & Commercial+ Micromechanics Engine
+          ## MatLab Sim Pro (${TAG}) — Dual-Mode (Easy & Pro) Guided Finder, Pinned-Resin CAE+ Physics & 2-Tier Factory Report
 
           ### What's New / 주요 변경사항 (${TAG})
-          - **Minimalist 4-Workspace Mobile-First UI (심플 · 모바일 퍼스트 4탭 UI)**: Streamlined 6 tabs into 4 spacious workspaces (\`Find\`, \`Mix\`, \`Lab\`, \`Library\`), replaced 24 slider priority buttons with 1-tap cycle pills (\`Off\` → \`Normal\` → \`High\` → \`★ Must\`), added a floating mobile live-match bar (auto-hides once the #1 recipe is in view), and organized advanced filters/Pareto/BOM into clean collapsible drawers.
-          - **True Volume-Fraction Halpin-Tsai Micromechanics (부피 분율 Halpin-Tsai 미세역학)**: Upgraded composite stiffness & property modeling to exact density-derived volume fractions (\`Vf\`) with orientation shape factors, plus 5 factory production outputs: **Readiness Score (0–100)**, **Melt Flowability**, **Mold Shrinkage (%)**, **Thermal Conductivity (W/m·K)**, and **ESD / EMI Shielding** status.
-          - **Turbo Multi-Objective Solver + Auto-Healing Compatibilizer (터보 솔버 & 상용화제 자동 치유)**: O(1) material index & fast-path physics evaluate 5,600+ blends with 0.5% fine-grid polish and Pareto diversity seeding in ~44ms, automatically testing 4% compatibilizer injection to heal phase-separated candidates and generating a 1-sentence plain explanation for the top match.
-          - **1,000-Batch Production Quality Check (1,000회 가상 양산 + 불량률 PPM)**: Doubled Monte Carlo simulations to 1,000 virtual batches (~17ms) with estimated defect PPM alongside Pass Rate and Cpk stability status.
-          - **In-Place Android Update**: Uses the persistent release signing key (\`SHA-256: 7C:55:72:23:1A:CC:2D:B9:...\`) with \`versionCode: 20500\` — existing Android installs (\`v2.1.1+\`) update cleanly while keeping all saved recipes & lab data.
+          - **Easy ↔ Pro Dual-Mode & 3-Step Guided Wizard (\`Easy | Pro\` 듀얼 모드 & 3단계 초보자 가이드)**: Beginners answer 3 everyday questions (*Where used? · Hand feel? · Top priority?*) to auto-set targets, safety standards, and piece volume, with a **3-Card Smart Picks Trio** (*Best Match / Budget Pick / Eco or Easy-Mold Pick*). Switching to **Pro Mode** unlocks ASTM/ISO lab inputs, \`wt%\` + \`vol%\` dual ratios, open engineering curves, and Pareto trade-offs.
+          - **10 Everyday Product Presets & Real-Time Physical Conflict Coach (10종 일상 제품 레퍼런스 & 물리 상충 코치)**: Expanded product presets to 10 familiar benchmarks with realistic CAD volumes (\`cm³\`), plus live detection of physically contradictory targets/filters with **1-click smart auto-fix buttons**.
+          - **Pinned Base-Resin Inverse Design, Max Fiber Cap & Piece Costing (필수 원료 고정 역설계 · 섬유 상한 · 부품 1개 단가)**: Lock any mandatory base resin (\`PA66\`, \`PP\`, \`rPP\`, \`PC\`, etc.), cap max fiber loading (\`20% / 35% / 50%\`), and compute live **piece weight (\`g/ea\`), piece material cost (\`₩/ea\`), and batch yield (\`pcs\`)** in ~25–35ms.
+          - **Commercial CAE+ Micromechanics & Engineering Behavior Curves (섬유 길이 \`L/d\` · \`MD/TD\` 수축/휨 · 사전 건조 · 거동 곡선)**: Added Short / LFT (\`L/d≈80\`) / Continuous fiber micromechanics, directional mold shrinkage (\`MD\` vs \`TD\`) & warpage risk, mandatory hopper pre-drying (\`°C · h\`), and interactive **Stress-Strain (Brittle vs. Ductile)** & **Temperature-Stiffness Retention (\`-40~220°C\`)** SVG curves.
+          - **2-Tier Executive + Factory Work-Order PDF & In-Place Android Update (2단계 통합 성적서 & 안드로이드 덮어쓰기 업데이트)**: Upgraded PDF spec sheet into Tier 1 (Buyer Feel & Piece Cost) + Tier 2 (Compounding \`wt%/vol%\`, Hopper Drying, Cylinder Window, \`MD/TD\` Shrinkage, and 1,000-Batch \`Cpk/PPM\`). Signed with the persistent Android release key (\`versionCode: 20600\`) for seamless in-place updates.
 
           ### Downloads / 플랫폼별 다운로드
           - **Windows (x64)**: \`*-win-x64-setup.exe\` (NSIS Installer) / \`*-win-x64.msi\` (Enterprise MSI)

@@ -2,8 +2,8 @@
   const MatSim = global.MatSim;
   const tr = (ko, en) => MatSim.tr(ko, en);
 
-  const APP_VERSION = '2.5.0';
-  const APP_BUILD_CODE = 20500;
+  const APP_VERSION = '2.6.0';
+  const APP_BUILD_CODE = 20600;
 
   const STORAGE_KEYS = {
     theme: 'matlab_sim_theme_v2',

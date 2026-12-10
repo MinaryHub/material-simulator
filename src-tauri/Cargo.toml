@@ -1,6 +1,6 @@
 [package]
 name = "matlab-sim"
-version = "2.5.0"
+version = "2.6.0"
 description = "소재 배합 및 물리적 특성 역설계·파레토·ML·DOE 시뮬레이터 (MatLab Sim Pro)"
 authors = ["knoxxr <knoxxr@users.noreply.github.com>"]
 license = "MIT"

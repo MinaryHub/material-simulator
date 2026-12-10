@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB_INDEX = (ROOT / "web" / "index.html").as_uri()
 OUT_ROOT = ROOT / "screenshots"
 ICON_PATH = ROOT / "assets" / "icon.png"
-APP_VERSION = "v2.5.0"
+APP_VERSION = "v2.6.0"
 
 
 def img_to_data_uri(path: Path) -> str:
@@ -148,18 +148,18 @@ def compose_feature_graphic(page, raw_img_1: Path, raw_img_2: Path, out_path: Pa
 
     if lang == "en":
         font_family = '"Inter", "Noto Sans", "DejaVu Sans", sans-serif'
-        heading = "Composite Material<br/>Formulation &amp; DOE Lab"
-        desc = "Inverse target-property blend optimizer with Pareto trade-offs,<br/>GP ML calibration, Monte Carlo Cpk &amp; offline BOM reports"
-        pills = ["100% Offline", "Pareto Trade-off", "GP ML &amp; DOE", "Monte Carlo Cpk"]
+        heading = "Easy &amp; Pro Dual-Mode<br/>Material Blend &amp; CAE Lab"
+        desc = "3-step guided feel finder + Pro resin pinning, piece cost (₩/ea),<br/>L/d micromechanics, Stress-Strain curves, Cpk &amp; 2-tier factory PDF"
+        pills = ["Easy | Pro Dual-Mode", "3-Step Guided Finder", "CAE Curves &amp; vol%", "1,000-Batch Cpk"]
         h1_size = "36px"
-        desc_size = "16px"
+        desc_size = "15.5px"
     else:
         font_family = '"Noto Sans CJK KR", "Noto Sans KR", sans-serif'
-        heading = "소재 배합 · 역설계<br/>물성 시뮬레이터"
-        desc = "원하는 경도·강성·유연성에 맞는 최적 배합 추천부터<br/>파레토 분석·GP 머신러닝 보정·양산 공차 검증까지"
-        pills = ["100% 오프라인", "파레토 최적화", "GP ML · DOE", "Monte Carlo Cpk"]
-        h1_size = "39px"
-        desc_size = "17px"
+        heading = "초보·프로 듀얼모드<br/>소재 배합 · CAE 시뮬레이터"
+        desc = "초보자용 3단계 감촉 가이드부터 전문가용 원료 고정(Pin)·거동 곡선·<br/>부품 1개당 원가(₩/개)·1,000배치 Cpk·2단계 공장 작업지시서까지"
+        pills = ["초보 | 프로 듀얼모드", "3단계 쉬운 가이드", "거동 곡선 · vol%", "1,000회 양산 Cpk"]
+        h1_size = "38px"
+        desc_size = "16.5px"
 
     pills_html = "".join(f'<span class="pill">{p}</span>' for p in pills)
 
@@ -305,20 +305,20 @@ def compose_feature_graphic(page, raw_img_1: Path, raw_img_2: Path, out_path: Pa
 
 PROMO_SPECS = {
     "ko": [
-        ("phone-01-inverse-recommend.png", "역설계 · 목표 물성 추천", "원하는 물성만 입력하면\n최적 소재·비율을 추천", "경도·강성·유연성 목표치와 ASTM 실측 단위 지원", False),
-        ("phone-02-pareto-tradeoff.png", "파레토 다목적 최적화", "성능·원가·탄소발자국\n파레토 곡선으로 비교", "비지배 최적해 위 점을 탭해 최적 절충점 선택", True),
-        ("phone-03-mixer-bom.png", "복합재 배합 랩 · BOM", "실시간 물성 시뮬레이션과\n상용화제 자동 처방", "Halpin-Tsai 모델 · 배치 BOM CSV · PDF 성적서", False),
+        ("phone-01-inverse-recommend.png", "초보 · 프로 듀얼 모드", "질문 3개만 고르면\n최적 소재·개당 원가 즉시 추천", "3단계 쉬운 가이드 · 일상 제품 10종 · ASTM 단위 지원", False),
+        ("phone-02-pareto-tradeoff.png", "3대 핵심 픽 & 파레토 곡선", "최적 균형 · 가성비 · 친환경\n파레토 곡선으로 한눈에 비교", "원료 고정(Pin) 역설계 · 부품 1개 원가(₩/개) 비교", True),
+        ("phone-03-mixer-bom.png", "CAE 거동 곡선 · 사출 진단", "wt%/vol% · 사전 건조 ·\nMD/TD 수축률 & 거동 곡선", "응력-변형률(취성/연성) · 온도별 강성 · 2단계 PDF", False),
         ("phone-04-montecarlo-cpk.png", "Monte Carlo 양산 안정성", "1,000회 가상 양산으로\n합격률 · PPM · Cpk 검증", "분포 히스토그램과 원료 민감도 토네이도 차트", True),
         ("phone-05-ml-doe.png", "AI 실측 보정 · 실험 추천", "실측 데이터로 AI 보정하고\n다음 시편 실험까지 설계", "95% 신뢰구간(±σ) 표시 · 베이지안 Mixture DOE", False),
-        ("phone-06-material-db.png", "21종 상용 그레이드 사전", "모바일 카드 뷰로 한눈에 보는\n소재 DB · 원가 · 인증", "RoHS·FDA·UL94 V-0·친환경 필터 & 오프라인 동작", True),
+        ("phone-06-material-db.png", "21종 상용 그레이드 사전", "모바일 카드 뷰로 한눈에 보는\n소재 DB · 건조 조건 · 인증", "RoHS·FDA·UL94 V-0·친환경 필터 & 오프라인 동작", True),
     ],
     "en": [
-        ("phone-01-inverse-recommend.png", "Simple Feel · Pro Engine", "Set Target Feel,\nGet Optimal Blends Instantly", "Live real-world equivalents & ASTM/ISO lab units", False),
-        ("phone-02-pareto-tradeoff.png", "Pareto Frontier Trade-off", "Balance Performance, Cost\n& Carbon Footprint Visually", "Tap any non-dominated solution to inspect trade-offs", True),
-        ("phone-03-mixer-bom.png", "Mix Lab & Factory Metrics", "Volume-Fraction Halpin-Tsai\n& Readiness Score", "Melt flow, shrinkage, thermal k, BOM CSV & PDF report", False),
+        ("phone-01-inverse-recommend.png", "Easy & Pro Dual-Mode", "Answer 3 Everyday Questions,\nGet Optimal Blends Instantly", "3-Step Guided Finder, 10 Product Presets & Piece Cost", False),
+        ("phone-02-pareto-tradeoff.png", "3 Smart Picks & Pareto", "Compare Best Match, Value\n& Low-CO₂ Trade-offs Live", "Base-resin Pin/Lock, Fiber Cap & Pareto Frontier", True),
+        ("phone-03-mixer-bom.png", "CAE Curves & Molding Specs", "wt%/vol%, Hopper Drying,\nMD/TD Warpage & Curves", "Stress-Strain & Heat-Stiffness curves + 2-Tier PDF", False),
         ("phone-04-montecarlo-cpk.png", "1,000-Batch Quality Check", "Verify Pass Rate, PPM &\nCpk Before Factory Runs", "Distribution histogram & Tornado sensitivity ranking", True),
         ("phone-05-ml-doe.png", "AI Lab Calibration & DOE", "Train on Lab Data &\nPlan Next 5 Specimens", "Physics-informed GP (95% CI ±σ) & Bayesian Mixture DOE", False),
-        ("phone-06-material-db.png", "21 Commercial TDS Grades", "Offline Material Library\nwith Cost & Certifications", "RoHS, REACH, FDA, UL94 V-0 & Eco-Bio filters built in", True),
+        ("phone-06-material-db.png", "21 Commercial TDS Grades", "Offline Material Library\nwith Cost & Drying Specs", "RoHS, REACH, FDA, UL94 V-0 & Eco-Bio filters built in", True),
     ],
 }
 
@@ -354,14 +354,17 @@ def generate_locale(browser, lang: str, out_dir: Path):
 
         mp.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; }")
 
-        # Seed sample ML data + 2 saved versions so tabs 4 & 5 look rich
+        # Seed sample ML data + 2 saved versions + active 3-step guided wizard in Easy mode
         mp.evaluate("""() => {
           loadSampleLabData();
           quickSaveVersion();
           applyPreset('drone_frame');
           loadSelectedCandToMixer();
           quickSaveVersion();
-          applyPreset('phone_case');
+          setUserMode('easy', true);
+          selectWizardOption('useCase', 'drop');
+          selectWizardOption('feel', 'flex_tough');
+          selectWizardOption('priority', 'balanced');
           switchTab('recommend');
           window.scrollTo(0, 0);
           window.dispatchEvent(new Event('scroll'));
@@ -371,13 +374,13 @@ def generate_locale(browser, lang: str, out_dir: Path):
         mp.evaluate(set_theme_js, ["light", lang])
         mp.wait_for_timeout(300)
 
-        # Shot 1: Inverse Design top (Light) with floating live-match bar
+        # Shot 1: Easy Mode 3-Step Guided Wizard + Presets + Floating Piece-Cost Live Bar (Light)
         mp.evaluate("() => { window.scrollTo(0, 0); window.dispatchEvent(new Event('scroll')); }")
         mp.wait_for_timeout(150)
         raw_m1 = tmp / "m1.png"
         mp.screenshot(path=str(raw_m1))
 
-        # Shot 2: Pareto Trade-off & Candidate Cards (Dark)
+        # Shot 2: Pareto Trade-off Curve & Selected Breakdown (Dark)
         mp.evaluate(set_theme_js, ["dark", lang])
         mp.evaluate("""() => {
           const d = document.getElementById('drawer-pareto');
@@ -391,12 +394,16 @@ def generate_locale(browser, lang: str, out_dir: Path):
         raw_m2 = tmp / "m2.png"
         mp.screenshot(path=str(raw_m2))
 
-        # Shot 3: Mixer Lab Radar + KPIs + Compliance (Light)
-        mp.evaluate("() => { switchTab('mixer'); }")
+        # Shot 3: Pro Mode Mixer Lab KPIs + Full Stress-Strain Behavior Curve (Light)
+        mp.evaluate("""() => {
+          setUserMode('pro', true);
+          switchTab('mixer');
+          setBehaviorCurveTab('ss');
+        }""")
         mp.evaluate(set_theme_js, ["light", lang])
         mp.evaluate("""() => {
-          const card = document.getElementById('mix-radar-container').closest('.surface');
-          const y = card.getBoundingClientRect().top + window.scrollY - 12;
+          const el = document.getElementById('mix-kpi-grid');
+          const y = el.getBoundingClientRect().top + window.scrollY - 12;
           window.scrollTo(0, y);
         }""")
         mp.wait_for_timeout(200)
@@ -464,9 +471,13 @@ def generate_locale(browser, lang: str, out_dir: Path):
         dp.wait_for_timeout(400)
         dp.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; }")
 
+        # Desktop 01: Easy Mode 3-Step Guided Wizard + 3 Smart Picks Trio (Light)
         dp.evaluate("""() => {
           loadSampleLabData();
-          applyPreset('phone_case');
+          setUserMode('easy', true);
+          selectWizardOption('useCase', 'drop');
+          selectWizardOption('feel', 'hard_tough');
+          selectWizardOption('priority', 'balanced');
           switchTab('recommend');
           window.scrollTo(0, 0);
         }""")
@@ -475,7 +486,13 @@ def generate_locale(browser, lang: str, out_dir: Path):
         dp.screenshot(path=str(out_dir / "desktop-01-inverse-pareto-light.png"))
         print(f"[{lang}] Created desktop-01-inverse-pareto-light.png (1920x1080)")
 
-        dp.evaluate("() => { switchTab('mixer'); window.scrollTo(0, 0); }")
+        # Desktop 02: Pro Mode Mix Lab with wt%/vol%, Piece Cost, Pre-Drying, MD/TD & Full Stress-Strain Curve (Dark)
+        dp.evaluate("""() => {
+          setUserMode('pro', true);
+          switchTab('mixer');
+          setBehaviorCurveTab('ss');
+          window.scrollTo(0, 128);
+        }""")
         dp.evaluate(set_theme_js, ["dark", lang])
         dp.wait_for_timeout(300)
         dp.screenshot(path=str(out_dir / "desktop-02-mixer-bom-dark.png"))
