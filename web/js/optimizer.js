@@ -1,6 +1,13 @@
 (function (global) {
   const MatSim = (global.MatSim = global.MatSim || {});
 
+  function getMinPinShare(mat) {
+    if (!mat) return 0.15;
+    if (mat.category === 'matrix' || mat.category === 'elastomer') return 0.25;
+    if (mat.category === 'fiber') return 0.08;
+    return 0.02;
+  }
+
   function evaluateCandidate(items, target, weights, opts, fastMode) {
     const sim = MatSim.simulateBlend(items, opts.processCond, false, fastMode);
     let wSum = 0;
@@ -32,8 +39,37 @@
         if (!sim.compliance[opts.requiredCompliance[i]]) penalty += 26;
       }
     }
+    if (opts.pinnedMaterialId) {
+      let pinW = 0;
+      let pinMat = null;
+      for (let i = 0; i < sim.items.length; i++) {
+        if (sim.items[i].id === opts.pinnedMaterialId) {
+          pinW = sim.items[i].weight;
+          pinMat = sim.items[i].mat;
+          break;
+        }
+      }
+      if (!pinMat) pinMat = MatSim.getMaterialById(opts.pinnedMaterialId);
+      const minShare = getMinPinShare(pinMat);
+      if (pinW <= 0) {
+        penalty += 95;
+      } else if (pinW + 1e-4 < minShare) {
+        penalty += (minShare - pinW) * 180;
+      }
+    }
+    if (opts.maxFiberPct > 0) {
+      let fibW = 0;
+      for (let i = 0; i < sim.items.length; i++) {
+        if (sim.items[i].mat.category === 'fiber') fibW += sim.items[i].weight;
+      }
+      const cap = opts.maxFiberPct / 100;
+      if (fibW > cap + 0.004) {
+        penalty += 34 + (fibW - cap) * 165;
+      }
+    }
     if (opts.costPriority) {
-      penalty += Math.min(10, (sim.cost / 45000) * 6);
+      const effCost = opts.partVolumeCm3 > 0 ? sim.cost * (sim.density / 1.15) : sim.cost;
+      penalty += Math.min(11, (effCost / 45000) * 6.5);
     }
     if (opts.co2Priority) {
       penalty += Math.min(9, (sim.co2 / 12) * 5);
@@ -50,6 +86,10 @@
     for (let i = 0; i < curW.length; i++) s += curW[i];
     for (let i = 0; i < curW.length; i++) curW[i] /= s;
 
+    const pinId = opts.pinnedMaterialId || '';
+    const pinMat = pinId ? MatSim.getMaterialById(pinId) : null;
+    const minPinPct = pinMat ? Math.round(getMinPinShare(pinMat) * 100) : 0;
+
     const toItems = (arr) => ids.map((id, i) => ({ id, weight: arr[i] }));
     let best = evaluateCandidate(toItems(curW), target, weights, opts, true);
 
@@ -64,7 +104,8 @@
         for (let i = 0; i < ids.length; i++) {
           for (let j = 0; j < ids.length; j++) {
             if (i === j) continue;
-            if (curW[j] - step < 0.02) continue;
+            const floorJ = ids[j] === pinId ? minPinPct / 100 : 0.02;
+            if (curW[j] - step < floorJ - 1e-6) continue;
             const nextW = curW.slice();
             nextW[i] += step;
             nextW[j] -= step;
@@ -104,12 +145,51 @@
 
     let pairs = ids
       .map((id, i) => ({ id, pct: Math.round(curW[i] * 100) }))
-      .filter((x) => x.pct >= 2)
+      .filter((x) => x.pct >= 2 || x.id === pinId)
       .sort((a, b) => b.pct - a.pct);
 
     if (pairs.length === 0) pairs = [{ id: ids[0], pct: 100 }];
     const total = pairs.reduce((a, b) => a + b.pct, 0);
     pairs[0].pct += 100 - total;
+
+    // Strictly enforce integer pinned minimum share & max fiber cap after rounding
+    if (pinId) {
+      const pinEntry = pairs.find((p) => p.id === pinId);
+      if (pinEntry && pinEntry.pct < minPinPct && pairs.length > 1) {
+        const need = minPinPct - pinEntry.pct;
+        const donor = pairs.find((p) => p.id !== pinId && p.pct > need + 2);
+        if (donor) {
+          donor.pct -= need;
+          pinEntry.pct += need;
+        }
+      }
+    }
+    if (opts.maxFiberPct > 0) {
+      let fibSum = 0;
+      for (let i = 0; i < pairs.length; i++) {
+        const m = MatSim.getMaterialById(pairs[i].id);
+        if (m && m.category === 'fiber') fibSum += pairs[i].pct;
+      }
+      if (fibSum > opts.maxFiberPct) {
+        let excess = fibSum - opts.maxFiberPct;
+        const receiver = pairs.find((p) => {
+          const m = MatSim.getMaterialById(p.id);
+          return m && m.category !== 'fiber';
+        });
+        if (receiver) {
+          for (let i = pairs.length - 1; i >= 0 && excess > 0; i--) {
+            const m = MatSim.getMaterialById(pairs[i].id);
+            if (m && m.category === 'fiber') {
+              const cut = Math.min(excess, Math.max(0, pairs[i].pct - 2));
+              pairs[i].pct -= cut;
+              receiver.pct += cut;
+              excess -= cut;
+            }
+          }
+        }
+      }
+    }
+    pairs = pairs.filter((p) => p.pct >= 1).sort((a, b) => b.pct - a.pct);
 
     // Final full-detail evaluation (with localized synergies, warnings, and diagnostics)
     const finalEval = evaluateCandidate(
@@ -152,13 +232,184 @@
     );
   }
 
+  function selectDecisionTrio(allRefined, selected, partVolCm3) {
+    const tr = (ko, en) => (MatSim.tr ? MatSim.tr(ko, en) : ko);
+    if (!selected || selected.length === 0) return [];
+    const vol = Math.max(1, Number(partVolCm3) || 35);
+    const pieceCost = (c) => (vol * c.sim.density / 1000) * c.sim.cost;
+
+    const best = selected[0];
+    const trio = [
+      {
+        roleId: 'best',
+        roleTitle: tr('최적 균형 1위', 'Best Overall Match'),
+        roleSub: tr('원하는 감촉과 성능 목표에 가장 가까운 배합', 'Closest feel & performance to your goal'),
+        cand: best
+      }
+    ];
+
+    const pool = (allRefined && allRefined.length ? allRefined : selected).filter((c) => c.key !== best.key);
+    if (pool.length === 0) return trio;
+
+    const viable = pool.filter((c) => c.matchScore >= Math.max(56, best.matchScore - 16));
+    const budgetPool = viable.length ? viable : pool;
+    const budget = budgetPool.slice().sort((a, b) => pieceCost(a) - pieceCost(b))[0];
+    if (budget) {
+      const savePct = Math.round((1 - pieceCost(budget) / Math.max(1, pieceCost(best))) * 100);
+      trio.push({
+        roleId: 'budget',
+        roleTitle: tr('가성비 · 저원가 픽', 'Budget / Value Pick'),
+        roleSub: savePct > 4
+          ? tr(`1위 대비 부품 원가 ${savePct}% 절감`, `${savePct}% lower part material cost vs. #1`)
+          : tr('합리적인 단가의 대안 레시피', 'Cost-effective alternative formulation'),
+        cand: budget
+      });
+    }
+
+    const remPool = (viable.length > 1 ? viable : pool).filter((c) => !trio.some((t) => t.cand.key === c.key));
+    if (remPool.length > 0) {
+      const ecoCand = remPool
+        .filter((c) => c.sim.co2 <= best.sim.co2 * 0.82 || c.sim.compliance.ECO)
+        .sort((a, b) => a.sim.co2 - b.sim.co2)[0];
+      if (ecoCand) {
+        trio.push({
+          roleId: 'eco',
+          roleTitle: tr('친환경 · 저탄소 픽', 'Eco / Low-CO₂ Pick'),
+          roleSub: tr(`탄소 배출 ${ecoCand.sim.co2} kgCO₂e (친환경 ${ecoCand.sim.ecoRatio}%)`, `${ecoCand.sim.co2} kgCO₂e carbon (${ecoCand.sim.ecoRatio}% eco)`),
+          cand: ecoCand
+        });
+      } else {
+        const lightCand = remPool
+          .filter((c) => c.sim.density < best.sim.density - 0.05)
+          .sort((a, b) => a.sim.density - b.sim.density)[0];
+        if (lightCand) {
+          trio.push({
+            roleId: 'light',
+            roleTitle: tr('초경량 픽', 'Lightest Weight Pick'),
+            roleSub: tr(`밀도 ${lightCand.sim.density.toFixed(2)} g/cm³로 부품 무게 최소화`, `Lighter ${lightCand.sim.density.toFixed(2)} g/cm³ part weight`),
+            cand: lightCand
+          });
+        } else {
+          const easyCand = remPool.slice().sort((a, b) => (b.sim.readinessScore + b.matchScore * 0.4) - (a.sim.readinessScore + a.matchScore * 0.4))[0];
+          trio.push({
+            roleId: 'ready',
+            roleTitle: tr('양산 안정성 픽', 'Easy-Molding Pick'),
+            roleSub: tr(`양산 준비도 ${easyCand.sim.readinessScore}/100 · 흐름성 우수`, `Readiness ${easyCand.sim.readinessScore}/100 · smooth molding`),
+            cand: easyCand
+          });
+        }
+      }
+    }
+    return trio;
+  }
+
+  function detectTargetConflicts(target, weights, opts) {
+    const tr = (ko, en) => (MatSim.tr ? MatSim.tr(ko, en) : ko);
+    const conflicts = [];
+    const w = weights || {};
+    const t = target || {};
+    const o = opts || {};
+
+    // 1. Stiffness vs. Flexibility physical trade-off
+    if ((w.stiffness || 0) > 0 && (w.flexibility || 0) > 0 && t.stiffness >= 74 && t.flexibility >= 68) {
+      conflicts.push({
+        id: 'stiff_vs_flex',
+        title: tr('물리적 상충: "금속급 뻣뻣함"과 "고무급 잘 휘어짐"이 동시에 높습니다', 'Physical Trade-off: High Stiffness & High Flexibility set together'),
+        desc: tr(
+          '강성이 12 GPa 이상(점수 74↑)인 고강성 복합재는 분자 사슬과 강화섬유가 단단히 고정되어 고무처럼 크게 늘어날 수 없습니다.',
+          'Materials as rigid as metal or drill housings (Stiffness ≥74) lock polymer chains with fibers, so they cannot stretch like soft rubber (Flexibility ≥68) at the same time.'
+        ),
+        fixes: [
+          {
+            label: tr('강인·유연 균형 (스포츠 보호대급)', 'Balance for Tough Flex (Armor)'),
+            patch: { targets: { stiffness: 58, flexibility: 64 } }
+          },
+          {
+            label: tr('고강성 프레임 우선 (유연성 낮춤)', 'Keep Rigid Frame (Lower Flex)'),
+            patch: { targets: { flexibility: 26 }, weights: { flexibility: 1 } }
+          }
+        ]
+      });
+    }
+
+    // 2. Ultra-high Stiffness/Heat vs. Commodity Cost Cap
+    if (
+      o.maxCost > 0 &&
+      o.maxCost <= 6000 &&
+      (((w.stiffness || 0) > 0 && t.stiffness >= 82) || ((w.thermal || 0) > 0 && t.thermal >= 78))
+    ) {
+      conflicts.push({
+        id: 'spec_vs_budget',
+        title: tr('예산 상충: 6,000원/kg 이하 원료로는 항공급 강성·초고내열 달성이 어렵습니다', 'Budget Conflict: ≤ ₩6,000/kg cap blocks metal-stiff / >240°C resins'),
+        desc: tr(
+          '6,000원/kg 이하 범용 수지(PP, ABS, 유리섬유 복합재)는 약 12 GPa · 160°C가 한계이며, 그 이상은 탄소섬유·PA66·PEEK가 필요합니다.',
+          'Commodity plastics under ₩6,000/kg (PP, ABS, PP+GF) max out near ~12 GPa and ~160°C. Higher specs need Carbon Fiber, PA66, or PEEK.'
+        ),
+        fixes: [
+          {
+            label: tr('단가 상한 35,000원/kg으로 완화', 'Raise Cap to ≤ ₩35,000/kg'),
+            patch: { maxCost: 35000 }
+          },
+          {
+            label: tr('가성비 유리섬유(PP+GF) 수준으로 조정', 'Fit Budget PP+Glass Spec'),
+            patch: { targets: { stiffness: Math.min(t.stiffness, 74), thermal: Math.min(t.thermal, 66) } }
+          }
+        ]
+      });
+    }
+
+    // 3. Mandatory 60%+ Bio-ECO vs. High Heat (>220°C)
+    if (Array.isArray(o.requiredCompliance) && o.requiredCompliance.includes('ECO') && (w.thermal || 0) > 0 && t.thermal >= 72) {
+      conflicts.push({
+        id: 'eco_vs_heat',
+        title: tr('소재 한계: 친환경 바이오·재생(ECO 60%↑) 원료는 220°C 이상 고열에서 연화됩니다', 'Material Limit: 60%+ Bio/Recycled (ECO) plastics soften above ~160°C'),
+        desc: tr(
+          '식물성 PLA, 바이오 나노섬유(CNF), 재생 rPP는 친환경성이 뛰어나지만 내열 한계가 60~155°C 수준입니다.',
+          'Bio-derived PLA, Bio-CNF, and recycled rPP offer ultra-low carbon but have heat limits between 60°C and 155°C.'
+        ),
+        fixes: [
+          {
+            label: tr('ECO 필수 해제 + 저탄소 우선 적용', 'Unlock ECO Rule (Prefer Low CO₂)'),
+            patch: { removeCompliance: 'ECO', co2Priority: true }
+          },
+          {
+            label: tr('내열 목표를 150°C(점수 52)로 조정', 'Lower Heat Target to ~150°C'),
+            patch: { targets: { thermal: 52 } }
+          }
+        ]
+      });
+    }
+
+    // 4. Metal Stiffness vs. Water-Floating Density
+    if (conflicts.length < 2 && (w.stiffness || 0) > 0 && (w.lightweight || 0) > 0 && t.stiffness >= 84 && t.lightweight >= 88) {
+      conflicts.push({
+        id: 'stiff_vs_float',
+        title: tr('밀도 상충: 금속급 강성을 내려면 강화섬유가 들어가 물에 뜨는 밀도(0.9 g/cm³)보다 무거워집니다', 'Weight Trade-off: Metal-level stiffness requires fibers heavier than water'),
+        desc: tr(
+          '탄소섬유 복합재(밀도 ~1.25 g/cm³)도 알루미늄의 절반 무게로 매우 가볍지만, 순수 PP(0.90 g/cm³)보다는 밀도가 높습니다.',
+          'Carbon-fiber composites (~1.25 g/cm³) are half the weight of aluminum, though denser than unreinforced floating PP (0.90 g/cm³).'
+        ),
+        fixes: [
+          {
+            label: tr('카본 초경량 복합재 수준(점수 74)으로 조정', 'Set Weight to Carbon-Composite Level'),
+            patch: { targets: { lightweight: 74 } }
+          }
+        ]
+      });
+    }
+
+    return conflicts.slice(0, 2);
+  }
+
   function recommendFormulations(target, weights, opts) {
     const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
     let evalCount = 0;
+    const pinId = opts.pinnedMaterialId || '';
+    const pinMat = pinId ? MatSim.getMaterialById(pinId) : null;
     const allowedCats = opts.allowedCats || ['matrix', 'elastomer', 'fiber', 'additive'];
-    const allowed = MatSim.MATERIALS.filter((m) => allowedCats.includes(m.category));
+    const allowed = MatSim.MATERIALS.filter((m) => allowedCats.includes(m.category) || (pinMat && m.id === pinMat.id));
     if (allowed.length === 0) {
-      return { results: [], allRefined: [], evalCount: 0, elapsedMs: 0 };
+      return { results: [], trio: [], allRefined: [], evalCount: 0, elapsedMs: 0 };
     }
 
     const pool = [];
@@ -166,17 +417,20 @@
     // 1. Single materials
     for (let i = 0; i < allowed.length; i++) {
       const m = allowed[i];
+      if (pinMat && m.id !== pinMat.id) continue;
+      if (opts.maxFiberPct > 0 && opts.maxFiberPct < 100 && m.category === 'fiber') continue;
       const res = evaluateCandidate([{ id: m.id, weight: 100 }], target, weights, opts, true);
       evalCount++;
       pool.push({ ids: [m.id], initW: [1], loss: res.loss, cost: res.sim.cost, co2: res.sim.co2, density: res.sim.density, rmse: res.rmse });
     }
 
-    // 2. All 2-material pairs
+    // 2. All 2-material pairs (filtered to include pinned material when active)
     const pairRatios = [0.05, 0.15, 0.25, 0.35, 0.50, 0.65, 0.75, 0.85, 0.95];
     const topPairs = [];
     if ((opts.maxMaterials || 3) >= 2) {
       for (let i = 0; i < allowed.length; i++) {
         for (let j = i + 1; j < allowed.length; j++) {
+          if (pinMat && allowed[i].id !== pinMat.id && allowed[j].id !== pinMat.id) continue;
           let bestPair = null;
           for (let ri = 0; ri < pairRatios.length; ri++) {
             const r = pairRatios[ri];
@@ -231,6 +485,7 @@
           const m = allowed[mi];
           if (pair.ids.includes(m.id)) continue;
           const tIds = [pair.ids[0], pair.ids[1], m.id];
+          if (pinMat && !tIds.includes(pinMat.id)) continue;
           const tKey = tIds.slice().sort().join('+');
           if (seenTri.has(tKey)) continue;
           seenTri.add(tKey);
@@ -279,6 +534,7 @@
           const m = allowed[mi];
           if (tri.ids.includes(m.id)) continue;
           const qIds = [...tri.ids, m.id];
+          if (pinMat && !qIds.includes(pinMat.id)) continue;
           const qKey = qIds.slice().sort().join('+');
           if (seenQuad.has(qKey)) continue;
           seenQuad.add(qKey);
@@ -389,9 +645,11 @@
       });
     }
 
+    const trio = selectDecisionTrio(refined, selected, opts.partVolumeCm3);
     const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();
     return {
       results: selected,
+      trio,
       allRefined: refined,
       evalCount,
       elapsedMs: Math.round(t1 - t0)
@@ -481,6 +739,8 @@
 
   MatSim.evaluateCandidate = evaluateCandidate;
   MatSim.explainBlend = explainBlend;
+  MatSim.selectDecisionTrio = selectDecisionTrio;
+  MatSim.detectTargetConflicts = detectTargetConflicts;
   MatSim.recommendFormulations = recommendFormulations;
   MatSim.PARETO_MODES = PARETO_MODES;
   MatSim.computeParetoFront = computeParetoFront;

@@ -281,9 +281,151 @@
     `;
   }
 
+  function renderStressStrainSVG(curves) {
+    if (!curves || !curves.ssPoints || curves.ssPoints.length < 2) return '';
+    const W = 468;
+    const H = 206;
+    const padL = 58;
+    const padR = 18;
+    const padT = 24;
+    const padB = 36;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const pts = curves.ssPoints;
+    const maxX = Math.max(1, pts[pts.length - 1].strain * 1.08);
+    const maxY = Math.max(5, Math.max(...pts.map((p) => p.stress)) * 1.15);
+
+    const sx = (v) => padL + (v / maxX) * plotW;
+    const sy = (v) => padT + plotH - (v / maxY) * plotH;
+
+    let grid = '';
+    for (let i = 0; i <= 4; i++) {
+      const gx = padL + (plotW * i) / 4;
+      const gy = padT + (plotH * i) / 4;
+      const vx = (maxX * i) / 4;
+      const vy = maxY - (maxY * i) / 4;
+      grid += `<line x1="${gx.toFixed(1)}" y1="${padT}" x2="${gx.toFixed(1)}" y2="${padT + plotH}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" />`;
+      grid += `<line x1="${padL}" y1="${gy.toFixed(1)}" x2="${padL + plotW}" y2="${gy.toFixed(1)}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" />`;
+      grid += `<text x="${gx.toFixed(1)}" y="${H - 20}" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">${vx >= 20 ? Math.round(vx) : vx.toFixed(1)}%</text>`;
+      grid += `<text x="${padL - 7}" y="${(gy + 3.5).toFixed(1)}" text-anchor="end" fill="var(--muted-foreground)" font-size="11">${Math.round(vy)}</text>`;
+    }
+
+    const linePts = pts.map((p) => `${sx(p.strain).toFixed(1)},${sy(p.stress).toFixed(1)}`).join(' ');
+    const last = pts[pts.length - 1];
+    const areaPts = `${padL.toFixed(1)},${(padT + plotH).toFixed(1)} ${linePts} ${sx(last.strain).toFixed(1)},${(padT + plotH).toFixed(1)}`;
+
+    let yieldMarker = '';
+    if (curves.mode === 'ductile' && curves.yieldStrain < last.strain * 0.85) {
+      const yx = sx(curves.yieldStrain).toFixed(1);
+      const yy = sy(curves.yieldStress).toFixed(1);
+      yieldMarker = `
+        <line x1="${yx}" y1="${yy}" x2="${yx}" y2="${padT + plotH}" stroke="var(--chart-3)" stroke-width="1.2" stroke-dasharray="3,3" />
+        <circle cx="${yx}" cy="${yy}" r="3.5" fill="var(--chart-3)" stroke="var(--card)" stroke-width="1.2" />
+        <text x="${yx}" y="${Math.max(padT + 11, Number(yy) - 6)}" text-anchor="middle" fill="var(--chart-3)" font-size="10.5" font-weight="700">${tr('항복', 'Yield')}</text>
+      `;
+    }
+
+    const bx = sx(last.strain).toFixed(1);
+    const by = sy(last.stress).toFixed(1);
+    const modeLabel = curves.mode === 'brittle'
+      ? tr('갑자기 부러짐 (취성)', 'Snaps Suddenly (Brittle)')
+      : curves.mode === 'elastomer'
+        ? tr('고무처럼 길게 늘어남 (탄성)', 'Stretches Far (Elastic)')
+        : tr('휘어진 뒤 버팀 (연성)', 'Bends Safely (Ductile)');
+
+    return `
+      <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto select-none" role="img" aria-label="${tr('응력-변형률 거동 곡선', 'Stress-Strain Behavior Curve')}">
+        <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="var(--background)" rx="6" />
+        ${grid}
+        <polygon points="${areaPts}" fill="var(--chart-1)" fill-opacity="0.15" />
+        <polyline points="${linePts}" fill="none" stroke="var(--chart-1)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        ${yieldMarker}
+        <circle cx="${bx}" cy="${by}" r="4.2" fill="var(--chart-2)" stroke="var(--card)" stroke-width="1.5">
+          <title>${tr('파단점', 'Break')}: ${curves.breakPct}% / ${Math.round(last.stress)} MPa</title>
+        </circle>
+        <text x="${Math.min(padL + plotW - 18, Number(bx))}" y="${Math.max(padT + 12, Number(by) - 7)}" text-anchor="end" fill="var(--chart-2)" font-size="10.5" font-weight="700">${tr('파단', 'Break')} ${curves.breakPct}%</text>
+        <text x="${padL + 6}" y="${padT - 7}" text-anchor="start" fill="var(--primary)" font-size="11" font-weight="700">${modeLabel}</text>
+        <text x="${padL + plotW}" y="${padT - 7}" text-anchor="end" fill="var(--muted-foreground)" font-size="10.5">E=${curves.E_GPa} GPa · UTS=${curves.utsMPa} MPa</text>
+        <text x="${padL + plotW / 2}" y="${H - 4}" text-anchor="middle" fill="var(--foreground)" font-size="11" font-weight="600">${tr('늘어남 · 변형률 (%)', 'Stretch / Strain (%)')}</text>
+        <text x="13" y="${padT + plotH / 2}" text-anchor="middle" fill="var(--foreground)" font-size="11" font-weight="600" transform="rotate(-90 13 ${padT + plotH / 2})">${tr('응력 (MPa)', 'Stress (MPa)')}</text>
+      </svg>
+    `;
+  }
+
+  function renderTempModulusSVG(curves) {
+    if (!curves || !curves.tempPoints || curves.tempPoints.length < 2) return '';
+    const W = 468;
+    const H = 206;
+    const padL = 58;
+    const padR = 18;
+    const padT = 24;
+    const padB = 36;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const minT = -40;
+    const maxT = 220;
+    const maxY = 125;
+
+    const sx = (t) => padL + ((t - minT) / (maxT - minT)) * plotW;
+    const sy = (pct) => padT + plotH - (MatSim.clamp(pct, 0, maxY) / maxY) * plotH;
+
+    const xTicks = [-40, 25, 100, 160, 220];
+    const yTicks = [0, 50, 100];
+    let grid = '';
+    for (const xt of xTicks) {
+      const gx = sx(xt).toFixed(1);
+      grid += `<line x1="${gx}" y1="${padT}" x2="${gx}" y2="${padT + plotH}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" />`;
+      grid += `<text x="${gx}" y="${H - 20}" text-anchor="middle" fill="var(--muted-foreground)" font-size="11">${xt}°C</text>`;
+    }
+    for (const yt of yTicks) {
+      const gy = sy(yt).toFixed(1);
+      grid += `<line x1="${padL}" y1="${gy}" x2="${padL + plotW}" y2="${gy}" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,3" />`;
+      grid += `<text x="${padL - 7}" y="${(Number(gy) + 3.5).toFixed(1)}" text-anchor="end" fill="var(--muted-foreground)" font-size="11">${yt}%</text>`;
+    }
+
+    const pts = curves.tempPoints;
+    const linePts = pts.map((p) => `${sx(p.tempC).toFixed(1)},${sy(p.retentionPct).toFixed(1)}`).join(' ');
+    const areaPts = `${sx(minT).toFixed(1)},${(padT + plotH).toFixed(1)} ${linePts} ${sx(maxT).toFixed(1)},${(padT + plotH).toFixed(1)}`;
+
+    const amb = MatSim.clamp(curves.ambientTemp, minT, maxT);
+    const ambX = sx(amb).toFixed(1);
+    const ambMarker = `
+      <line x1="${ambX}" y1="${padT}" x2="${ambX}" y2="${padT + plotH}" stroke="var(--chart-3)" stroke-width="1.5" stroke-dasharray="4,3" />
+      <text x="${ambX}" y="${padT + 12}" text-anchor="${amb > 165 ? 'end' : 'start'}" dx="${amb > 165 ? -4 : 4}" fill="var(--chart-3)" font-size="10.5" font-weight="700">${tr('사용', 'Use')} ${curves.ambientTemp}°C</text>
+    `;
+
+    let hdtMarker = '';
+    if (curves.hdtC <= maxT) {
+      const hx = sx(curves.hdtC).toFixed(1);
+      hdtMarker = `
+        <line x1="${hx}" y1="${padT}" x2="${hx}" y2="${padT + plotH}" stroke="var(--warning)" stroke-width="1.8" stroke-dasharray="4,2" />
+        <text x="${hx}" y="${padT + 26}" text-anchor="${curves.hdtC > 160 ? 'end' : 'start'}" dx="${curves.hdtC > 160 ? -4 : 4}" fill="var(--warning)" font-size="10.5" font-weight="700">HDT ${curves.hdtC}°C</text>
+      `;
+    }
+
+    return `
+      <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto select-none" role="img" aria-label="${tr('온도별 강성 유지율 곡선', 'Temperature vs. Stiffness Retention Curve')}">
+        <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="var(--background)" rx="6" />
+        ${grid}
+        <polygon points="${areaPts}" fill="var(--chart-1)" fill-opacity="0.14" />
+        <polyline points="${linePts}" fill="none" stroke="var(--chart-1)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+        ${ambMarker}
+        ${hdtMarker}
+        <text x="${padL + 6}" y="${padT - 7}" text-anchor="start" fill="var(--primary)" font-size="11" font-weight="700">${tr('안전 연속 사용', 'Safe Continuous')} ≤ ${curves.safeMaxC}°C</text>
+        <text x="${padL + plotW}" y="${padT - 7}" text-anchor="end" fill="var(--muted-foreground)" font-size="10.5">${tr('열변형 HDT', 'Softening HDT')} ${curves.hdtC}°C</text>
+        <text x="${padL + plotW / 2}" y="${H - 4}" text-anchor="middle" fill="var(--foreground)" font-size="11" font-weight="600">${tr('주변 · 사용 온도 (°C)', 'Operating Temperature (°C)')}</text>
+        <text x="13" y="${padT + plotH / 2}" text-anchor="middle" fill="var(--foreground)" font-size="11" font-weight="600" transform="rotate(-90 13 ${padT + plotH / 2})">${tr('강성 유지율 (%)', 'Stiffness Kept (%)')}</text>
+      </svg>
+    `;
+  }
+
   MatSim.renderStackedBar = renderStackedBar;
   MatSim.renderRadarSVG = renderRadarSVG;
   MatSim.renderParetoSVG = renderParetoSVG;
   MatSim.renderHistogramSVG = renderHistogramSVG;
   MatSim.renderTornadoSVG = renderTornadoSVG;
+  MatSim.renderStressStrainSVG = renderStressStrainSVG;
+  MatSim.renderTempModulusSVG = renderTempModulusSVG;
 })(window);

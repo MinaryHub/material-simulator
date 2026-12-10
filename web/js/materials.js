@@ -379,47 +379,99 @@
     {
       id: 'phone_case',
       name: '스마트폰 보호 케이스', nameEn: 'Phone Protective Case',
-      desc: '표면 경도 + 높은 유연성·충격흡수 + 경량',
+      desc: '표면 긁힘 저항 + 낙하 충격흡수 + 가벼움',
+      descEn: 'Scratch-resistant surface + high drop flex + light',
+      partVolumeCm3: 24,
       targets: { hardness: 58, stiffness: 38, flexibility: 74, tensile: 48, thermal: 50, lightweight: 84 },
       weights: { hardness: 2, stiffness: 1, flexibility: 3, tensile: 1, thermal: 0, lightweight: 2 },
       compliance: ['RoHS']
     },
     {
+      id: 'dyson_bin',
+      name: '투명 청소기 먼지통', nameEn: 'Clear Vacuum Dust Bin',
+      desc: '단단하고 충격에 절대 안 깨지는 외장',
+      descEn: 'Rigid, crystal-tough & shatter-proof housing',
+      partVolumeCm3: 180,
+      targets: { hardness: 71, stiffness: 58, flexibility: 52, tensile: 55, thermal: 62, lightweight: 79 },
+      weights: { hardness: 2, stiffness: 2, flexibility: 2, tensile: 2, thermal: 1, lightweight: 1 },
+      compliance: ['RoHS']
+    },
+    {
+      id: 'power_drill',
+      name: '전동드릴 하우징', nameEn: 'Power Drill Housing',
+      desc: '높은 강성 + 낙하 충격 저항 + 내열 내구성',
+      descEn: 'High stiffness + drop toughness + motor heat safety',
+      partVolumeCm3: 145,
+      targets: { hardness: 78, stiffness: 76, flexibility: 34, tensile: 74, thermal: 76, lightweight: 68 },
+      weights: { hardness: 2, stiffness: 3, flexibility: 2, tensile: 3, thermal: 2, lightweight: 1 },
+      compliance: ['RoHS']
+    },
+    {
+      id: 'luggage_shell',
+      name: '여행용 하드 캐리어', nameEn: 'Hard Suitcase Shell',
+      desc: '초경량 + 찌그러져도 복원되는 고충격 탄성',
+      descEn: 'Ultralight + dent-rebounding impact toughness',
+      partVolumeCm3: 1650,
+      targets: { hardness: 62, stiffness: 50, flexibility: 66, tensile: 52, thermal: 48, lightweight: 89 },
+      weights: { hardness: 2, stiffness: 2, flexibility: 3, tensile: 2, thermal: 0, lightweight: 3 },
+      compliance: ['RoHS']
+    },
+    {
       id: 'drone_frame',
       name: '초경량 드론 프레임', nameEn: 'Ultralight Drone Frame',
-      desc: '극강의 강성·인장강도 + 높은 경량성',
+      desc: '금속 대체급 강성·인장강도 + 초경량',
+      descEn: 'Metal-like stiffness & pull strength + ultralight',
+      partVolumeCm3: 65,
       targets: { hardness: 84, stiffness: 90, flexibility: 18, tensile: 88, thermal: 75, lightweight: 72 },
       weights: { hardness: 2, stiffness: 3, flexibility: 1, tensile: 3, thermal: 1, lightweight: 3 },
       compliance: ['RoHS']
     },
     {
       id: 'wearable_strap',
-      name: '피부친화 웨어러블 스트랩', nameEn: 'Skin-Safe Wearable Strap',
-      desc: 'FDA 안전 + 부드러운 유연성 + 고내열',
+      name: '피부안전 워치 스트랩', nameEn: 'Skin-Safe Watch Strap',
+      desc: 'FDA 피부안전 + 부드러운 착용감 + 내한/내열',
+      descEn: 'FDA skin-safe + soft wrist comfort + sweat/heat proof',
+      partVolumeCm3: 14,
       targets: { hardness: 32, stiffness: 16, flexibility: 90, tensile: 32, thermal: 78, lightweight: 82 },
       weights: { hardness: 2, stiffness: 2, flexibility: 3, tensile: 1, thermal: 2, lightweight: 2 },
       compliance: ['FDA']
     },
     {
+      id: 'kitchen_spatula',
+      name: '오븐용 조리 주걱', nameEn: 'Oven Kitchen Spatula',
+      desc: 'FDA 식품안전 + 220°C 고내열 + 유연한 끝단',
+      descEn: 'FDA food-safe + 220°C cooking heat + flexible tip',
+      partVolumeCm3: 38,
+      targets: { hardness: 38, stiffness: 22, flexibility: 86, tensile: 34, thermal: 84, lightweight: 80 },
+      weights: { hardness: 1, stiffness: 1, flexibility: 3, tensile: 1, thermal: 3, lightweight: 1 },
+      compliance: ['FDA']
+    },
+    {
       id: 'auto_housing',
-      name: '자동차 엔진룸 난연 하우징', nameEn: 'Automotive FR Housing',
-      desc: 'UL94 V-0 난연 + 고내열 + 높은 경도·강성',
+      name: '엔진룸 난연 커넥터', nameEn: 'Under-Hood FR Connector',
+      desc: 'UL94 V-0 난연 + 240°C 고내열 + 치수 안정성',
+      descEn: 'UL94 V-0 flame-safe + high heat + low shrinkage',
+      partVolumeCm3: 28,
       targets: { hardness: 80, stiffness: 76, flexibility: 30, tensile: 72, thermal: 84, lightweight: 60 },
       weights: { hardness: 2, stiffness: 3, flexibility: 1, tensile: 2, thermal: 3, lightweight: 1 },
       compliance: ['RoHS', 'UL94-V0']
     },
     {
       id: 'flex_armor',
-      name: '유연 방호 기어', nameEn: 'Flexible Protective Gear',
-      desc: '높은 인장강도 + 유연성 양립 (강인화 복합재)',
+      name: '스포츠 보호대 기어', nameEn: 'Sport Protective Gear',
+      desc: '높은 인장강도 + 유연한 굴곡 양립',
+      descEn: 'High tear strength + flexible body-contour fit',
+      partVolumeCm3: 95,
       targets: { hardness: 62, stiffness: 58, flexibility: 62, tensile: 76, thermal: 68, lightweight: 78 },
       weights: { hardness: 1, stiffness: 2, flexibility: 3, tensile: 3, thermal: 1, lightweight: 2 },
       compliance: ['RoHS']
     },
     {
       id: 'eco_packaging',
-      name: 'ESG 초저탄소 친환경 부품', nameEn: 'ESG Low-Carbon Bio Part',
-      desc: '친환경/PCR·바이오 원료 + 저탄소 + 균형 물성',
+      name: '초저탄소 친환경 케이스', nameEn: 'Low-Carbon Eco Case',
+      desc: '바이오·재생 원료 60%↑ + 저탄소 + 균형 강도',
+      descEn: '60%+ Bio/Recycled content + ultra-low CO₂',
+      partVolumeCm3: 45,
       targets: { hardness: 64, stiffness: 62, flexibility: 44, tensile: 52, thermal: 44, lightweight: 80 },
       weights: { hardness: 2, stiffness: 2, flexibility: 2, tensile: 2, thermal: 1, lightweight: 2 },
       compliance: ['ECO']
@@ -551,33 +603,133 @@
     return tr('고무 범퍼 · 충격 흡수재급', 'Rubber bumper / shock absorber');
   }
 
-  // Commercial-grade processing & thermal constants per material ID
+  // Commercial-grade processing, drying, crystallinity & thermal constants per material ID
   const EXTRA_SPEC = {
-    epoxy:          { kTherm: 0.22, shrinkPct: 0.45, flowScore: 76 },
-    pc:             { kTherm: 0.20, shrinkPct: 0.60, flowScore: 62 },
-    abs:            { kTherm: 0.18, shrinkPct: 0.55, flowScore: 84 },
-    pp:             { kTherm: 0.16, shrinkPct: 1.55, flowScore: 92 },
-    rpp:            { kTherm: 0.16, shrinkPct: 1.60, flowScore: 86 },
-    pa66:           { kTherm: 0.25, shrinkPct: 1.45, flowScore: 78 },
-    peek:           { kTherm: 0.25, shrinkPct: 1.15, flowScore: 46 },
-    pla:            { kTherm: 0.13, shrinkPct: 0.40, flowScore: 88 },
-    petg:           { kTherm: 0.20, shrinkPct: 0.45, flowScore: 80 },
-    tpu:            { kTherm: 0.19, shrinkPct: 0.85, flowScore: 74 },
-    silicone:       { kTherm: 0.24, shrinkPct: 2.20, flowScore: 68 },
-    epdm:           { kTherm: 0.26, shrinkPct: 1.80, flowScore: 64 },
-    cf:             { kTherm: 9.50, shrinkPct: 0.05, flowScore: 22, conductive: true },
-    gf:             { kTherm: 1.10, shrinkPct: 0.10, flowScore: 30 },
-    aramid:         { kTherm: 0.04, shrinkPct: 0.08, flowScore: 24 },
-    cnf:            { kTherm: 0.45, shrinkPct: 0.20, flowScore: 34 },
-    silica:         { kTherm: 1.40, shrinkPct: 0.05, flowScore: 28 },
-    graphene:       { kTherm: 180.0, shrinkPct: 0.02, flowScore: 18, conductive: true },
-    plasticizer:    { kTherm: 0.15, shrinkPct: 0.90, flowScore: 98 },
-    fr_ath:         { kTherm: 0.85, shrinkPct: 0.25, flowScore: 42 },
-    compatibilizer: { kTherm: 0.18, shrinkPct: 0.80, flowScore: 90 }
+    epoxy:          { kTherm: 0.22, shrinkPct: 0.45, flowScore: 76, dryTemp: 0,   dryHours: 0, crystalline: false },
+    pc:             { kTherm: 0.20, shrinkPct: 0.60, flowScore: 62, dryTemp: 120, dryHours: 4, crystalline: false },
+    abs:            { kTherm: 0.18, shrinkPct: 0.55, flowScore: 84, dryTemp: 80,  dryHours: 3, crystalline: false },
+    pp:             { kTherm: 0.16, shrinkPct: 1.55, flowScore: 92, dryTemp: 0,   dryHours: 0, crystalline: true },
+    rpp:            { kTherm: 0.16, shrinkPct: 1.60, flowScore: 86, dryTemp: 70,  dryHours: 2, crystalline: true },
+    pa66:           { kTherm: 0.25, shrinkPct: 1.45, flowScore: 78, dryTemp: 80,  dryHours: 5, crystalline: true },
+    peek:           { kTherm: 0.25, shrinkPct: 1.15, flowScore: 46, dryTemp: 150, dryHours: 3, crystalline: true },
+    pla:            { kTherm: 0.13, shrinkPct: 0.40, flowScore: 88, dryTemp: 55,  dryHours: 4, crystalline: true },
+    petg:           { kTherm: 0.20, shrinkPct: 0.45, flowScore: 80, dryTemp: 65,  dryHours: 4, crystalline: false },
+    tpu:            { kTherm: 0.19, shrinkPct: 0.85, flowScore: 74, dryTemp: 90,  dryHours: 4, crystalline: false },
+    silicone:       { kTherm: 0.24, shrinkPct: 2.20, flowScore: 68, dryTemp: 0,   dryHours: 0, crystalline: false },
+    epdm:           { kTherm: 0.26, shrinkPct: 1.80, flowScore: 64, dryTemp: 0,   dryHours: 0, crystalline: false },
+    cf:             { kTherm: 9.50, shrinkPct: 0.05, flowScore: 22, dryTemp: 0,   dryHours: 0, crystalline: false, conductive: true },
+    gf:             { kTherm: 1.10, shrinkPct: 0.10, flowScore: 30, dryTemp: 0,   dryHours: 0, crystalline: false },
+    aramid:         { kTherm: 0.04, shrinkPct: 0.08, flowScore: 24, dryTemp: 100, dryHours: 3, crystalline: false },
+    cnf:            { kTherm: 0.45, shrinkPct: 0.20, flowScore: 34, dryTemp: 80,  dryHours: 4, crystalline: false },
+    silica:         { kTherm: 1.40, shrinkPct: 0.05, flowScore: 28, dryTemp: 0,   dryHours: 0, crystalline: false },
+    graphene:       { kTherm: 180.0, shrinkPct: 0.02, flowScore: 18, dryTemp: 0,  dryHours: 0, crystalline: false, conductive: true },
+    plasticizer:    { kTherm: 0.15, shrinkPct: 0.90, flowScore: 98, dryTemp: 0,   dryHours: 0, crystalline: false },
+    fr_ath:         { kTherm: 0.85, shrinkPct: 0.25, flowScore: 42, dryTemp: 0,   dryHours: 0, crystalline: false },
+    compatibilizer: { kTherm: 0.18, shrinkPct: 0.80, flowScore: 90, dryTemp: 0,   dryHours: 0, crystalline: false }
   };
 
+  // 3-Step Beginner Guided Wizard Configuration
+  const WIZARD_STEPS = {
+    useCase: [
+      { id: 'indoor', label: '실내 외장·케이스', labelEn: 'Indoor Case / Body' },
+      { id: 'drop',   label: '낙하·충격 보호',   labelEn: 'Drop & Impact Gear' },
+      { id: 'skin',   label: '피부·식품 접촉',   labelEn: 'Skin / Food Safe' },
+      { id: 'heat',   label: '고온·전장·난연',   labelEn: 'High Heat / Flame' },
+      { id: 'frame',  label: '초경량 구조 프레임', labelEn: 'Structural Frame' }
+    ],
+    feel: [
+      { id: 'soft',        label: '고무처럼 말랑함',     labelEn: 'Soft like Rubber' },
+      { id: 'flex_tough',  label: '유연하고 질김',       labelEn: 'Bendy & Tough' },
+      { id: 'hard_tough',  label: '단단하고 안 깨짐',    labelEn: 'Hard & Shatter-Proof' },
+      { id: 'metal_stiff', label: '금속처럼 안 휘어짐',  labelEn: 'Rigid like Metal' }
+    ],
+    priority: [
+      { id: 'balanced', label: '성능·원가 균형', labelEn: 'Balanced' },
+      { id: 'low_cost', label: '최저 원가',      labelEn: 'Lowest Cost' },
+      { id: 'lightest', label: '최소 무게',      labelEn: 'Lightest Weight' },
+      { id: 'eco',      label: '친환경·저탄소',  labelEn: 'Eco / Low CO₂' }
+    ]
+  };
+
+  function computeWizardProfile(ans) {
+    const use = (ans && ans.useCase) || 'drop';
+    const feel = (ans && ans.feel) || 'hard_tough';
+    const prio = (ans && ans.priority) || 'balanced';
+
+    // Base feel profiles (calibrated to real achievable composite combinations)
+    const feelMap = {
+      soft:        { targets: { hardness: 30, stiffness: 15, flexibility: 90, tensile: 30, thermal: 56, lightweight: 82 }, weights: { hardness: 2, stiffness: 2, flexibility: 3, tensile: 1, thermal: 1, lightweight: 2 } },
+      flex_tough:  { targets: { hardness: 54, stiffness: 40, flexibility: 74, tensile: 50, thermal: 52, lightweight: 84 }, weights: { hardness: 2, stiffness: 1, flexibility: 3, tensile: 2, thermal: 1, lightweight: 2 } },
+      hard_tough:  { targets: { hardness: 70, stiffness: 60, flexibility: 48, tensile: 58, thermal: 60, lightweight: 78 }, weights: { hardness: 2, stiffness: 2, flexibility: 2, tensile: 2, thermal: 1, lightweight: 2 } },
+      metal_stiff: { targets: { hardness: 84, stiffness: 86, flexibility: 20, tensile: 84, thermal: 76, lightweight: 70 }, weights: { hardness: 2, stiffness: 3, flexibility: 1, tensile: 3, thermal: 2, lightweight: 2 } }
+    };
+
+    const base = feelMap[feel] || feelMap.hard_tough;
+    const targets = { ...base.targets };
+    const weights = { ...base.weights };
+    const compliance = ['RoHS'];
+    let partVolumeCm3 = 35;
+    let ambientTemp = 25;
+    let costPriority = false;
+    let co2Priority = false;
+
+    if (use === 'indoor') {
+      partVolumeCm3 = 48;
+      weights.thermal = 0;
+    } else if (use === 'drop') {
+      partVolumeCm3 = 32;
+      targets.flexibility = clamp(targets.flexibility + 8, 22, 92);
+      weights.flexibility = Math.max(weights.flexibility, 2);
+    } else if (use === 'skin') {
+      partVolumeCm3 = 20;
+      if (!compliance.includes('FDA')) compliance.push('FDA');
+      if (feel === 'metal_stiff') {
+        targets.stiffness = 72;
+        targets.tensile = 70;
+      }
+    } else if (use === 'heat') {
+      partVolumeCm3 = 30;
+      targets.thermal = Math.max(targets.thermal, 82);
+      weights.thermal = 3;
+      ambientTemp = 95;
+      if (!compliance.includes('UL94-V0')) compliance.push('UL94-V0');
+    } else if (use === 'frame') {
+      partVolumeCm3 = 70;
+      targets.stiffness = Math.max(targets.stiffness, 78);
+      targets.tensile = Math.max(targets.tensile, 76);
+      targets.lightweight = Math.max(targets.lightweight, 72);
+      weights.stiffness = 3;
+      weights.lightweight = 3;
+    }
+
+    if (prio === 'low_cost') {
+      costPriority = true;
+      targets.stiffness = Math.min(targets.stiffness, 80);
+    } else if (prio === 'lightest') {
+      targets.lightweight = clamp(targets.lightweight + 8, 72, 92);
+      weights.lightweight = 3;
+    } else if (prio === 'eco') {
+      co2Priority = true;
+      if (!compliance.includes('ECO') && use !== 'heat') compliance.push('ECO');
+      if (use !== 'heat') {
+        targets.thermal = Math.min(targets.thermal, 55);
+        targets.stiffness = Math.min(targets.stiffness, 76);
+      }
+    }
+
+    return {
+      targets,
+      weights,
+      compliance,
+      partVolumeCm3,
+      ambientTemp,
+      costPriority,
+      co2Priority
+    };
+  }
+
   const MATERIALS = BASE_MATERIALS.map((m) => {
-    const extra = EXTRA_SPEC[m.id] || { kTherm: 0.20, shrinkPct: 0.70, flowScore: 72 };
+    const extra = EXTRA_SPEC[m.id] || { kTherm: 0.20, shrinkPct: 0.70, flowScore: 72, dryTemp: 0, dryHours: 0, crystalline: false };
     return {
       ...m,
       ...extra,
@@ -616,6 +768,8 @@
   MatSim.getRealWorldExample = getRealWorldExample;
   MatSim.realWorldExample = realWorldExample;
   MatSim.izodExample = izodExample;
+  MatSim.WIZARD_STEPS = WIZARD_STEPS;
+  MatSim.computeWizardProfile = computeWizardProfile;
   MatSim.MATERIALS = MATERIALS;
   MatSim.PRESETS = PRESETS;
   MatSim.SAMPLE_LAB_EXPERIMENTS = SAMPLE_LAB_EXPERIMENTS;

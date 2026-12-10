@@ -173,7 +173,29 @@
       footer_engine: '100% Offline Material Blend Engine',
       guide_title: 'Plain-Language Term & Unit Guide',
       guide_sub: 'Quick everyday explanations of every material property and engineering term used in this app.',
-      guide_close: 'Close'
+      guide_close: 'Close',
+      mode_easy: 'Easy',
+      mode_pro: 'Pro',
+      wiz_title: '3-Step Guided Material Finder',
+      wiz_sub: 'Answer 3 everyday questions to auto-configure feel, safety & budget — or tap a product preset below.',
+      wiz_q1: '1. Where is it used?',
+      wiz_q2: '2. Desired hand feel?',
+      wiz_q3: '3. Top priority?',
+      trio_heading: '3 Smart Picks for Your Goal',
+      pro_bar_title: 'Pro Inverse-Design & Part Costing',
+      lbl_pin_mat: 'Lock Base Material (Pin)',
+      opt_pin_none: 'Auto (Any Material)',
+      lbl_max_fiber: 'Max Fiber Loading',
+      opt_fib_20: '≤ 20% (High flow)',
+      opt_fib_35: '≤ 35% (Standard screw)',
+      opt_fib_50: '≤ 50% (Structural)',
+      lbl_fiber_len: 'Fiber Aspect / Length',
+      fiblen_short: 'Short Fiber (L/d≈20)',
+      fiblen_lft: 'Long Fiber LFT (L/d≈80)',
+      fiblen_cont: 'Continuous UD / Prepreg',
+      lbl_part_vol: 'Part Volume (cm³)',
+      curve_ss_tab: 'Bend vs. Snap Curve',
+      curve_temp_tab: 'Heat Stiffness Curve'
     },
     ko: {
       app_subtitle: '스마트 소재 배합 찾기 · 현실 감촉 비교 · 양산 품질 & AI 랩',
@@ -327,7 +349,29 @@
       footer_engine: '100% 오프라인 소재 배합 시뮬레이터',
       guide_title: '쉬운 용어 · 단위 설명서',
       guide_sub: '앱에 나오는 물성 수치와 공학 용어를 일상 예시로 쉽게 풀어 설명합니다.',
-      guide_close: '닫기'
+      guide_close: '닫기',
+      mode_easy: '초보',
+      mode_pro: '프로',
+      wiz_title: '3단계 쉬운 소재 찾기 가이드',
+      wiz_sub: '일상적인 질문 3개만 고르면 감촉·안전 인증·예산 목표가 자동으로 맞춰집니다.',
+      wiz_q1: '1. 어디에 쓰나요?',
+      wiz_q2: '2. 원하는 손끝 감촉은?',
+      wiz_q3: '3. 가장 중요한 기준은?',
+      trio_heading: '목표 맞춤 3대 핵심 추천',
+      pro_bar_title: '전문가 역설계 제약 · 부품 단가 계산',
+      lbl_pin_mat: '필수 고정 원료 (Pin)',
+      opt_pin_none: '자동 (제한 없음)',
+      lbl_max_fiber: '섬유 함량 상한',
+      opt_fib_20: '20% 이하 (고유동)',
+      opt_fib_35: '35% 이하 (표준 사출)',
+      opt_fib_50: '50% 이하 (고강성)',
+      lbl_fiber_len: '섬유 길이 (L/d)',
+      fiblen_short: '단섬유 (L/d≈20)',
+      fiblen_lft: '장섬유 LFT (L/d≈80)',
+      fiblen_cont: '연속섬유 UD / 프리프레그',
+      lbl_part_vol: '부품 체적 (cm³)',
+      curve_ss_tab: '힘-늘어남 곡선',
+      curve_temp_tab: '온도별 강성 유지율'
     }
   };
 
@@ -367,6 +411,18 @@
       termKo: '충격 저항 (Izod, kJ/m²)',
       descEn: 'How well it survives sudden drops or hits without cracking. Brittle acrylic/PLA is <10, suitcase ABS is ~35–45, and safety-goggle polycarbonate is 60+.',
       descKo: '떨어뜨리거나 부딪혔을 때 깨지지 않는 정도입니다. 아크릴/PLA는 10 미만, 여행용 캐리어(ABS)는 35~45, 안전 고글(PC)은 60 이상입니다.'
+    },
+    {
+      termEn: 'Bend vs. Snap Curve (Stress-Strain)',
+      termKo: '힘-늘어남 곡선 (응력-변형률 · 연성 vs 취성)',
+      descEn: 'Shows how a part fails when overloaded: Brittle materials rise steeply and snap without warning; Ductile plastics yield (bend) safely before breaking; Elastomers stretch far and bounce back.',
+      descKo: '과한 힘을 받았을 때 부품이 어떻게 버티는지 보여줍니다. 취성 소재는 예고 없이 갑자기 부러지고, 연성 플라스틱은 먼저 휘어지며 충격을 흡수하며, 탄성체는 길게 늘어났다 복원됩니다.'
+    },
+    {
+      termEn: 'MD/TD Directional Shrinkage, Warpage & Pre-Drying',
+      termKo: '방향별 수축 편차 (MD/TD 휨) & 호퍼 사전 건조',
+      descEn: 'Fibers align with melt flow (MD), shrinking much less along flow than across flow (TD). A large MD vs. TD gap can twist flat parts (warpage). Hygroscopic resins (PA66, PC, PETG, PLA) must be pre-dried before molding to prevent moisture bubbles.',
+      descKo: '섬유가 수지 흐름 방향(MD)으로 정렬되면 직각 방향(TD)과 수축률 차이가 생겨 평평한 부품이 뒤틀릴(Warpage) 수 있습니다. 또한 수분을 흡수하는 수지(PA66, PC, PETG, PLA)는 성형 전 호퍼 건조를 해야 기포와 강도 저하를 막을 수 있습니다.'
     },
     {
       termEn: 'Pareto Trade-off Curve',

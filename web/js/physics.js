@@ -5,6 +5,7 @@
   const DEFAULT_PROCESS = {
     processType: 'injection',
     orientation: '3d',
+    fiberLength: 'short',
     ambientTemp: 25,
     humidity: 50
   };
@@ -17,9 +18,15 @@
   };
 
   const ORIENTATION_FACTORS = {
-    '3d': { label: '무작위 3D', labelEn: 'Random 3D', k: 0.66, xi: 3.5, fiberBoost: 1.0 },
-    '2d': { label: '평면 2D', labelEn: 'Planar 2D', k: 0.78, xi: 8.0, fiberBoost: 1.25 },
-    '1d': { label: '단방향 1D', labelEn: 'Aligned 1D', k: 0.91, xi: 24.0, fiberBoost: 1.55 }
+    '3d': { label: '무작위 3D', labelEn: 'Random 3D', k: 0.66, xi: 3.5, fiberBoost: 1.0, aniso: 0.25 },
+    '2d': { label: '평면 2D', labelEn: 'Planar 2D', k: 0.78, xi: 8.0, fiberBoost: 1.25, aniso: 0.55 },
+    '1d': { label: '단방향 1D', labelEn: 'Aligned 1D', k: 0.91, xi: 24.0, fiberBoost: 1.55, aniso: 0.92 }
+  };
+
+  const FIBER_LENGTHS = {
+    short:      { label: '단섬유 (L/d≈20)', labelEn: 'Short Fiber (L/d≈20)', xiMul: 1.0, tensBonus: 0,   izodMul: 1.0,  flowPen: 0 },
+    lft:        { label: '장섬유 LFT (L/d≈80)', labelEn: 'Long Fiber LFT (L/d≈80)', xiMul: 2.2, tensBonus: 4.2, izodMul: 1.28, flowPen: 7 },
+    continuous: { label: '연속섬유 UD/직물', labelEn: 'Continuous Fiber', xiMul: 6.5, tensBonus: 9.5, izodMul: 1.45, flowPen: 24 }
   };
 
   const LOG_46000 = Math.log(46000);
@@ -36,6 +43,7 @@
     const proc = processCond || DEFAULT_PROCESS;
     const pType = proc.processType || 'injection';
     const pOri = proc.orientation || '3d';
+    const pFibLen = proc.fiberLength || 'short';
     const ambientTemp = proc.ambientTemp !== undefined ? proc.ambientTemp : 25;
     const humidity = proc.humidity !== undefined ? proc.humidity : 50;
 
@@ -61,6 +69,11 @@
         co2: 0,
         moldability: 0,
         shrinkPct: 0,
+        shrinkMD: 0,
+        shrinkTD: 0,
+        shrinkDiff: 0,
+        warpageRisk: 'low',
+        drying: { needed: false, tempC: 0, hours: 0, text: '' },
         thermalCond: 0,
         esdStatus: 'insulator',
         readinessScore: 0,
@@ -87,7 +100,7 @@
     const lightweight = MatSim.densityToLightweight(density);
 
     let fMatrix = 0, fElastomer = 0, fFiber = 0, fAdditive = 0;
-    let vfFiber = 0, vfBinder = 0;
+    let vfFiber = 0, vfBinder = 0, vfCryst = 0;
     let cost = 0, co2 = 0;
     let linHard = 0, linStiff = 0, invStiff = 0;
     let linFlex = 0, logFlex = 0;
@@ -96,6 +109,7 @@
     let matrixGPaWeighted = 0, matrixVfSum = 0;
     let fiberGPaWeighted = 0, fiberVfSum = 0;
     let kLogSum = 0;
+    let maxDryTemp = 0, maxDryHours = 0;
 
     const byId = Object.create(null);
     const vfById = Object.create(null);
@@ -113,6 +127,7 @@
       if (mat.category === 'matrix') {
         fMatrix += w;
         vfBinder += vf;
+        if (mat.crystalline) vfCryst += vf;
         matrixGPaWeighted += vf * stiffScoreToGPa(mat.props.stiffness);
         matrixVfSum += vf;
       } else if (mat.category === 'elastomer') {
@@ -127,6 +142,11 @@
         fiberVfSum += vf;
       } else {
         fAdditive += w;
+      }
+
+      if (w >= 0.06 && mat.dryTemp > 0) {
+        if (mat.dryTemp > maxDryTemp) maxDryTemp = mat.dryTemp;
+        if (mat.dryHours > maxDryHours) maxDryHours = mat.dryHours;
       }
 
       cost += w * mat.cost;
@@ -153,30 +173,30 @@
     const geoFlex = Math.exp(logFlex);
 
     const ori = ORIENTATION_FACTORS[pOri] || ORIENTATION_FACTORS['3d'];
+    const fibInfo = FIBER_LENGTHS[pFibLen] || FIBER_LENGTHS.short;
     let alphaStiff = ori.k;
-    if (fFiber > 0.05 && fBinder >= 0.25) alphaStiff = Math.min(0.94, ori.k + 0.08);
+    if (fFiber > 0.05 && fBinder >= 0.25) alphaStiff = Math.min(0.96, ori.k + 0.08);
     if (fElastomer > 0.45) alphaStiff = 0.50;
 
-    // 2. True Volume-Fraction Halpin-Tsai Micromechanics for Stiffness
+    // 2. True Volume-Fraction Halpin-Tsai Micromechanics (with Fiber Aspect Ratio L/d)
     let stiffness = alphaStiff * linStiff + (1 - alphaStiff) * reussStiff;
     if (fiberVfSum >= 0.03 && matrixVfSum >= 0.20) {
       const Em = matrixGPaWeighted / matrixVfSum;
       const Ef = fiberGPaWeighted / fiberVfSum;
       const ratio = Ef / Math.max(0.005, Em);
-      const xi = ori.xi;
+      const xi = ori.xi * fibInfo.xiMul;
       const eta = (ratio - 1) / (ratio + xi);
       const vfEff = clamp(fiberVfSum / (fiberVfSum + matrixVfSum), 0.01, 0.72);
       const Ec = Em * ((1 + xi * eta * vfEff) / Math.max(0.08, 1 - eta * vfEff));
       const htScore = gpaToStiffScore(Ec);
-      // Blend true Halpin-Tsai score with Voigt-Reuss baseline for smooth continuity across additives
-      stiffness = 0.65 * htScore + 0.35 * stiffness;
+      stiffness = 0.68 * htScore + 0.32 * stiffness;
     }
 
     let hardness = linHard;
     let flexibility = 0.62 * linFlex + 0.38 * geoFlex;
-    let tensile = linTens;
+    let tensile = linTens + (fFiber >= 0.06 ? fibInfo.tensBonus * Math.min(1, fFiber / 0.25) : 0);
     let thermal = linTherm;
-    let izod = linIzod;
+    let izod = linIzod * (fFiber >= 0.06 ? fibInfo.izodMul : 1.0);
 
     // Fiber embrittlement at high volume fraction
     if (fFiber > 0.30) {
@@ -197,6 +217,18 @@
     let warnCount = 0;
     let compatAdvice = null;
     const oriLabel = fastMode ? '' : tr(ori.label, ori.labelEn);
+
+    if (fFiber >= 0.06 && pFibLen === 'continuous' && (pType === 'injection' || pType === 'extrusion')) {
+      warnCount++;
+      if (!fastMode) {
+        warnings.push(
+          tr(
+            '연속섬유는 일반 사출/압출 스크류 성형이 불가능합니다 — 압축/프리프레그 공정 또는 장섬유(LFT)를 선택하세요.',
+            'Continuous fibers cannot run in standard screw injection/extrusion — switch to Compression/Prepreg or LFT pellets.'
+          )
+        );
+      }
+    }
 
     // 3. Nonlinear Synergies & Phase/Processing Diagnostics
     if (fFiber >= 0.08 && fFiber <= 0.65 && fBinder >= 0.30) {
@@ -469,12 +501,49 @@
       }
     }
 
-    // 6. Commercial Production Metrics: Melt Flowability, Shrinkage, Thermal Conductivity, ESD & Readiness Score
+    // 6. Commercial Production Metrics: Melt Flowability, Anisotropic MD/TD Shrinkage, Warpage, Drying, Thermal, ESD & Readiness
     const fillerLoad = vfFiber + fAdditive * 0.7;
-    const viscosityDrag = Math.pow(Math.max(0, fillerLoad), 1.35) * 48;
-    const moldability = Math.round(clamp(flowBase - viscosityDrag + (wPlastic * 22) - (windowMismatch ? 18 : 0), 12, 99));
-    const shrinkFactor = 1 - Math.min(0.72, vfFiber * 1.45);
-    const shrinkPct = +clamp(shrinkBase * shrinkFactor, 0.04, 2.4).toFixed(2);
+    const viscosityDrag = Math.pow(Math.max(0, fillerLoad), 1.35) * 48 + (fFiber >= 0.06 ? fibInfo.flowPen : 0);
+    const moldability = Math.round(clamp(flowBase - viscosityDrag + (wPlastic * 22) - (windowMismatch ? 18 : 0), 10, 99));
+
+    // Anisotropic shrinkage (MD = Melt Flow Direction, TD = Transverse Direction)
+    const mdSupp = 1 - Math.min(0.84, vfFiber * (1.25 + ori.aniso * 1.1));
+    const tdSupp = 1 - Math.min(0.46, vfFiber * (0.65 - ori.aniso * 0.25));
+    const crystAniso = 1 + (vfCryst * 0.14);
+    const shrinkMD = +clamp(shrinkBase * mdSupp, 0.03, 2.4).toFixed(2);
+    const shrinkTD = +clamp(shrinkBase * tdSupp * (vfFiber >= 0.04 ? crystAniso : 1.02), 0.04, 2.5).toFixed(2);
+    const shrinkPct = +((shrinkMD + shrinkTD) / 2).toFixed(2);
+    const shrinkDiff = +Math.abs(shrinkTD - shrinkMD).toFixed(2);
+    const warpageRisk = (shrinkDiff >= 0.50 || shrinkPct >= 1.65)
+      ? 'high'
+      : (shrinkDiff >= 0.26 || shrinkPct >= 1.18)
+        ? 'medium'
+        : 'low';
+
+    if (!fastMode && warpageRisk === 'high' && vfFiber >= 0.08) {
+      warnings.push(
+        tr(
+          `방향별 수축률 편차(MD ${shrinkMD}% vs TD ${shrinkTD}%)가 커서 사출 후 휨(Warpage) 변형 주의가 필요합니다.`,
+          `High directional shrinkage gap (MD ${shrinkMD}% vs TD ${shrinkTD}%) — design balanced gates/ribs to prevent warpage.`
+        )
+      );
+    }
+
+    // Pre-drying hopper prescription (cap drying temp safely below lowest binder melt start)
+    const safeDryTemp = maxDryTemp > 0 ? Math.min(maxDryTemp, Math.max(55, procMin - 45)) : 0;
+    const drying = safeDryTemp > 0
+      ? {
+          needed: true,
+          tempC: safeDryTemp,
+          hours: maxDryHours,
+          text: fastMode ? '' : `${safeDryTemp}°C · ${maxDryHours}h`
+        }
+      : {
+          needed: false,
+          tempC: 0,
+          hours: 0,
+          text: fastMode ? '' : tr('건조 불필요', 'No drying needed')
+        };
 
     // Percolation thermal & electrical conductivity for Carbon Fiber / Graphene
     const vfCF = vfById.cf || 0;
@@ -490,9 +559,10 @@
         : 'insulator';
 
     const flowGap = Math.max(0, pMod.flowReq - moldability);
+    const warpPen = warpageRisk === 'high' ? 6 : warpageRisk === 'medium' ? 2 : 0;
     const readinessScore = Math.round(
       clamp(
-        98 - warnCount * 16 - flowGap * 0.75 - (windowMismatch ? 12 : 0) - (humidity > 75 && moistureFactor > 0.35 ? 6 : 0),
+        98 - warnCount * 16 - flowGap * 0.75 - warpPen - (windowMismatch ? 12 : 0) - (humidity > 75 && moistureFactor > 0.35 ? 6 : 0),
         15,
         99
       )
@@ -538,6 +608,11 @@
       ecoRatio: Math.round(ecoRatio * 100),
       moldability,
       shrinkPct,
+      shrinkMD,
+      shrinkTD,
+      shrinkDiff,
+      warpageRisk,
+      drying,
       thermalCond,
       esdStatus,
       readinessScore,
@@ -564,9 +639,102 @@
     return base;
   }
 
+  // Generate Engineering Stress-Strain & Temperature-Modulus Behavior Curves
+  function computeBehaviorCurves(sim, processCond) {
+    const clamp = MatSim.clamp;
+    const p = (sim && sim.props) || { stiffness: 50, tensile: 50, flexibility: 50, thermal: 50 };
+    const E_GPa = stiffScoreToGPa(p.stiffness);
+    const utsMPa = 5 * Math.pow(700, clamp(p.tensile, 0, 100) / 100);
+    const breakPct = 0.5 * Math.pow(1300, clamp(p.flexibility, 0, 100) / 100);
+    const hdtC = Math.round(40 + clamp(p.thermal, 0, 100) * 2.8);
+
+    // 1. Stress-Strain Curve (25 points)
+    let mode = 'ductile';
+    if (breakPct < 7.5) mode = 'brittle';
+    else if (breakPct > 85 && E_GPa < 0.45) mode = 'elastomer';
+
+    const ssPoints = [];
+    const steps = 24;
+    let yieldStrain = breakPct;
+    let yieldStress = utsMPa;
+
+    if (mode === 'brittle') {
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const eps = +(u * breakPct).toFixed(2);
+        const sig = +(utsMPa * (1.22 * u - 0.22 * u * u)).toFixed(1);
+        ssPoints.push({ strain: eps, stress: Math.max(0, sig) });
+      }
+    } else if (mode === 'elastomer') {
+      yieldStrain = +(breakPct * 0.25).toFixed(1);
+      yieldStress = +(utsMPa * 0.34).toFixed(1);
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const eps = +(u * breakPct).toFixed(1);
+        // Hyperelastic S-curve (initial compliance -> plateau -> chain-locking upturn)
+        const sCurve = 0.35 * (1 - Math.exp(-4.2 * u)) + 0.65 * Math.pow(u, 2.15);
+        ssPoints.push({ strain: eps, stress: +(utsMPa * sCurve).toFixed(1) });
+      }
+    } else {
+      // Ductile engineering plastic (elastic ramp -> yield knee -> plastic draw -> break)
+      yieldStrain = +clamp(Math.min(breakPct * 0.22, (utsMPa / Math.max(80, E_GPa * 1000)) * 100 * 1.45), 1.6, 7.5).toFixed(2);
+      yieldStress = +(utsMPa * 0.92).toFixed(1);
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const eps = +(u * breakPct).toFixed(2);
+        let sig;
+        if (eps <= yieldStrain) {
+          const r = eps / Math.max(0.1, yieldStrain);
+          sig = yieldStress * Math.sin((r * Math.PI) / 2);
+        } else {
+          const r = (eps - yieldStrain) / Math.max(0.1, breakPct - yieldStrain);
+          const dip = yieldStress * (1 - 0.06 * Math.sin(Math.min(1, r * 2.5) * Math.PI));
+          sig = dip + (utsMPa - yieldStress) * Math.pow(r, 1.3);
+        }
+        ssPoints.push({ strain: eps, stress: +Math.max(0, sig).toFixed(1) });
+      }
+    }
+
+    // 2. Temperature vs Stiffness Retention Curve (-40°C to 220°C)
+    const vfFiber = sim && sim.items ? sim.items.reduce((a, it) => a + (it.mat.category === 'fiber' ? (it.volFrac || 0) : 0), 0) : 0;
+    const residualFloor = clamp(0.08 + vfFiber * 0.85, 0.08, 0.52);
+    const steepness = vfFiber >= 0.08 ? 22 : 14;
+    const tempPoints = [];
+    for (let t = -40; t <= 220; t += 10) {
+      let factor;
+      if (t <= 25) {
+        factor = 1 + ((25 - t) / 65) * 0.14;
+      } else {
+        const sig = 1 / (1 + Math.exp((t - hdtC) / steepness));
+        const sig25 = 1 / (1 + Math.exp((25 - hdtC) / steepness));
+        const normSig = clamp(sig / Math.max(0.1, sig25), 0, 1);
+        factor = residualFloor + (1 - residualFloor) * normSig;
+      }
+      const modGPa = +(E_GPa * factor).toFixed(3);
+      const retPct = Math.round(clamp(factor * 100, 5, 120));
+      tempPoints.push({ tempC: t, modulusGPa: modGPa, retentionPct: retPct });
+    }
+
+    return {
+      mode,
+      E_GPa: +E_GPa.toFixed(2),
+      utsMPa: Math.round(utsMPa),
+      breakPct: breakPct < 15 ? +breakPct.toFixed(1) : Math.round(breakPct),
+      yieldStrain,
+      yieldStress,
+      ssPoints,
+      hdtC,
+      safeMaxC: Math.max(35, Math.round(hdtC * 0.86)),
+      ambientTemp: (processCond && processCond.ambientTemp !== undefined) ? processCond.ambientTemp : 25,
+      tempPoints
+    };
+  }
+
   MatSim.DEFAULT_PROCESS = DEFAULT_PROCESS;
   MatSim.PROCESS_TYPES = PROCESS_TYPES;
   MatSim.ORIENTATION_FACTORS = ORIENTATION_FACTORS;
+  MatSim.FIBER_LENGTHS = FIBER_LENGTHS;
   MatSim.simulatePhysicsRaw = simulatePhysicsRaw;
   MatSim.simulateBlend = simulateBlend;
+  MatSim.computeBehaviorCurves = computeBehaviorCurves;
 })(window);
