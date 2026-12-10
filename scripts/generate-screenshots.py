@@ -2,7 +2,7 @@
 """
 Generate store-ready Korean (screenshots/) and English (screenshots/en/) screenshots
 for Google Play, Microsoft Store, macOS, Linux, and GitHub.
-Captures live rendered screens of MatLab Sim Pro v2.3.0 via Playwright Chromium.
+Captures live rendered screens of MatLab Sim Pro v2.6.0 via Playwright Chromium.
 """
 import base64
 import shutil
@@ -306,19 +306,21 @@ def compose_feature_graphic(page, raw_img_1: Path, raw_img_2: Path, out_path: Pa
 PROMO_SPECS = {
     "ko": [
         ("phone-01-inverse-recommend.png", "초보 · 프로 듀얼 모드", "질문 3개만 고르면\n최적 소재·개당 원가 즉시 추천", "3단계 쉬운 가이드 · 일상 제품 10종 · ASTM 단위 지원", False),
-        ("phone-02-pareto-tradeoff.png", "3대 핵심 픽 & 파레토 곡선", "최적 균형 · 가성비 · 친환경\n파레토 곡선으로 한눈에 비교", "원료 고정(Pin) 역설계 · 부품 1개 원가(₩/개) 비교", True),
+        ("phone-02-pareto-tradeoff.png", "3대 핵심 픽 & 현실 감촉", "최적 균형 · 가성비 · 친환경\n3가지 추천안을 한눈에 비교", "부품 1개당 중량(g)·원가(₩/개) 및 일상 제품 감촉 매핑", True),
         ("phone-03-mixer-bom.png", "CAE 거동 곡선 · 사출 진단", "wt%/vol% · 사전 건조 ·\nMD/TD 수축률 & 거동 곡선", "응력-변형률(취성/연성) · 온도별 강성 · 2단계 PDF", False),
         ("phone-04-montecarlo-cpk.png", "Monte Carlo 양산 안정성", "1,000회 가상 양산으로\n합격률 · PPM · Cpk 검증", "분포 히스토그램과 원료 민감도 토네이도 차트", True),
         ("phone-05-ml-doe.png", "AI 실측 보정 · 실험 추천", "실측 데이터로 AI 보정하고\n다음 시편 실험까지 설계", "95% 신뢰구간(±σ) 표시 · 베이지안 Mixture DOE", False),
         ("phone-06-material-db.png", "21종 상용 그레이드 사전", "모바일 카드 뷰로 한눈에 보는\n소재 DB · 건조 조건 · 인증", "RoHS·FDA·UL94 V-0·친환경 필터 & 오프라인 동작", True),
+        ("phone-07-pro-pinning-conflict.png", "프로 역설계 · 상충 코치", "베이스 수지 고정(Pin) · 섬유 상한\n물리적 상충 원클릭 자동 보정", "PA66/PP 고정 역산 · LFT 장섬유 · 상충 코칭 버튼", False),
     ],
     "en": [
         ("phone-01-inverse-recommend.png", "Easy & Pro Dual-Mode", "Answer 3 Everyday Questions,\nGet Optimal Blends Instantly", "3-Step Guided Finder, 10 Product Presets & Piece Cost", False),
-        ("phone-02-pareto-tradeoff.png", "3 Smart Picks & Pareto", "Compare Best Match, Value\n& Low-CO₂ Trade-offs Live", "Base-resin Pin/Lock, Fiber Cap & Pareto Frontier", True),
+        ("phone-02-pareto-tradeoff.png", "3 Smart Picks & Piece Cost", "Compare Best Match, Value\n& Low-CO₂ Picks Side by Side", "Live per-part cost (₩/ea), weight (g) & feel benchmarks", True),
         ("phone-03-mixer-bom.png", "CAE Curves & Molding Specs", "wt%/vol%, Hopper Drying,\nMD/TD Warpage & Curves", "Stress-Strain & Heat-Stiffness curves + 2-Tier PDF", False),
         ("phone-04-montecarlo-cpk.png", "1,000-Batch Quality Check", "Verify Pass Rate, PPM &\nCpk Before Factory Runs", "Distribution histogram & Tornado sensitivity ranking", True),
         ("phone-05-ml-doe.png", "AI Lab Calibration & DOE", "Train on Lab Data &\nPlan Next 5 Specimens", "Physics-informed GP (95% CI ±σ) & Bayesian Mixture DOE", False),
         ("phone-06-material-db.png", "21 Commercial TDS Grades", "Offline Material Library\nwith Cost & Drying Specs", "RoHS, REACH, FDA, UL94 V-0 & Eco-Bio filters built in", True),
+        ("phone-07-pro-pinning-conflict.png", "Pro Pinning & Smart Coach", "Lock Base Resin, Cap Fiber %\n& Auto-Fix Target Conflicts", "PA66/PP Pinning, LFT L/d≈80 & 1-click Conflict Coach", False),
     ],
 }
 
@@ -380,22 +382,49 @@ def generate_locale(browser, lang: str, out_dir: Path):
         raw_m1 = tmp / "m1.png"
         mp.screenshot(path=str(raw_m1))
 
-        # Shot 2: Pareto Trade-off Curve & Selected Breakdown (Dark)
+        # Shot 2: Easy Mode 3 Smart Picks Trio (Best Match | Budget | Eco) + Selected Breakdown (Dark)
         mp.evaluate(set_theme_js, ["dark", lang])
         mp.evaluate("""() => {
-          const d = document.getElementById('drawer-pareto');
-          if (d) d.open = true;
-          const card = document.getElementById('pareto-chart-wrap').closest('.surface');
-          const y = card.getBoundingClientRect().top + window.scrollY - 12;
+          const el = document.getElementById('easy-trio-section');
+          const y = el.getBoundingClientRect().top + window.scrollY - 12;
           window.scrollTo(0, y);
           window.dispatchEvent(new Event('scroll'));
+          const bar = document.getElementById('mobile-live-bar');
+          if (bar) bar.classList.add('hidden');
         }""")
         mp.wait_for_timeout(200)
         raw_m2 = tmp / "m2.png"
         mp.screenshot(path=str(raw_m2))
 
+        # Shot 7: Pro Mode Base-Resin Pinning + Fiber Cap + LFT + Physical Conflict Coach (Light)
+        mp.evaluate("""() => {
+          setUserMode('pro', true);
+          switchTab('recommend');
+          const pin = document.getElementById('opt-pin-mat');
+          const fib = document.getElementById('opt-max-fiber');
+          const flen = document.getElementById('proc-fiber-len');
+          if (pin) pin.value = 'pa66';
+          if (fib) fib.value = '35';
+          if (flen) flen.value = 'lft';
+          updateProcessCond();
+          updateProConstraints();
+          setPartVolume(65);
+          setTarget('stiffness', 86);
+          setTarget('flexibility', 78);
+          runOptimization();
+          window.scrollTo(0, 0);
+          const bar = document.getElementById('mobile-live-bar');
+          if (bar) bar.style.display = 'none';
+        }""")
+        mp.evaluate(set_theme_js, ["light", lang])
+        mp.wait_for_timeout(200)
+        raw_m7 = tmp / "m7.png"
+        mp.screenshot(path=str(raw_m7))
+
         # Shot 3: Pro Mode Mixer Lab KPIs + Full Stress-Strain Behavior Curve (Light)
         mp.evaluate("""() => {
+          const bar = document.getElementById('mobile-live-bar');
+          if (bar) bar.style.display = '';
           setUserMode('pro', true);
           switchTab('mixer');
           setBehaviorCurveTab('ss');
@@ -429,7 +458,7 @@ def generate_locale(browser, lang: str, out_dir: Path):
         raw_m5 = tmp / "m5.png"
         mp.screenshot(path=str(raw_m5))
 
-        # Shot 6: Commercial Material DB Mobile Cards (Dark)
+        # Shot 6: Commercial Material DB Mobile Cards with Drying Specs (Dark)
         mp.evaluate("() => { switchTab('library'); window.scrollTo(0, 0); }")
         mp.evaluate(set_theme_js, ["dark", lang])
         mp.wait_for_timeout(200)
@@ -439,12 +468,12 @@ def generate_locale(browser, lang: str, out_dir: Path):
         m_ctx.close()
 
         # ------------------------------------------------------------------
-        # 2. COMPOSE 6 GOOGLE PLAY PHONE PROMO SCREENSHOTS (1080x1920)
+        # 2. COMPOSE 7 GOOGLE PLAY PHONE PROMO SCREENSHOTS (1080x1920)
         # ------------------------------------------------------------------
         comp_ctx = browser.new_context(viewport={"width": 1080, "height": 1920}, device_scale_factor=1)
         cp = comp_ctx.new_page()
 
-        raw_imgs = [raw_m1, raw_m2, raw_m3, raw_m4, raw_m5, raw_m6]
+        raw_imgs = [raw_m1, raw_m2, raw_m3, raw_m4, raw_m5, raw_m6, raw_m7]
         for raw_p, (fname, badge, title, sub, dark_bg) in zip(raw_imgs, PROMO_SPECS[lang]):
             compose_phone_promo(
                 cp,
@@ -463,15 +492,15 @@ def generate_locale(browser, lang: str, out_dir: Path):
         comp_ctx.close()
 
         # ------------------------------------------------------------------
-        # 3. CAPTURE 4 DESKTOP / TABLET SCREENSHOTS (1920x1080)
+        # 3. CAPTURE 5 DESKTOP / TABLET SCREENSHOTS (1600x900 @ 1.2x = 1920x1080)
         # ------------------------------------------------------------------
-        d_ctx = browser.new_context(viewport={"width": 1280, "height": 720}, device_scale_factor=1.5)
+        d_ctx = browser.new_context(viewport={"width": 1600, "height": 900}, device_scale_factor=1.2)
         dp = d_ctx.new_page()
         dp.goto(url, wait_until="networkidle")
         dp.wait_for_timeout(400)
         dp.evaluate("() => { document.documentElement.style.scrollBehavior = 'auto'; }")
 
-        # Desktop 01: Easy Mode 3-Step Guided Wizard + 3 Smart Picks Trio (Light)
+        # Desktop 01: Easy Mode 3-Step Guided Wizard + 3 Smart Picks Trio + Breakdown (Light)
         dp.evaluate("""() => {
           loadSampleLabData();
           setUserMode('easy', true);
@@ -486,29 +515,52 @@ def generate_locale(browser, lang: str, out_dir: Path):
         dp.screenshot(path=str(out_dir / "desktop-01-inverse-pareto-light.png"))
         print(f"[{lang}] Created desktop-01-inverse-pareto-light.png (1920x1080)")
 
-        # Desktop 02: Pro Mode Mix Lab with wt%/vol%, Piece Cost, Pre-Drying, MD/TD & Full Stress-Strain Curve (Dark)
+        # Desktop 02: Pro Mode Mix Lab with Top Header + wt%/vol% + Piece Cost + Full Stress-Strain Curve (Dark)
         dp.evaluate("""() => {
           setUserMode('pro', true);
           switchTab('mixer');
           setBehaviorCurveTab('ss');
-          window.scrollTo(0, 128);
+          window.scrollTo(0, 0);
         }""")
         dp.evaluate(set_theme_js, ["dark", lang])
         dp.wait_for_timeout(300)
         dp.screenshot(path=str(out_dir / "desktop-02-mixer-bom-dark.png"))
         print(f"[{lang}] Created desktop-02-mixer-bom-dark.png (1920x1080)")
 
+        # Desktop 03: 1,000-Batch Monte Carlo Quality Check + Tornado Sensitivity (Light)
         dp.evaluate("() => { switchTab('sensitivity'); window.scrollTo(0, 0); }")
         dp.evaluate(set_theme_js, ["light", lang])
         dp.wait_for_timeout(300)
         dp.screenshot(path=str(out_dir / "desktop-03-montecarlo-light.png"))
         print(f"[{lang}] Created desktop-03-montecarlo-light.png (1920x1080)")
 
+        # Desktop 04: GP ML Calibration & Smart Next-Test Planner DOE (Dark)
         dp.evaluate("() => { switchTab('mldoe'); window.scrollTo(0, 0); }")
         dp.evaluate(set_theme_js, ["dark", lang])
         dp.wait_for_timeout(300)
         dp.screenshot(path=str(out_dir / "desktop-04-mldoe-dark.png"))
         print(f"[{lang}] Created desktop-04-mldoe-dark.png (1920x1080)")
+
+        # Desktop 05: Pro Mode Inverse-Design (PA66 Pin + Fiber Cap + LFT + Piece Cost + Behavior Curve) (Dark)
+        dp.evaluate("""() => {
+          setUserMode('pro', true);
+          switchTab('recommend');
+          applyPreset('drone_frame');
+          const pin = document.getElementById('opt-pin-mat');
+          const fib = document.getElementById('opt-max-fiber');
+          const flen = document.getElementById('proc-fiber-len');
+          if (pin) pin.value = 'pa66';
+          if (fib) fib.value = '20';
+          if (flen) flen.value = 'lft';
+          updateProcessCond();
+          updateProConstraints();
+          setPartVolume(65);
+          window.scrollTo(0, 0);
+        }""")
+        dp.evaluate(set_theme_js, ["dark", lang])
+        dp.wait_for_timeout(300)
+        dp.screenshot(path=str(out_dir / "desktop-05-pro-pinning-dark.png"))
+        print(f"[{lang}] Created desktop-05-pro-pinning-dark.png (1920x1080)")
 
         d_ctx.close()
 

@@ -2386,7 +2386,7 @@
               <div><span class="block text-[var(--muted-foreground)]">${tr('내열', 'Heat')}</span><strong>${m.props.thermal}</strong></div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[var(--muted-foreground)]">
-              <span>${tr('밀도', 'Dens')} ${m.density.toFixed(2)} · ${tr('가공', 'Proc')} ${m.procTemp[0]}~${m.procTemp[1]}°C</span>
+              <span>${tr('밀도', 'Dens')} ${m.density.toFixed(2)} · ${tr('가공', 'Proc')} ${m.procTemp[0]}~${m.procTemp[1]}°C${m.dryTemp > 0 ? ` · ${tr('건조', 'Dry')} ${m.dryTemp}°C×${m.dryHours}h` : ''}</span>
               <span class="text-[var(--foreground)] font-semibold">₩${m.cost.toLocaleString()} · ${m.co2} CO₂</span>
             </div>
             <div class="flex flex-wrap gap-1">${(m.tags || []).map((t) => `<span class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)]">${t}</span>`).join('')}</div>

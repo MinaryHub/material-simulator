@@ -1,17 +1,21 @@
 # MatLab Sim Pro v2.6 — Dual-Mode (Easy & Pro) Material Blend Finder & CAE Simulator (EN/KO · Tauri v2 + Android)
 
-![MatLab Sim Pro Feature Graphic](screenshots/en/feature-graphic-1024x500.png)
+![MatLab Sim Pro Feature Graphic](screenshots/en/feature-graphic-1024x500.png?v=2.6.0)
 
 초보자·비전문가는 **3단계 일상 질문 가이드와 현실 제품 감촉 비교(폰케이스·레고·알루미늄 프레임 등)**로 즉시 소재를 찾고, 소재·사출 엔지니어는 **원료 고정(Pin) 역설계 · 부피분율(`vol%`) Halpin-Tsai 미세역학 · 섬유 길이(`L/d`) · 방향별 수축/휨(`MD/TD`) · 거동 곡선(Stress-Strain) · 1,000배치 양산 검증**까지 수행하는 **Rust/Tauri v2 초경량 크로스 플랫폼 오프라인 소재 시뮬레이터**입니다. (**English 기본 / 한국어 실시간 전환 지원**)
 
-### 미리보기 ([English](screenshots/en/) · 한국어)
-| Desktop (Light · Easy 3-Step Finder & 3 Smart Picks) | Desktop (Dark · Pro Mix Lab, vol% & Behavior Curves) |
+### 미리보기 ([English Gallery](screenshots/en/) · [한국어 갤러리](screenshots/))
+| Desktop (Light · Easy 3-Step Finder & 3 Smart Picks) | Desktop (Dark · Pro Resin Pinning, LFT & Piece Cost) |
 | :---: | :---: |
-| ![Desktop Light EN](screenshots/en/desktop-01-inverse-pareto-light.png) | ![Desktop Dark EN](screenshots/en/desktop-02-mixer-bom-dark.png) |
+| ![Desktop Easy Light EN](screenshots/en/desktop-01-inverse-pareto-light.png?v=2.6.0) | ![Desktop Pro Pinning Dark EN](screenshots/en/desktop-05-pro-pinning-dark.png?v=2.6.0) |
 
-| Mobile · Easy Guided Finder (EN) | Mobile · Pareto Trade-off (EN) | 모바일 · 3단계 쉬운 가이드 (KO) | 모바일 · 1,000회 양산 검증 (KO) |
+| Desktop (Dark · Pro Mix Lab, vol% & Stress-Strain Curve) | Desktop (Light · 1,000-Batch Quality Cpk & Tornado) |
+| :---: | :---: |
+| ![Desktop Mix Lab Dark EN](screenshots/en/desktop-02-mixer-bom-dark.png?v=2.6.0) | ![Desktop Monte Carlo Light EN](screenshots/en/desktop-03-montecarlo-light.png?v=2.6.0) |
+
+| Mobile · Easy 3-Step Finder (EN) | Mobile · 3 Smart Picks & ₩/ea (EN) | 모바일 · 프로 원료 고정 & 상충 코치 (KO) | 모바일 · CAE 거동 곡선 & 사출 진단 (KO) |
 | :---: | :---: | :---: | :---: |
-| ![Phone 1 EN](screenshots/en/phone-01-inverse-recommend.png) | ![Phone 2 EN](screenshots/en/phone-02-pareto-tradeoff.png) | ![Phone 1 KO](screenshots/phone-01-inverse-recommend.png) | ![Phone 4 KO](screenshots/phone-04-montecarlo-cpk.png) |
+| ![Phone 1 EN](screenshots/en/phone-01-inverse-recommend.png?v=2.6.0) | ![Phone 2 EN](screenshots/en/phone-02-pareto-tradeoff.png?v=2.6.0) | ![Phone 7 KO](screenshots/phone-07-pro-pinning-conflict.png?v=2.6.0) | ![Phone 3 KO](screenshots/phone-03-mixer-bom.png?v=2.6.0) |
 
 ## 다운로드 / Downloads (GitHub Releases)
 
