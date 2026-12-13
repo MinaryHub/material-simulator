@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v2.6.0)'
+        description: 'Release tag (e.g. v2.7.0)'
         required: true
-        default: 'v2.6.0'
+        default: 'v2.7.0'
 
 permissions:
   contents: write
@@ -180,14 +180,13 @@ jobs:
             TAG="${{ github.event.inputs.tag }}"
           fi
           cat <<EOF > release_notes.md
-          ## MatLab Sim Pro (${TAG}) — Dual-Mode (Easy & Pro) Guided Finder, Pinned-Resin CAE+ Physics & 2-Tier Factory Report
+          ## MatLab Sim Pro (${TAG}) — Minimalist Dual-Mode (Easy & Pro) UI, Pinned-Resin CAE+ Physics & 2-Tier Factory Report
 
           ### What's New / 주요 변경사항 (${TAG})
-          - **Easy ↔ Pro Dual-Mode & 3-Step Guided Wizard (\`Easy | Pro\` 듀얼 모드 & 3단계 초보자 가이드)**: Beginners answer 3 everyday questions (*Where used? · Hand feel? · Top priority?*) to auto-set targets, safety standards, and piece volume, with a **3-Card Smart Picks Trio** (*Best Match / Budget Pick / Eco or Easy-Mold Pick*). Switching to **Pro Mode** unlocks ASTM/ISO lab inputs, \`wt%\` + \`vol%\` dual ratios, open engineering curves, and Pareto trade-offs.
-          - **10 Everyday Product Presets & Real-Time Physical Conflict Coach (10종 일상 제품 레퍼런스 & 물리 상충 코치)**: Expanded product presets to 10 familiar benchmarks with realistic CAD volumes (\`cm³\`), plus live detection of physically contradictory targets/filters with **1-click smart auto-fix buttons**.
-          - **Pinned Base-Resin Inverse Design, Max Fiber Cap & Piece Costing (필수 원료 고정 역설계 · 섬유 상한 · 부품 1개 단가)**: Lock any mandatory base resin (\`PA66\`, \`PP\`, \`rPP\`, \`PC\`, etc.), cap max fiber loading (\`20% / 35% / 50%\`), and compute live **piece weight (\`g/ea\`), piece material cost (\`₩/ea\`), and batch yield (\`pcs\`)** in ~25–35ms.
-          - **Commercial CAE+ Micromechanics & Engineering Behavior Curves (섬유 길이 \`L/d\` · \`MD/TD\` 수축/휨 · 사전 건조 · 거동 곡선)**: Added Short / LFT (\`L/d≈80\`) / Continuous fiber micromechanics, directional mold shrinkage (\`MD\` vs \`TD\`) & warpage risk, mandatory hopper pre-drying (\`°C · h\`), and interactive **Stress-Strain (Brittle vs. Ductile)** & **Temperature-Stiffness Retention (\`-40~220°C\`)** SVG curves.
-          - **2-Tier Executive + Factory Work-Order PDF & In-Place Android Update (2단계 통합 성적서 & 안드로이드 덮어쓰기 업데이트)**: Upgraded PDF spec sheet into Tier 1 (Buyer Feel & Piece Cost) + Tier 2 (Compounding \`wt%/vol%\`, Hopper Drying, Cylinder Window, \`MD/TD\` Shrinkage, and 1,000-Batch \`Cpk/PPM\`). Signed with the persistent Android release key (\`versionCode: 20600\`) for seamless in-place updates.
+          - **Minimalist Clutter-Free UI Redesign (초심플 미니멀 UI 전면 개선)**: Streamlined the top bar to 3 calm controls (\`[Easy | Pro]\`, \`한/EN\`, \`⋯\`), consolidated 10 product presets into a single clean dropdown, eliminated nested box-in-box clutter in favor of hairline typography, and hid all advanced sliders/filters by default in **Easy Mode** so beginners see 3 everyday questions + 3 Smart Picks on one screen without scrolling.
+          - **Tabbed Single-Viewport Pro Workspaces (프로 모드 원스크린 탭 전환)**: Replaced vertical towers of accordions with instant in-card tabs — **\`Overview | Curves | Trade-off\`** in Find, unified Mixer + inline Mixing Health + **\`Behavior Curves | Feel Benchmarks\`** in Mix, **\`Batch Distribution | Ingredient Impact\`** + collapsible lab specimen drawer in Verify, and a clean 5-column summary table in Easy Library vs. full 10-column TDS specs in Pro Library.
+          - **Commercial CAE+ Engine & Pinned Inverse-Design Preserved 100% (상용 CAE+ 물리 및 역설계 엔진 100% 유지)**: Base-resin pinning (\`PA66\`, \`PP\`, \`PC\`, etc.), fiber loading cap, \`Short / LFT (L/d≈80) / Continuous\` micromechanics, \`wt% · vol%\` dual ratios, \`MD/TD\` directional shrinkage & warpage, hopper drying (\`°C × h\`), live piece costing (\`₩/ea\`), Stress-Strain & Heat-Stiffness curves, 1,000-Batch Monte Carlo \`Cpk/PPM\`, GP ML + Bayesian DOE, and 2-Tier PDF work-orders.
+          - **In-Place Android APK Update (\`versionCode: 20700\`)**: Signed with the persistent release keystore for seamless in-place updates over previous versions while preserving saved recipes and custom materials.
 
           ### Downloads / 플랫폼별 다운로드
           - **Windows (x64)**: \`*-win-x64-setup.exe\` (NSIS Installer) / \`*-win-x64.msi\` (Enterprise MSI)

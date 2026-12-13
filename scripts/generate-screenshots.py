@@ -2,7 +2,7 @@
 """
 Generate store-ready Korean (screenshots/) and English (screenshots/en/) screenshots
 for Google Play, Microsoft Store, macOS, Linux, and GitHub.
-Captures live rendered screens of MatLab Sim Pro v2.6.0 via Playwright Chromium.
+Captures live rendered screens of MatLab Sim Pro v2.7.0 via Playwright Chromium.
 """
 import base64
 import shutil
@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB_INDEX = (ROOT / "web" / "index.html").as_uri()
 OUT_ROOT = ROOT / "screenshots"
 ICON_PATH = ROOT / "assets" / "icon.png"
-APP_VERSION = "v2.6.0"
+APP_VERSION = "v2.7.0"
 
 
 def img_to_data_uri(path: Path) -> str:

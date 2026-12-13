@@ -10,63 +10,52 @@
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
 
   <!-- Main Interactive App Shell -->
-  <div id="app-shell" class="max-w-6xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5 pb-36 md:pb-8 space-y-4 min-w-0">
+  <div id="app-shell" class="max-w-6xl mx-auto px-3.5 sm:px-6 pt-3.5 sm:pt-5 pb-32 md:pb-8 space-y-5 min-w-0">
 
-    <!-- Minimalist Single-Row Header -->
-    <header class="flex items-center justify-between gap-1.5 sm:gap-2 pb-3 border-b border-[var(--border)]">
-      <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
-        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-xs sm:text-sm shrink-0 shadow-sm">
+    <!-- Ultra-Clean Minimalist Header: Brand | 4 Tabs | [Easy/Pro] [Lang] [More] -->
+    <header class="flex items-center justify-between gap-2 pb-3.5 border-b border-[var(--border)]">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-xs sm:text-sm shrink-0">
           M
         </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <h1 class="text-[14px] sm:text-base font-bold tracking-tight leading-tight whitespace-nowrap">MatLab Sim Pro</h1>
-            <span data-app-version class="hidden sm:inline-block px-1.5 py-0.5 rounded-md bg-[var(--secondary)] text-[var(--secondary-foreground)] text-[11px] font-mono font-bold shrink-0">v2.6.0</span>
-            <span class="hidden sm:inline-flex shrink-0">
-              <span id="hdr-ml-badge" class="hidden px-1.5 py-0.5 rounded-md bg-[var(--background)] border border-[var(--primary)] text-[var(--primary)] text-[11px] font-semibold"><span data-i18n="ml_active">AI Active</span></span>
-            </span>
-          </div>
-          <div data-app-version class="sm:hidden text-[10px] font-mono font-semibold text-[var(--primary)] leading-none mt-0.5">v2.6.0</div>
-          <p data-i18n="app_subtitle" class="hidden lg:block text-[11px] text-[var(--muted-foreground)] truncate">
-            Smart Material Blend Finder · Real-World Feel · Factory Quality &amp; AI Lab
-          </p>
-        </div>
+        <h1 class="text-[15px] sm:text-base font-bold tracking-tight whitespace-nowrap">MatLab Sim</h1>
       </div>
 
       <!-- Desktop 4-Workspace Pill Switcher -->
-      <nav class="hidden md:flex items-center gap-1 bg-[var(--card)] border border-[var(--border)] p-1 rounded-xl shadow-xs shrink-0" role="tablist">
-        <button id="tab-recommend" type="button" role="tab" onclick="switchTab('recommend')" data-i18n="tab_1" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors">Find Blend</button>
-        <button id="tab-mixer" type="button" role="tab" onclick="switchTab('mixer')" data-i18n="tab_2" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors">Mix Lab</button>
-        <button id="tab-lab" type="button" role="tab" onclick="switchTab('lab')" data-i18n="tab_3" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors">Quality · AI</button>
-        <button id="tab-library" type="button" role="tab" onclick="switchTab('library')" data-i18n="tab_4" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors">Library</button>
+      <nav class="hidden md:flex items-center gap-1 bg-[var(--card)] border border-[var(--border)] p-1 rounded-xl shrink-0" role="tablist">
+        <button id="tab-recommend" type="button" role="tab" onclick="switchTab('recommend')" data-i18n="tab_1" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors">Find</button>
+        <button id="tab-mixer" type="button" role="tab" onclick="switchTab('mixer')" data-i18n="tab_2" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors">Mix</button>
+        <button id="tab-lab" type="button" role="tab" onclick="switchTab('lab')" data-i18n="tab_3" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors">Verify</button>
+        <button id="tab-library" type="button" role="tab" onclick="switchTab('library')" data-i18n="tab_4" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold transition-colors">Library</button>
       </nav>
 
-      <!-- Dual-Mode (Easy | Pro) + Minimal Action Controls -->
-      <div class="relative flex items-center gap-1 sm:gap-1.5 shrink-0">
-        <div class="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5 text-[11px] sm:text-xs shrink-0" role="group" aria-label="Experience mode">
-          <button id="mode-btn-easy" type="button" onclick="setUserMode('easy')" data-i18n="mode_easy" class="px-1.5 sm:px-2 py-1 rounded-md font-bold transition-colors">Easy</button>
-          <button id="mode-btn-pro" type="button" onclick="setUserMode('pro')" data-i18n="mode_pro" class="px-1.5 sm:px-2 py-1 rounded-md font-semibold transition-colors">Pro</button>
+      <!-- Minimal 3-Control Right Toolbar -->
+      <div class="relative flex items-center gap-1.5 shrink-0">
+        <div class="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--card)] p-0.5 text-xs shrink-0" role="group" aria-label="Experience mode">
+          <button id="mode-btn-easy" type="button" onclick="setUserMode('easy')" data-i18n="mode_easy" class="px-2.5 py-1 rounded-md font-bold transition-colors">Easy</button>
+          <button id="mode-btn-pro" type="button" onclick="setUserMode('pro')" data-i18n="mode_pro" class="px-2.5 py-1 rounded-md font-semibold transition-colors">Pro</button>
         </div>
-        <button id="guide-toggle" type="button" onclick="toggleTermGuide(true)" title="Plain-Language Term & Unit Guide"
-          class="px-2 sm:px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-bold text-[var(--primary)] hover:bg-[var(--accent)] transition-colors">
-          <span data-i18n="btn_guide_full" class="hidden sm:inline">Guide</span>
-          <span data-i18n="btn_guide_short" class="sm:hidden">?</span>
-        </button>
         <button id="lang-toggle" type="button" onclick="toggleLang()" title="Switch Language (EN/KO)"
-          class="px-2 sm:px-2.5 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-bold hover:opacity-85 transition-opacity">
+          class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-bold hover:bg-[var(--accent)] transition-colors">
           한
         </button>
-        <button id="theme-toggle" type="button" onclick="toggleTheme()"
-          class="hidden sm:inline-flex px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-semibold hover:bg-[var(--accent)] transition-colors">
-          Dark
-        </button>
         <button id="quick-menu-btn" type="button" onclick="toggleQuickMenu()" aria-label="More options"
-          class="px-2 sm:px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-bold hover:bg-[var(--accent)] transition-colors">
+          class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-xs font-bold hover:bg-[var(--accent)] transition-colors">
           ⋯
         </button>
 
         <!-- Clean Quick Menu Popover -->
-        <div id="quick-menu-popover" class="hidden absolute right-0 top-11 z-50 w-44 surface p-1.5 space-y-1 text-xs shadow-lg">
+        <div id="quick-menu-popover" class="hidden absolute right-0 top-11 z-50 w-52 surface p-1.5 space-y-0.5 text-xs shadow-lg">
+          <button id="theme-toggle-menu" type="button" onclick="toggleQuickMenu(false); toggleTheme()"
+            class="w-full text-left px-3 py-2 rounded-lg hover:bg-[var(--accent)] font-medium flex items-center justify-between">
+            <span data-i18n="menu_theme">Switch Theme</span>
+            <span id="theme-toggle" class="text-[var(--muted-foreground)] font-mono">Dark</span>
+          </button>
+          <button id="guide-toggle" type="button" onclick="toggleQuickMenu(false); toggleTermGuide(true)"
+            class="w-full text-left px-3 py-2 rounded-lg hover:bg-[var(--accent)] font-medium flex items-center justify-between">
+            <span data-i18n="menu_guide">Term &amp; Unit Guide</span>
+            <span class="text-[var(--primary)] font-bold">?</span>
+          </button>
           <button type="button" onclick="toggleQuickMenu(false); printTechnicalReport()"
             class="w-full text-left px-3 py-2 rounded-lg hover:bg-[var(--accent)] font-medium flex items-center justify-between">
             <span data-i18n="btn_pdf_full">PDF Report</span>
@@ -75,172 +64,167 @@
           <button type="button" onclick="toggleQuickMenu(false); checkAppUpdate()"
             class="w-full text-left px-3 py-2 rounded-lg hover:bg-[var(--accent)] font-medium flex items-center justify-between">
             <span data-i18n="btn_update_full">Check Updates</span>
-            <span class="text-[var(--muted-foreground)]">↻</span>
-          </button>
-          <button id="theme-toggle-menu" type="button" onclick="toggleQuickMenu(false); toggleTheme()"
-            class="sm:hidden w-full text-left px-3 py-2 rounded-lg hover:bg-[var(--accent)] font-medium flex items-center justify-between">
-            <span>Dark / Light</span>
-            <span>◐</span>
+            <span data-app-version class="text-[var(--muted-foreground)] font-mono">v2.7.0</span>
           </button>
         </div>
       </div>
     </header>
 
     <!-- =================================================================== -->
-    <!-- WORKSPACE 1: FIND BLEND (EASY GUIDED MODE <-> PRO ENGINEERING MODE) -->
+    <!-- WORKSPACE 1: FIND (SIMPLE 3-STEP EASY MODE <-> CLEAN PRO CAE MODE)  -->
     <!-- =================================================================== -->
-    <section id="view-recommend" class="space-y-3.5">
-      <!-- Easy Mode: 3-Step Guided Beginner Wizard -->
-      <details id="easy-wizard-card" class="clean-drawer surface" open>
-        <summary class="flex items-center justify-between gap-2 px-4 py-3 select-none">
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span data-i18n="wiz_title" class="text-xs sm:text-sm font-bold text-[var(--foreground)]">3-Step Guided Material Finder</span>
-            </div>
-            <p data-i18n="wiz_sub" class="text-[11px] sm:text-xs text-[var(--muted-foreground)] mt-0.5">Answer 3 everyday questions to auto-configure feel, safety &amp; budget — or tap a product preset below.</p>
-          </div>
-          <span class="drawer-chev text-[var(--muted-foreground)] text-xs shrink-0">▾</span>
-        </summary>
-        <div class="px-4 pb-3.5 pt-2.5 border-t border-[var(--card-border)] grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          <div class="space-y-1.5">
-            <div data-i18n="wiz_q1" class="font-bold text-[var(--muted-foreground)]">1. Where is it used?</div>
-            <div id="wiz-step-useCase" class="flex flex-wrap gap-1.5"></div>
-          </div>
-          <div class="space-y-1.5">
-            <div data-i18n="wiz_q2" class="font-bold text-[var(--muted-foreground)]">2. Desired hand feel?</div>
-            <div id="wiz-step-feel" class="flex flex-wrap gap-1.5"></div>
-          </div>
-          <div class="space-y-1.5">
-            <div data-i18n="wiz_q3" class="font-bold text-[var(--muted-foreground)]">3. Top priority?</div>
-            <div id="wiz-step-priority" class="flex flex-wrap gap-1.5"></div>
-          </div>
-        </div>
-      </details>
+    <section id="view-recommend">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-      <!-- Quick Product Presets Strip + Unit Mode Switcher -->
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-        <div id="preset-buttons" class="flex sm:flex-wrap gap-1.5 overflow-x-auto sm:overflow-visible pb-0.5 tab-strip"></div>
-        <div class="inline-flex self-start sm:self-auto rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden text-xs shrink-0">
-          <button id="unit-mode-index" type="button" onclick="setInputUnitMode('index')" data-i18n="unit_index" class="px-2.5 py-1.5 font-semibold">Simple (0–100)</button>
-          <button id="unit-mode-real" type="button" onclick="setInputUnitMode('real')" data-i18n="unit_real" class="px-2.5 py-1.5 font-semibold">Lab Units</button>
-        </div>
-      </div>
-
-      <!-- Pro Mode: Inverse-Design Pinning, Fiber Cap, Fiber Aspect L/d & CAD Part Costing Bar -->
-      <div id="pro-controls-bar" class="hidden surface p-3.5 space-y-2.5 text-xs">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span data-i18n="pro_bar_title" class="font-bold text-[var(--foreground)]">Pro Inverse-Design &amp; Part Costing</span>
-          <span id="pro-piece-preview" class="font-mono text-[11px] text-[var(--primary)] font-semibold"></span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          <label class="block space-y-1">
-            <span data-i18n="lbl_pin_mat" class="text-[var(--muted-foreground)]">Lock Base Material (Pin)</span>
-            <select id="opt-pin-mat" onchange="updateProConstraints()"
-              class="w-full px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></select>
-          </label>
-          <label class="block space-y-1">
-            <span data-i18n="lbl_max_fiber" class="text-[var(--muted-foreground)]">Max Fiber Loading</span>
-            <select id="opt-max-fiber" onchange="updateProConstraints()"
-              class="w-full px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
-              <option value="0" selected data-i18n="opt_unlimited">No Limit</option>
-              <option value="20" data-i18n="opt_fib_20">≤ 20% (High flow)</option>
-              <option value="35" data-i18n="opt_fib_35">≤ 35% (Standard screw)</option>
-              <option value="50" data-i18n="opt_fib_50">≤ 50% (Structural)</option>
-            </select>
-          </label>
-          <label class="block space-y-1">
-            <span data-i18n="lbl_fiber_len" class="text-[var(--muted-foreground)]">Fiber Aspect / Length</span>
-            <select id="proc-fiber-len" onchange="updateProcessCond()"
-              class="w-full px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
-              <option value="short" selected data-i18n="fiblen_short">Short Fiber (L/d≈20)</option>
-              <option value="lft" data-i18n="fiblen_lft">Long Fiber LFT (L/d≈80)</option>
-              <option value="continuous" data-i18n="fiblen_cont">Continuous UD / Prepreg</option>
-            </select>
-          </label>
-          <label class="block space-y-1">
-            <span data-i18n="lbl_part_vol" class="text-[var(--muted-foreground)]">Part Volume (cm³)</span>
-            <input id="part-vol-cm3" type="number" min="1" max="50000" step="1" value="24" oninput="setPartVolume(this.value)"
-              class="w-full px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-[var(--foreground)]" />
-          </label>
-        </div>
-      </div>
-
-      <!-- Real-Time Physical Conflict Coach (Shown automatically when contradictory targets/filters exist) -->
-      <div id="conflict-coach-box" class="hidden space-y-2"></div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <!-- Left Column: Clean Target Sliders + Collapsible Pro Filters -->
-        <div class="lg:col-span-5 space-y-3.5 min-w-0">
-          <div class="surface p-4 space-y-4">
-            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
-              <div>
-                <h2 data-i18n="target_heading" class="text-sm font-bold">Target Feel &amp; Performance</h2>
-                <p id="target-unit-hint" class="text-xs text-[var(--muted-foreground)] mt-0.5">Drag sliders to see real-world everyday equivalents live</p>
-              </div>
+        <!-- Left Column: Unified Goal Card -->
+        <div class="lg:col-span-5 space-y-3 min-w-0">
+          <div class="surface p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h2 id="goal-card-heading" data-i18n="easy_goal_heading" class="text-sm font-bold">What are you making?</h2>
               <button type="button" onclick="resetTargets()" data-i18n="btn_reset"
-                class="text-xs px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-85 shrink-0 font-semibold">
+                class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] font-medium">
                 Reset
               </button>
             </div>
-            <div id="target-sliders" class="space-y-4"></div>
+
+            <!-- Single Clean Example Product Dropdown (Replaces 10 sprawling pills) -->
+            <div>
+              <select id="preset-select" onchange="if (this.value) applyPreset(this.value)"
+                class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-medium text-[var(--foreground)]"></select>
+            </div>
+
+            <!-- Easy Mode: Calm 3-Step Everyday Questions -->
+            <div id="easy-wizard-card" class="space-y-3.5 pt-1 text-xs">
+              <div class="space-y-1.5">
+                <div data-i18n="wiz_q1" class="font-semibold text-[var(--muted-foreground)]">1. Where is it used?</div>
+                <div id="wiz-step-useCase" class="flex flex-wrap gap-1.5"></div>
+              </div>
+              <div class="space-y-1.5">
+                <div data-i18n="wiz_q2" class="font-semibold text-[var(--muted-foreground)]">2. Desired hand feel?</div>
+                <div id="wiz-step-feel" class="flex flex-wrap gap-1.5"></div>
+              </div>
+              <div class="space-y-1.5">
+                <div data-i18n="wiz_q3" class="font-semibold text-[var(--muted-foreground)]">3. Top priority?</div>
+                <div id="wiz-step-priority" class="flex flex-wrap gap-1.5"></div>
+              </div>
+            </div>
+
+            <!-- Pro Mode: Compact 2x2 Inverse-Design & Part Costing Controls -->
+            <div id="pro-controls-bar" class="hidden pt-3 border-t border-[var(--card-border)] space-y-2.5 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span data-i18n="pro_bar_title" class="font-semibold text-[var(--muted-foreground)]">Pro Constraints &amp; Part Volume</span>
+                <span id="pro-piece-preview" class="font-mono text-[11px] text-[var(--primary)] font-semibold"></span>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <label class="block space-y-1 col-span-2">
+                  <span data-i18n="lbl_pin_mat" class="text-[11px] text-[var(--muted-foreground)]">Lock Base Material (Pin)</span>
+                  <select id="opt-pin-mat" onchange="updateProConstraints()"
+                    class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></select>
+                </label>
+                <label class="block space-y-1">
+                  <span data-i18n="lbl_max_fiber" class="text-[11px] text-[var(--muted-foreground)]">Max Fiber</span>
+                  <select id="opt-max-fiber" onchange="updateProConstraints()"
+                    class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                    <option value="0" selected data-i18n="opt_unlimited">No Limit</option>
+                    <option value="20" data-i18n="opt_fib_20">≤ 20% (High flow)</option>
+                    <option value="35" data-i18n="opt_fib_35">≤ 35% (Standard)</option>
+                    <option value="50" data-i18n="opt_fib_50">≤ 50% (Structural)</option>
+                  </select>
+                </label>
+                <label class="block space-y-1">
+                  <span data-i18n="lbl_fiber_len" class="text-[11px] text-[var(--muted-foreground)]">Fiber Length</span>
+                  <select id="proc-fiber-len" onchange="updateProcessCond()"
+                    class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                    <option value="short" selected data-i18n="fiblen_short">Short (L/d≈20)</option>
+                    <option value="lft" data-i18n="fiblen_lft">Long LFT (L/d≈80)</option>
+                    <option value="continuous" data-i18n="fiblen_cont">Continuous UD</option>
+                  </select>
+                </label>
+                <label class="block space-y-1">
+                  <span data-i18n="lbl_part_vol" class="text-[11px] text-[var(--muted-foreground)]">Part Volume (cm³)</span>
+                  <input id="part-vol-cm3" type="number" min="1" max="50000" step="1" value="24" oninput="setPartVolume(this.value)"
+                    class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-[var(--foreground)]" />
+                </label>
+                <div class="space-y-1">
+                  <span data-i18n="lbl_units" class="text-[11px] text-[var(--muted-foreground)] block">Units</span>
+                  <div class="grid grid-cols-2 rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-[11px]">
+                    <button id="unit-mode-index" type="button" onclick="setInputUnitMode('index')" class="py-1 rounded-md font-semibold">0–100</button>
+                    <button id="unit-mode-real" type="button" onclick="setInputUnitMode('real')" class="py-1 rounded-md font-semibold">ASTM</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Real-Time Physical Conflict Coach (Shown inline immediately when contradictory goals exist) -->
+            <div id="conflict-coach-box" class="hidden space-y-2"></div>
+
+            <!-- Target Sliders: Collapsed in Easy Mode, Always Open in Pro Mode -->
+            <details id="sliders-drawer" class="clean-drawer pt-3 border-t border-[var(--card-border)]">
+              <summary id="sliders-drawer-summary" class="flex items-center justify-between gap-2 text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] select-none py-0.5">
+                <span data-i18n="easy_sliders_toggle">Adjust feel sliders manually</span>
+                <span class="drawer-chev text-xs shrink-0">▾</span>
+              </summary>
+              <div class="pt-3 space-y-3.5">
+                <p id="target-unit-hint" class="hidden text-[11px] text-[var(--muted-foreground)]"></p>
+                <div id="target-sliders" class="space-y-3"></div>
+              </div>
+            </details>
           </div>
 
-          <!-- Collapsible Molding, Budget, CO2 & Safety Filters Drawer -->
-          <details id="drawer-advanced" class="clean-drawer surface">
+          <!-- Pro Mode Only: Collapsible Process, Budget & Safety Filters -->
+          <details id="drawer-advanced" class="hidden clean-drawer surface">
             <summary class="flex items-center justify-between gap-2 px-4 py-3 text-xs select-none">
               <div class="min-w-0">
-                <div data-i18n="drawer_advanced" class="font-bold text-[var(--foreground)]">Molding · Budget · Safety Filters</div>
-                <div id="proc-summary-text" class="text-[11px] text-[var(--muted-foreground)] font-mono truncate mt-0.5">Injection · 3D · 25°C · 50%</div>
+                <span data-i18n="drawer_advanced" class="font-semibold text-[var(--foreground)]">Process · Budget · Safety Filters</span>
+                <span id="proc-summary-text" class="block text-[11px] text-[var(--muted-foreground)] font-mono truncate mt-0.5">Injection · 3D · 25°C · 50%</span>
               </div>
               <span class="drawer-chev text-[var(--muted-foreground)] text-xs shrink-0">▾</span>
             </summary>
 
-            <div class="px-4 pb-4 pt-2 border-t border-[var(--card-border)] space-y-3.5 text-xs">
-              <!-- Molding & Environment -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="px-4 pb-4 pt-2.5 border-t border-[var(--card-border)] space-y-3 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <select id="proc-type" onchange="updateProcessCond()"
-                  class="w-full px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)]">
-                  <option value="injection" data-i18n="proc_opt_inj">Injection Molding (Standard Plastic)</option>
-                  <option value="extrusion" data-i18n="proc_opt_ext">Extrusion (Tubes &amp; Sheets)</option>
-                  <option value="compression" data-i18n="proc_opt_cmp">Compression / Prepreg (Panels)</option>
-                  <option value="fdm" data-i18n="proc_opt_fdm">3D Printing (FDM / FFF)</option>
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)]">
+                  <option value="injection" data-i18n="proc_opt_inj">Injection Molding</option>
+                  <option value="extrusion" data-i18n="proc_opt_ext">Extrusion</option>
+                  <option value="compression" data-i18n="proc_opt_cmp">Compression / Prepreg</option>
+                  <option value="fdm" data-i18n="proc_opt_fdm">3D Printing (FDM)</option>
                 </select>
                 <select id="proc-ori" onchange="updateProcessCond()"
-                  class="w-full px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)]">
-                  <option value="3d" data-i18n="ori_opt_3d">Fiber: Random 3D (Even all ways)</option>
-                  <option value="2d" data-i18n="ori_opt_2d">Fiber: Flat 2D (Sheet layers)</option>
-                  <option value="1d" data-i18n="ori_opt_1d">Fiber: Aligned 1D (Strongest 1-way)</option>
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-xs text-[var(--foreground)]">
+                  <option value="3d" data-i18n="ori_opt_3d">Fiber: Random 3D</option>
+                  <option value="2d" data-i18n="ori_opt_2d">Fiber: Flat 2D</option>
+                  <option value="1d" data-i18n="ori_opt_1d">Fiber: Aligned 1D</option>
                 </select>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="grid grid-cols-2 gap-3">
                 <label class="flex items-center gap-2">
-                  <span data-i18n="lbl_temp" class="text-[var(--muted-foreground)] shrink-0">Use Temp</span>
+                  <span data-i18n="lbl_temp" class="text-[var(--muted-foreground)] shrink-0">Temp</span>
                   <input id="proc-temp" type="range" min="-40" max="200" step="5" value="25" oninput="updateProcessCond()" class="flex-1 cursor-pointer" />
-                  <span id="proc-temp-val" class="font-mono font-bold w-11 text-right shrink-0">25°C</span>
+                  <span id="proc-temp-val" class="font-mono font-semibold w-10 text-right shrink-0">25°C</span>
                 </label>
                 <label class="flex items-center gap-2">
-                  <span data-i18n="lbl_hum" class="text-[var(--muted-foreground)] shrink-0">Humidity</span>
+                  <span data-i18n="lbl_hum" class="text-[var(--muted-foreground)] shrink-0">RH</span>
                   <input id="proc-hum" type="range" min="0" max="100" step="5" value="50" oninput="updateProcessCond()" class="flex-1 cursor-pointer" />
-                  <span id="proc-hum-val" class="font-mono font-bold w-11 text-right shrink-0">50%</span>
+                  <span id="proc-hum-val" class="font-mono font-semibold w-9 text-right shrink-0">50%</span>
                 </label>
               </div>
 
-              <!-- Cost / CO2 / Max Ingredients / Part Volume -->
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-[var(--card-border)]">
+              <div class="grid grid-cols-3 gap-2 pt-2 border-t border-[var(--card-border)]">
                 <label class="block space-y-1">
-                  <span data-i18n="lbl_max_mats" class="text-[var(--muted-foreground)]">Max Ingredients</span>
+                  <span data-i18n="lbl_max_mats" class="text-[11px] text-[var(--muted-foreground)]">Max Mats</span>
                   <select id="opt-max-mats" onchange="runOptimization()"
-                    class="w-full px-2 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                    class="w-full px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
                     <option value="2" data-i18n="opt_max_2">Up to 2</option>
                     <option value="3" selected data-i18n="opt_max_3">Up to 3</option>
                     <option value="4" data-i18n="opt_max_4">Up to 4</option>
                   </select>
                 </label>
                 <label class="block space-y-1">
-                  <span data-i18n="lbl_max_cost" class="text-[var(--muted-foreground)]">Max Cost (₩/kg)</span>
+                  <span data-i18n="lbl_max_cost" class="text-[11px] text-[var(--muted-foreground)]">Max ₩/kg</span>
                   <select id="opt-max-cost" onchange="runOptimization()"
-                    class="w-full px-2 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                    class="w-full px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
                     <option value="0" selected data-i18n="opt_unlimited">No Limit</option>
                     <option value="6000" data-i18n="opt_cost_6k">≤ ₩6,000</option>
                     <option value="15000" data-i18n="opt_cost_15k">≤ ₩15,000</option>
@@ -249,294 +233,316 @@
                   </select>
                 </label>
                 <label class="block space-y-1">
-                  <span data-i18n="lbl_max_co2" class="text-[var(--muted-foreground)]">Max Carbon</span>
+                  <span data-i18n="lbl_max_co2" class="text-[11px] text-[var(--muted-foreground)]">Max CO₂</span>
                   <select id="opt-max-co2" onchange="runOptimization()"
-                    class="w-full px-2 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                    class="w-full px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
                     <option value="0" selected data-i18n="opt_unlimited">No Limit</option>
-                    <option value="2.5" data-i18n="opt_co2_25">≤ 2.5 (Ultra-low CO₂)</option>
-                    <option value="4.5" data-i18n="opt_co2_45">≤ 4.5 (Low CO₂)</option>
-                    <option value="8.0" data-i18n="opt_co2_80">≤ 8.0 (Standard)</option>
+                    <option value="2.5" data-i18n="opt_co2_25">≤ 2.5</option>
+                    <option value="4.5" data-i18n="opt_co2_45">≤ 4.5</option>
+                    <option value="8.0" data-i18n="opt_co2_80">≤ 8.0</option>
                   </select>
                 </label>
-                <label class="block space-y-1">
-                  <span data-i18n="lbl_part_vol" class="text-[var(--muted-foreground)]">Part Volume (cm³)</span>
-                  <input id="adv-part-vol" type="number" min="1" max="50000" step="1" value="24" oninput="setPartVolume(this.value)"
-                    class="w-full px-2 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-[var(--foreground)]" />
-                </label>
               </div>
+              <input id="adv-part-vol" type="hidden" value="24" />
 
               <div class="space-y-1.5">
-                <span data-i18n="lbl_compliance" class="text-[var(--muted-foreground)] block">Required Safety &amp; Eco Standards</span>
+                <span data-i18n="lbl_compliance" class="text-[11px] text-[var(--muted-foreground)] block">Required Approvals</span>
                 <div id="opt-compliance-filters" class="flex flex-wrap gap-1.5"></div>
               </div>
 
               <div class="space-y-1.5">
-                <span data-i18n="lbl_allowed_cats" class="text-[var(--muted-foreground)] block">Allowed Ingredient Types</span>
+                <span data-i18n="lbl_allowed_cats" class="text-[11px] text-[var(--muted-foreground)] block">Allowed Categories</span>
                 <div id="opt-cat-filters" class="flex flex-wrap gap-1.5"></div>
               </div>
 
-              <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 border-t border-[var(--card-border)]">
-                <label class="inline-flex items-center gap-2 cursor-pointer">
-                  <input id="opt-feasible" type="checkbox" checked onchange="runOptimization()" class="w-4 h-4" />
-                  <span data-i18n="chk_feasible">Easy to mold only</span>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-2 border-t border-[var(--card-border)]">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="opt-feasible" type="checkbox" checked onchange="runOptimization()" class="w-3.5 h-3.5" />
+                  <span data-i18n="chk_feasible">Easy to mold</span>
                 </label>
-                <label class="inline-flex items-center gap-2 cursor-pointer">
-                  <input id="opt-cost-priority" type="checkbox" onchange="runOptimization()" class="w-4 h-4" />
-                  <span data-i18n="chk_low_cost">Prefer lower cost</span>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="opt-cost-priority" type="checkbox" onchange="runOptimization()" class="w-3.5 h-3.5" />
+                  <span data-i18n="chk_low_cost">Lower cost</span>
                 </label>
-                <label class="inline-flex items-center gap-2 cursor-pointer">
-                  <input id="opt-co2-priority" type="checkbox" onchange="runOptimization()" class="w-4 h-4" />
-                  <span data-i18n="chk_low_co2">Prefer lower CO₂</span>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="opt-co2-priority" type="checkbox" onchange="runOptimization()" class="w-3.5 h-3.5" />
+                  <span data-i18n="chk_low_co2">Lower CO₂</span>
                 </label>
               </div>
             </div>
           </details>
         </div>
 
-        <!-- Right Column: Selected Hero + Easy 3-Card Decision Trio + Pro Top-5 + Pareto Curve -->
+        <!-- Right Column: 3 Smart Picks + Clean Single Selected Blend Card -->
         <div class="lg:col-span-7 space-y-4 min-w-0">
-          <!-- Easy Mode: 3-Card Decision Trio (Best Match | Budget Pick | Eco / Easy-Mold Pick) -->
+
+          <!-- 3 Smart Picks Trio -->
           <div id="easy-trio-section" class="space-y-2">
             <div class="flex items-center justify-between px-0.5">
-              <h3 data-i18n="trio_heading" class="text-sm font-bold">3 Smart Picks for Your Goal</h3>
+              <h3 data-i18n="trio_heading" class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">3 Smart Picks</h3>
               <span id="easy-eval-badge" class="text-[11px] font-mono text-[var(--muted-foreground)]"></span>
             </div>
             <div id="easy-trio-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
           </div>
 
-          <div id="rec-selected-anchor" class="surface p-4 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
-              <div>
-                <h2 data-i18n="selected_heading" class="text-sm font-bold">Selected Recipe Breakdown</h2>
-                <p id="opt-status-text" data-i18n="selected_sub" class="text-xs text-[var(--muted-foreground)]">Tap any option to compare feel, piece cost, and molding specs</p>
+          <!-- Unified Selected Blend Card (Tabbed in Pro Mode, Pure Summary in Easy Mode) -->
+          <div id="rec-selected-anchor" class="surface p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--card-border)]">
+              <div class="min-w-0">
+                <h2 id="rec-selected-title" data-i18n="selected_heading" class="text-sm font-bold truncate">Selected Blend</h2>
               </div>
-              <div class="flex items-center gap-3 text-xs">
-                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5 bg-[var(--chart-2)] inline-block"></span><span data-i18n="legend_target">Target</span></span>
-                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2 rounded-sm bg-[var(--chart-1)] inline-block opacity-80"></span><span data-i18n="legend_pred">Predicted</span></span>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-              <div class="md:col-span-5 flex justify-center md:pt-1">
-                <div id="rec-radar-container" class="w-full max-w-[300px]"></div>
-              </div>
-              <div id="rec-selected-summary" class="md:col-span-7 space-y-2.5 min-w-0"></div>
-            </div>
-          </div>
 
-          <div id="pro-candidates-section" class="hidden space-y-2">
-            <div class="flex items-center justify-between px-0.5">
-              <h3 data-i18n="top_candidates" class="text-sm font-bold">Top Recommended Recipes</h3>
-              <span id="opt-eval-badge" class="text-[11px] font-mono text-[var(--muted-foreground)]"></span>
-            </div>
-            <div id="rec-cards-list" class="grid grid-cols-1 gap-2"></div>
-          </div>
-
-          <!-- Collapsible Pareto Trade-off Curve -->
-          <details id="drawer-pareto" class="clean-drawer surface">
-            <summary class="flex items-center justify-between gap-2 px-4 py-3 text-xs select-none">
-              <div>
-                <div data-i18n="drawer_pareto" class="font-bold text-sm text-[var(--foreground)]">Trade-off Curve (Pareto Frontier)</div>
-                <div data-i18n="pareto_sub" class="text-[11px] text-[var(--muted-foreground)]">Tap any dot to pick the best balance of feel, cost, and CO₂</div>
+              <!-- Easy Mode: Quiet Legend -->
+              <div id="easy-rec-legend" class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-[var(--chart-2)] inline-block"></span><span data-i18n="legend_target">Target</span></span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2 rounded-xs bg-[var(--chart-1)] inline-block opacity-80"></span><span data-i18n="legend_pred">Predicted</span></span>
               </div>
-              <span class="drawer-chev text-[var(--muted-foreground)] text-xs shrink-0">▾</span>
-            </summary>
-            <div class="px-4 pb-4 pt-2 border-t border-[var(--card-border)] space-y-3">
-              <select id="pareto-mode" onchange="renderPareto()"
-                class="w-full sm:w-auto text-xs px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
-                <option value="match_cost" data-i18n="pareto_m1">Target Match vs Cost (₩/kg)</option>
-                <option value="stiffness_flexibility" data-i18n="pareto_m2">Stiffness (Rigid) vs Flexibility (Bendy)</option>
-                <option value="lightweight_co2" data-i18n="pareto_m3">Light Weight vs Carbon Footprint (CO₂)</option>
-                <option value="thermal_cost" data-i18n="pareto_m4">Heat Resistance vs Cost (₩/kg)</option>
-              </select>
+
+              <!-- Pro Mode: Clean 3-Tab View Switcher (Eliminates vertical drawer tower) -->
+              <div id="pro-rec-tabs" class="hidden inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs">
+                <button id="pro-rec-tab-overview" type="button" onclick="setProRecTab('overview')" data-i18n="pro_rec_tab_overview" class="px-2.5 py-1 rounded-md font-bold">Overview</button>
+                <button id="pro-rec-tab-curves" type="button" onclick="setProRecTab('curves')" data-i18n="pro_rec_tab_curves" class="px-2.5 py-1 rounded-md font-semibold">Curves</button>
+                <button id="pro-rec-tab-pareto" type="button" onclick="setProRecTab('pareto')" data-i18n="pro_rec_tab_pareto" class="px-2.5 py-1 rounded-md font-semibold">Trade-off</button>
+              </div>
+            </div>
+
+            <!-- Panel 1: Overview (Radar + Clean Flat Summary) -->
+            <div id="rec-panel-overview" class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+              <div class="md:col-span-5 flex justify-center">
+                <div id="rec-radar-container" class="w-full max-w-[250px]"></div>
+              </div>
+              <div id="rec-selected-summary" class="md:col-span-7 space-y-3 min-w-0"></div>
+            </div>
+
+            <!-- Panel 2: Engineering Behavior Curves (Pro Mode) -->
+            <div id="rec-panel-curves" class="hidden space-y-3">
+              <div id="rec-curves-content" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Panel 3: Pareto Frontier & Top Candidates (Pro Mode) -->
+            <div id="rec-panel-pareto" class="hidden space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <select id="pareto-mode" onchange="renderPareto()"
+                  class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+                  <option value="match_cost" data-i18n="pareto_m1">Target Match vs Cost (₩/kg)</option>
+                  <option value="stiffness_flexibility" data-i18n="pareto_m2">Stiffness vs Flexibility</option>
+                  <option value="lightweight_co2" data-i18n="pareto_m3">Light Weight vs Carbon (CO₂)</option>
+                  <option value="thermal_cost" data-i18n="pareto_m4">Heat Resistance vs Cost (₩/kg)</option>
+                </select>
+                <span id="opt-eval-badge" class="text-[11px] font-mono text-[var(--muted-foreground)]"></span>
+              </div>
               <div id="pareto-chart-wrap" class="w-full overflow-x-auto"></div>
+              <div id="rec-cards-list" class="grid grid-cols-1 gap-1.5 pt-1"></div>
             </div>
-          </details>
+
+            <!-- Clean Action Footer -->
+            <div class="pt-3 border-t border-[var(--card-border)] flex items-center gap-2.5">
+              <button type="button" onclick="loadSelectedCandToMixer()"
+                class="flex-1 py-2.5 px-4 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 transition-opacity">
+                <span id="btn-open-mixer-lbl">Customize in Mix Lab →</span>
+              </button>
+              <button type="button" onclick="printTechnicalReport()" data-i18n="btn_pdf_short"
+                class="py-2.5 px-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-semibold hover:bg-[var(--accent)] transition-colors">
+                PDF
+              </button>
+            </div>
+          </div>
+
         </div>
       </div>
     </section>
 
     <!-- =================================================================== -->
-    <!-- WORKSPACE 2: MIX LAB (CUSTOM RECIPE + FEEL CARDS + COST SHEET BOM)  -->
+    <!-- WORKSPACE 2: MIX (CLEAN RECIPE SLIDERS + UNIFIED RESULT CARD)       -->
     <!-- =================================================================== -->
-    <section id="view-mixer" class="hidden space-y-4">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        <div class="lg:col-span-5 space-y-4 min-w-0">
-          <div class="surface p-4 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
-              <div>
-                <h2 data-i18n="mix_heading" class="text-sm font-bold">Custom Recipe Mixer (up to 6)</h2>
-                <p data-i18n="mix_sub" class="text-xs text-[var(--muted-foreground)]">Adjust ingredient ratios (%) to test feel &amp; performance</p>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" onclick="normalizeMix()" data-i18n="btn_norm" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">Auto-Balance 100%</button>
-                <button type="button" onclick="saveBaseline()" data-i18n="btn_baseline" class="text-xs px-2.5 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)]">Pin Before</button>
-                <button type="button" onclick="quickSaveVersion()" data-i18n="btn_save_ver" class="text-xs px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">Save Version</button>
+    <section id="view-mixer" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-5 space-y-3 min-w-0">
+          <div class="surface p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 data-i18n="mix_heading" class="text-sm font-bold">Recipe Mixer</h2>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="normalizeMix()" data-i18n="btn_norm" class="text-xs px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">100%</button>
+                <button id="btn-pin-baseline" type="button" onclick="saveBaseline()" data-i18n="btn_baseline" class="hidden text-xs px-2.5 py-1 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)]">Pin</button>
+                <button type="button" onclick="quickSaveVersion()" data-i18n="btn_save_ver" class="text-xs px-2.5 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">Save</button>
               </div>
             </div>
 
             <div class="space-y-1.5">
               <div class="flex items-center justify-between text-xs">
-                <span data-i18n="lbl_mix_bar" class="text-[var(--muted-foreground)]">Ingredient Mix Ratio</span>
+                <span data-i18n="lbl_mix_bar" class="text-[var(--muted-foreground)]">Mix Ratio</span>
                 <span id="mix-total-badge" class="font-mono font-semibold">100%</span>
               </div>
-              <div id="mix-stacked-bar" class="h-3 w-full rounded-full overflow-hidden flex bg-[var(--background)] border border-[var(--border)]"></div>
+              <div id="mix-stacked-bar" class="h-2.5 w-full rounded-full overflow-hidden flex bg-[var(--background)]"></div>
             </div>
 
-            <div id="mix-items-list" class="space-y-2.5"></div>
+            <div id="mix-items-list" class="divide-y divide-[var(--card-border)]"></div>
 
-            <div class="pt-2.5 border-t border-[var(--card-border)] flex gap-2">
-              <select id="mix-add-select" class="flex-1 min-w-0 text-xs px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></select>
-              <button type="button" onclick="addMaterialToMix()" data-i18n="btn_add" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold shrink-0">+ Add</button>
+            <div class="pt-2 flex gap-2">
+              <select id="mix-add-select" class="flex-1 min-w-0 text-xs px-2.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></select>
+              <button type="button" onclick="addMaterialToMix()" data-i18n="btn_add" class="px-3.5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold shrink-0">+ Add</button>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)] text-xs">
-              <button type="button" onclick="copyMixToTargets()" data-i18n="btn_copy_targets" class="text-[var(--link)] font-semibold hover:underline py-1">Find alternatives with this feel →</button>
-              <button type="button" onclick="exportMixJSON()" data-i18n="btn_copy_json" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] py-1">Copy JSON</button>
+            <!-- Inline Compact Mixing Health (No separate bulky card) -->
+            <div id="mix-diagnostics" class="space-y-1.5 pt-1"></div>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)] text-xs">
+              <button type="button" onclick="copyMixToTargets()" data-i18n="btn_copy_targets" class="text-[var(--link)] font-semibold hover:underline">Find alternatives with this feel →</button>
+              <button id="btn-copy-json" type="button" onclick="exportMixJSON()" data-i18n="btn_copy_json" class="hidden text-[var(--muted-foreground)] hover:text-[var(--foreground)]">JSON</button>
             </div>
           </div>
 
-          <div class="surface p-4 space-y-2.5">
-            <div class="pb-2 border-b border-[var(--card-border)]">
-              <h3 data-i18n="diag_heading" class="text-sm font-bold">Mixing Health &amp; Auto Bonding Helper</h3>
-              <p data-i18n="diag_explain" class="text-xs text-[var(--muted-foreground)] mt-0.5">Checks if ingredients separate when melted and suggests a bonding additive if needed.</p>
-            </div>
-            <div id="mix-diagnostics" class="space-y-2"></div>
-          </div>
-
-          <!-- Collapsible Batch BOM Cost Sheet -->
-          <details id="drawer-bom" class="clean-drawer surface" open>
-            <summary class="flex items-center justify-between gap-2 px-4 py-3 text-xs select-none">
-              <div>
-                <div data-i18n="bom_heading" class="text-sm font-bold text-[var(--foreground)]">Batch Recipe &amp; Cost Sheet (BOM)</div>
-                <div data-i18n="bom_explain" class="text-[11px] text-[var(--muted-foreground)]">Exact ingredient weights, piece cost (₩/ea) &amp; batch total</div>
+          <!-- Collapsible Batch BOM Cost Sheet (Shows live per-part price in header) -->
+          <details id="drawer-bom" class="clean-drawer surface">
+            <summary class="flex items-center justify-between gap-2 px-5 py-3.5 text-xs select-none">
+              <span data-i18n="bom_heading" class="font-bold text-[var(--foreground)]">Batch &amp; Cost Sheet (BOM)</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <span id="bom-header-price" class="font-mono font-bold text-[var(--primary)]"></span>
+                <span class="drawer-chev text-[var(--muted-foreground)]">▾</span>
               </div>
-              <span class="drawer-chev text-[var(--muted-foreground)] text-xs shrink-0">▾</span>
             </summary>
-            <div class="px-4 pb-4 pt-2 border-t border-[var(--card-border)] space-y-3">
+            <div class="px-5 pb-4 pt-3 border-t border-[var(--card-border)] space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <label class="inline-flex items-center gap-1.5">
-                  <span data-i18n="lbl_part_vol" class="text-[var(--muted-foreground)]">Part Volume (cm³)</span>
+                  <span data-i18n="lbl_part_vol" class="text-[var(--muted-foreground)]">Part (cm³)</span>
                   <input id="bom-part-vol" type="number" min="1" max="50000" step="1" value="24" oninput="setPartVolume(this.value)"
-                    class="w-20 px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-right" />
+                    class="w-20 px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-right" />
                 </label>
                 <label class="inline-flex items-center gap-1.5">
+                  <span data-i18n="lbl_batch" class="text-[var(--muted-foreground)]">Batch</span>
                   <input id="bom-batch-kg" type="number" min="0.1" step="5" value="100" oninput="renderBOM()"
-                    class="w-20 px-2 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-right" />
+                    class="w-20 px-2 py-1 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono text-right" />
                   <span class="text-[var(--muted-foreground)]">kg</span>
                 </label>
               </div>
-              <div id="bom-piece-summary" class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-xs flex flex-wrap items-center justify-between gap-2"></div>
+              <div id="bom-piece-summary" class="text-xs flex flex-wrap items-center justify-between gap-2 text-[var(--muted-foreground)]"></div>
               <div id="bom-table-wrap" class="overflow-x-auto"></div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-                <button type="button" onclick="downloadBOMCSV()" data-i18n="btn_bom_csv" class="py-2 px-3 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold">Download Cost Sheet CSV</button>
-                <button type="button" onclick="printTechnicalReport()" data-i18n="btn_print_pdf" class="py-2 px-3 rounded-lg border border-[var(--border)] text-xs font-semibold hover:bg-[var(--accent)]">Print Spec Sheet PDF</button>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" onclick="downloadBOMCSV()" data-i18n="btn_bom_csv" class="py-2 px-3 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold">Export CSV</button>
+                <button type="button" onclick="printTechnicalReport()" data-i18n="btn_print_pdf" class="py-2 px-3 rounded-xl border border-[var(--border)] text-xs font-semibold hover:bg-[var(--accent)]">Print PDF</button>
               </div>
             </div>
           </details>
         </div>
 
-        <div class="lg:col-span-7 space-y-4 min-w-0">
-          <div class="surface p-4 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
+        <!-- Right Column: Single Unified Result Card -->
+        <div class="lg:col-span-7 min-w-0">
+          <div class="surface p-5 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--card-border)]">
               <div>
-                <h2 data-i18n="mix_pred_heading" class="text-sm font-bold">Predicted Feel · Safety · Molding Temp</h2>
-                <p id="mix-model-subtitle" class="text-xs text-[var(--muted-foreground)]">Composite Physics</p>
+                <h2 data-i18n="mix_pred_heading" class="text-sm font-bold">Predicted Feel &amp; Cost</h2>
+                <p id="mix-model-subtitle" class="text-[11px] text-[var(--muted-foreground)] mt-0.5">Composite Physics</p>
               </div>
-              <div id="baseline-indicator" class="flex items-center gap-2 text-xs"></div>
+              <div id="baseline-indicator" class="hidden items-center gap-2 text-xs"></div>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
               <div class="md:col-span-5 flex justify-center">
-                <div id="mix-radar-container" class="w-full max-w-[300px]"></div>
+                <div id="mix-radar-container" class="w-full max-w-[250px]"></div>
               </div>
-              <div class="md:col-span-7 space-y-2.5 min-w-0">
-                <div id="mix-kpi-grid" class="grid grid-cols-2 gap-2"></div>
+              <div class="md:col-span-7 space-y-3 min-w-0">
+                <div id="mix-kpi-grid"></div>
+                <div id="mix-classification" class="text-xs"></div>
                 <div id="mix-compliance-bar" class="flex flex-wrap gap-1.5"></div>
-                <div id="mix-classification" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] text-xs space-y-1"></div>
               </div>
             </div>
-          </div>
 
-          <!-- Engineering Behavior Curves (Stress-Strain & Temp-Stiffness) -->
-          <div class="surface p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
-              <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs">
-                <button id="mix-curve-btn-ss" type="button" onclick="setBehaviorCurveTab('ss')" data-i18n="curve_ss_tab" class="px-2.5 py-1 rounded-md font-bold">Bend vs. Snap Curve</button>
-                <button id="mix-curve-btn-temp" type="button" onclick="setBehaviorCurveTab('temp')" data-i18n="curve_temp_tab" class="px-2.5 py-1 rounded-md font-semibold">Heat Stiffness Curve</button>
+            <!-- Lower Detail Section: Pure Feel Bars in Easy Mode, Tabbed [Curves | Feel] in Pro Mode -->
+            <div class="pt-4 border-t border-[var(--card-border)] space-y-3">
+              <div id="mix-lower-header" class="flex flex-wrap items-center justify-between gap-2">
+                <h3 id="mix-easy-feel-title" data-i18n="mix_tab_feel" class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Feel Benchmarks</h3>
+                <div id="mix-lower-tabs" class="hidden inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs">
+                  <button id="mix-ltab-curves" type="button" onclick="setMixLowerTab('curves')" data-i18n="mix_tab_curves" class="px-2.5 py-1 rounded-md font-bold">Behavior Curves</button>
+                  <button id="mix-ltab-feel" type="button" onclick="setMixLowerTab('feel')" data-i18n="mix_tab_feel" class="px-2.5 py-1 rounded-md font-semibold">Feel Benchmarks</button>
+                </div>
+                <span id="mix-curve-caption" class="hidden text-[11px] font-mono text-[var(--muted-foreground)]"></span>
               </div>
-              <span id="mix-curve-caption" class="text-[11px] font-mono text-[var(--muted-foreground)]"></span>
-            </div>
-            <div id="mix-curve-svg-wrap" class="w-full"></div>
-          </div>
 
-          <div class="surface p-4 space-y-3">
-            <h3 data-i18n="mix_detail_heading" class="text-sm font-bold pb-2 border-b border-[var(--card-border)]">6 Core Properties &amp; Real-World Comparisons</h3>
-            <div id="mix-props-detail" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+              <!-- Pro Curves Panel -->
+              <div id="mix-curves-panel" class="hidden space-y-2.5">
+                <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-[11px]">
+                  <button id="mix-curve-btn-ss" type="button" onclick="setBehaviorCurveTab('ss')" data-i18n="curve_ss_tab" class="px-2.5 py-1 rounded-md font-bold">Bend vs. Snap</button>
+                  <button id="mix-curve-btn-temp" type="button" onclick="setBehaviorCurveTab('temp')" data-i18n="curve_temp_tab" class="px-2.5 py-1 rounded-md font-semibold">Heat Stiffness</button>
+                </div>
+                <div id="mix-curve-svg-wrap" class="w-full"></div>
+              </div>
+
+              <!-- 6-Property Clean Feel Bars -->
+              <div id="mix-props-detail" class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3"></div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
     <!-- =================================================================== -->
-    <!-- WORKSPACE 3: LAB (QUALITY CHECK | AI TUNE & NEXT TESTS | COMPARE)   -->
+    <!-- WORKSPACE 3: VERIFY (QUALITY CHECK | AI & DOE | SAVED COMPARE)      -->
     <!-- =================================================================== -->
     <section id="view-lab" class="hidden space-y-4">
-      <!-- Clean 3-Segment Lab Sub-Navigation -->
-      <div class="inline-grid grid-cols-3 w-full sm:w-auto bg-[var(--card)] border border-[var(--border)] p-1 rounded-xl gap-1 text-xs">
-        <button id="subtab-sensitivity" type="button" onclick="switchLabSubtab('sensitivity')" data-i18n="subtab_quality" class="px-3 py-2 sm:py-1.5 rounded-lg font-semibold transition-colors">Production Check</button>
-        <button id="subtab-mldoe" type="button" onclick="switchLabSubtab('mldoe')" data-i18n="subtab_ai" class="px-3 py-2 sm:py-1.5 rounded-lg font-semibold transition-colors">AI Tune &amp; Next Tests</button>
-        <button id="subtab-versions" type="button" onclick="switchLabSubtab('versions')" data-i18n="subtab_compare" class="px-3 py-2 sm:py-1.5 rounded-lg font-semibold transition-colors">Saved Compare</button>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-grid grid-cols-3 w-full sm:w-auto bg-[var(--card)] border border-[var(--border)] p-1 rounded-xl gap-1 text-xs">
+          <button id="subtab-sensitivity" type="button" onclick="switchLabSubtab('sensitivity')" data-i18n="subtab_quality" class="px-3.5 py-1.5 rounded-lg font-semibold transition-colors">Quality Check</button>
+          <button id="subtab-mldoe" type="button" onclick="switchLabSubtab('mldoe')" data-i18n="subtab_ai" class="px-3.5 py-1.5 rounded-lg font-semibold transition-colors">AI &amp; DOE</button>
+          <button id="subtab-versions" type="button" onclick="switchLabSubtab('versions')" data-i18n="subtab_compare" class="px-3.5 py-1.5 rounded-lg font-semibold transition-colors">Compare</button>
+        </div>
+        <span id="hdr-ml-badge" class="hidden px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold"><span data-i18n="ml_active">AI Active</span></span>
       </div>
 
-      <!-- SUB-VIEW 3A: PRODUCTION CHECK (1,000 MONTE CARLO BATCHES + TORNADO) -->
-      <div id="view-sensitivity" class="space-y-4">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <div class="lg:col-span-4 surface p-4 space-y-3.5 min-w-0">
-            <div class="pb-2 border-b border-[var(--card-border)]">
-              <h2 data-i18n="mc_heading" class="text-sm font-bold">Factory Production Stability Test</h2>
-              <p data-i18n="mc_sub" class="text-xs text-[var(--muted-foreground)] mt-0.5">Runs 1,000 virtual factory batches with weighing &amp; temp errors</p>
+      <!-- SUB-VIEW 3A: 1,000-BATCH PRODUCTION CHECK -->
+      <div id="view-sensitivity">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-4 surface p-5 space-y-3.5 min-w-0">
+            <div>
+              <h2 data-i18n="mc_heading" class="text-sm font-bold">1,000-Batch Quality Check</h2>
+              <p id="mc-active-blend" class="text-xs text-[var(--muted-foreground)] mt-1 truncate"></p>
             </div>
-
-            <div id="mc-active-blend" class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs font-medium"></div>
 
             <label class="block space-y-1 text-xs">
               <span data-i18n="lbl_mc_prop" class="text-[var(--muted-foreground)]">Property to Check</span>
               <select id="mc-prop" onchange="syncMCSpecDefaults(); runSensitivityUI()"
-                class="w-full px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></select>
+                class="w-full px-2.5 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]"></select>
             </label>
 
-            <div class="space-y-1 text-xs">
-              <div class="flex justify-between">
-                <span data-i18n="lbl_mc_ratio_tol" class="text-[var(--muted-foreground)]">Weighing Error Tolerance (±%)</span>
-                <span id="mc-ratio-tol-val" class="font-mono font-bold">±2.0%</span>
-              </div>
-              <input id="mc-ratio-tol" type="range" min="0.5" max="6" step="0.5" value="2.0"
-                oninput="document.getElementById('mc-ratio-tol-val').textContent='±'+Number(this.value).toFixed(1)+'%'; runSensitivityUI()"
-                class="w-full cursor-pointer" />
-            </div>
+            <details id="mc-tol-drawer" class="clean-drawer pt-2 border-t border-[var(--card-border)] text-xs">
+              <summary class="flex items-center justify-between gap-2 py-1 font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] select-none">
+                <span data-i18n="mc_tol_drawer">Tolerances &amp; Pass Limits (LSL/USL)</span>
+                <span class="drawer-chev">▾</span>
+              </summary>
+              <div class="pt-3 space-y-3">
+                <div class="space-y-1">
+                  <div class="flex justify-between">
+                    <span data-i18n="lbl_mc_ratio_tol" class="text-[var(--muted-foreground)]">Weighing Error (±%)</span>
+                    <span id="mc-ratio-tol-val" class="font-mono font-bold">±2.0%</span>
+                  </div>
+                  <input id="mc-ratio-tol" type="range" min="0.5" max="6" step="0.5" value="2.0"
+                    oninput="document.getElementById('mc-ratio-tol-val').textContent='±'+Number(this.value).toFixed(1)+'%'; runSensitivityUI()"
+                    class="w-full cursor-pointer" />
+                </div>
 
-            <div class="space-y-1 text-xs">
-              <div class="flex justify-between">
-                <span data-i18n="lbl_mc_temp_tol" class="text-[var(--muted-foreground)]">Temp Swing (±°C)</span>
-                <span id="mc-temp-tol-val" class="font-mono font-bold">±10°C</span>
-              </div>
-              <input id="mc-temp-tol" type="range" min="2" max="30" step="2" value="10"
-                oninput="document.getElementById('mc-temp-tol-val').textContent='±'+this.value+'°C'; runSensitivityUI()"
-                class="w-full cursor-pointer" />
-            </div>
+                <div class="space-y-1">
+                  <div class="flex justify-between">
+                    <span data-i18n="lbl_mc_temp_tol" class="text-[var(--muted-foreground)]">Temp Swing (±°C)</span>
+                    <span id="mc-temp-tol-val" class="font-mono font-bold">±10°C</span>
+                  </div>
+                  <input id="mc-temp-tol" type="range" min="2" max="30" step="2" value="10"
+                    oninput="document.getElementById('mc-temp-tol-val').textContent='±'+this.value+'°C'; runSensitivityUI()"
+                    class="w-full cursor-pointer" />
+                </div>
 
-            <div class="grid grid-cols-2 gap-2.5 text-xs">
-              <label class="block space-y-1">
-                <span data-i18n="lbl_lsl" class="text-[var(--muted-foreground)]">Min Pass Limit (LSL)</span>
-                <input id="mc-lsl" type="number" step="1" value="65" onchange="runSensitivityUI()"
-                  class="w-full px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono" />
-              </label>
-              <label class="block space-y-1">
-                <span data-i18n="lbl_usl" class="text-[var(--muted-foreground)]">Max Pass Limit (USL)</span>
-                <input id="mc-usl" type="number" step="1" value="85" onchange="runSensitivityUI()"
-                  class="w-full px-2.5 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono" />
-              </label>
-            </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="block space-y-1">
+                    <span data-i18n="lbl_lsl" class="text-[var(--muted-foreground)]">Min (LSL)</span>
+                    <input id="mc-lsl" type="number" step="1" value="65" onchange="runSensitivityUI()"
+                      class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono" />
+                  </label>
+                  <label class="block space-y-1">
+                    <span data-i18n="lbl_usl" class="text-[var(--muted-foreground)]">Max (USL)</span>
+                    <input id="mc-usl" type="number" step="1" value="85" onchange="runSensitivityUI()"
+                      class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] font-mono" />
+                  </label>
+                </div>
+              </div>
+            </details>
 
             <button type="button" onclick="runSensitivityUI(true)" data-i18n="btn_mc_run"
               class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90">
@@ -547,156 +553,134 @@
           <div class="lg:col-span-8 space-y-4 min-w-0">
             <div id="mc-kpi-row" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
 
-            <div class="surface p-4 space-y-2.5">
-              <div>
-                <h3 data-i18n="mc_hist_heading" class="text-sm font-bold">Batch Results Distribution (Pass / Fail Limits)</h3>
-                <p data-i18n="mc_hist_sub" class="text-xs text-[var(--muted-foreground)]">Bars between the dashed Min and Max lines pass quality inspection.</p>
+            <!-- Single Tabbed Quality Chart Card (Eliminates stacked chart clutter) -->
+            <div class="surface p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs">
+                  <button id="mc-tab-hist" type="button" onclick="setMCChartTab('hist')" data-i18n="mc_tab_hist" class="px-3 py-1 rounded-md font-bold">Batch Distribution</button>
+                  <button id="mc-tab-tornado" type="button" onclick="setMCChartTab('tornado')" data-i18n="mc_tab_tornado" class="px-3 py-1 rounded-md font-semibold">Ingredient Impact</button>
+                </div>
+                <span id="mc-chart-hint" data-i18n="mc_hist_sub" class="text-[11px] text-[var(--muted-foreground)]">Bars between Min and Max lines pass inspection.</span>
               </div>
               <div id="mc-hist-wrap" class="w-full overflow-x-auto"></div>
-            </div>
-
-            <div class="surface p-4 space-y-2.5">
-              <div>
-                <h3 data-i18n="mc_tornado_heading" class="text-sm font-bold">Which Ingredient Error Matters Most?</h3>
-                <p data-i18n="mc_tornado_sub" class="text-xs text-[var(--muted-foreground)]">Longer bars mean small weighing mistakes cause bigger quality swings.</p>
-              </div>
-              <div id="mc-tornado-wrap" class="w-full overflow-x-auto"></div>
+              <div id="mc-tornado-wrap" class="hidden w-full overflow-x-auto"></div>
             </div>
           </div>
         </div>
       </div>
 
       <!-- SUB-VIEW 3B: AI CALIBRATION & NEXT-TEST PLANNER (DOE) -->
-      <div id="view-mldoe" class="hidden space-y-4">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <div class="lg:col-span-6 space-y-4 min-w-0">
-            <div class="surface p-4 space-y-3.5">
-              <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
-                <div>
-                  <h2 data-i18n="ml_heading" class="text-sm font-bold">AI Calibration with Real Lab Data</h2>
-                  <p data-i18n="ml_sub" class="text-xs text-[var(--muted-foreground)]">Enter real lab numbers so AI sharpens accuracy (±σ)</p>
-                </div>
-                <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)]">
-                  <input id="ml-enable-toggle" type="checkbox" onchange="toggleMLCalibration(this.checked)" class="w-4 h-4" />
-                  <span data-i18n="chk_ml_enable">Use AI Calibration</span>
-                </label>
-              </div>
-
-              <div id="ml-metrics-box" class="grid grid-cols-3 gap-2"></div>
-
-              <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 text-xs">
-                <button type="button" onclick="loadSampleLabData()" data-i18n="btn_load_sample" class="px-3 py-2 sm:py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">
-                  Load 8 Sample Tests
-                </button>
-                <label class="px-3 py-2 sm:py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold cursor-pointer text-center">
-                  <span data-i18n="btn_csv_import">Import CSV</span>
-                  <input type="file" accept=".csv" class="hidden" onchange="importExperimentsCSV(event)" />
-                </label>
-                <button type="button" onclick="exportExperimentsCSV()" data-i18n="btn_csv_export" class="px-3 py-2 sm:py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)]">
-                  Export CSV
-                </button>
-                <button type="button" onclick="clearExperiments()" data-i18n="btn_reset" class="px-3 py-2 sm:py-1.5 rounded-lg text-[var(--error)] border border-[var(--border)] hover:bg-[var(--accent)]">
-                  Reset
-                </button>
-              </div>
-
-              <form onsubmit="handleAddExperiment(event)" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-2.5 text-xs">
-                <div data-i18n="exp_form_title" class="font-bold">Log Active Recipe as a Real Lab Test Result</div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <input id="exp-label" type="text" data-i18n-placeholder="ph_exp_label" placeholder="Test ID (e.g. LAB-09)" required
-                    class="col-span-2 px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)]" />
-                  <input id="exp-hardness" type="number" step="0.5" min="0" max="100" data-i18n-placeholder="ph_exp_h" placeholder="Hardness" required
-                    class="px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono" />
-                  <input id="exp-stiffness" type="number" step="0.5" min="0" max="100" data-i18n-placeholder="ph_exp_s" placeholder="Stiffness" required
-                    class="px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono" />
-                  <input id="exp-flexibility" type="number" step="0.5" min="0" max="100" data-i18n-placeholder="ph_exp_f" placeholder="Flex" required
-                    class="px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono" />
-                  <input id="exp-tensile" type="number" step="0.5" min="0" max="100" data-i18n-placeholder="ph_exp_t" placeholder="Strength" required
-                    class="px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono" />
-                  <input id="exp-thermal" type="number" step="0.5" min="0" max="100" data-i18n-placeholder="ph_exp_th" placeholder="Heat" required
-                    class="px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono" />
-                  <button type="submit" data-i18n="btn_exp_add" class="px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">+ Save &amp; Train AI</button>
-                </div>
-              </form>
-
-              <div id="ml-exp-table"></div>
+      <div id="view-mldoe" class="hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-6 surface p-5 space-y-4 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 data-i18n="ml_heading" class="text-sm font-bold">AI Lab Calibration</h2>
+              <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+                <input id="ml-enable-toggle" type="checkbox" onchange="toggleMLCalibration(this.checked)" class="w-3.5 h-3.5" />
+                <span data-i18n="chk_ml_enable">Use AI</span>
+              </label>
             </div>
+
+            <div id="ml-metrics-box" class="grid grid-cols-3 gap-2"></div>
+
+            <div class="flex flex-wrap gap-2 text-xs">
+              <button type="button" onclick="loadSampleLabData()" data-i18n="btn_load_sample" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">
+                Load 8 Sample Tests
+              </button>
+              <label class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold cursor-pointer">
+                <span data-i18n="btn_csv_import">Import CSV</span>
+                <input type="file" accept=".csv" class="hidden" onchange="importExperimentsCSV(event)" />
+              </label>
+              <button type="button" onclick="exportExperimentsCSV()" data-i18n="btn_csv_export" class="px-3 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)]">
+                Export CSV
+              </button>
+              <button type="button" onclick="clearExperiments()" data-i18n="btn_reset" class="px-3 py-1.5 rounded-lg text-[var(--error)] border border-[var(--border)] hover:bg-[var(--accent)]">
+                Reset
+              </button>
+            </div>
+
+            <!-- Manual Specimen Entry Collapsed cleanly -->
+            <details class="clean-drawer rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs">
+              <summary class="flex items-center justify-between px-3.5 py-2.5 font-semibold text-[var(--primary)] select-none">
+                <span data-i18n="exp_drawer_add">+ Log New Lab Test Result</span>
+                <span class="drawer-chev text-[var(--muted-foreground)]">▾</span>
+              </summary>
+              <form onsubmit="handleAddExperiment(event)" class="px-3.5 pb-3.5 pt-2 border-t border-[var(--card-border)] grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <input id="exp-label" type="text" data-i18n-placeholder="ph_exp_label" placeholder="Test ID (e.g. LAB-09)" required
+                  class="col-span-2 px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)]" />
+                <input id="exp-hardness" type="number" step="0.5" min="0" max="100" data-i18n-placeholder="ph_exp_h" placeholder="Hardness" required
+                  class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono" />
+                <input id="exp-stiffness" type="number" step="0.5" min="0" max="100" data-i18n-placeholder="ph_exp_s" placeholder="Stiffness" required
+                  class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono" />
+                <input id="exp-flexibility" type="number" step="0.5" min="0" max="100" data-i18n-placeholder="ph_exp_f" placeholder="Flex" required
+                  class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono" />
+                <input id="exp-tensile" type="number" step="0.5" min="0" max="100" data-i18n-placeholder="ph_exp_t" placeholder="Strength" required
+                  class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono" />
+                <input id="exp-thermal" type="number" step="0.5" min="0" max="100" data-i18n-placeholder="ph_exp_th" placeholder="Heat" required
+                  class="px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono" />
+                <button type="submit" data-i18n="btn_exp_add" class="px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">+ Save</button>
+              </form>
+            </details>
+
+            <div id="ml-exp-table"></div>
           </div>
 
-          <div class="lg:col-span-6 space-y-4 min-w-0">
-            <div class="surface p-4 space-y-3.5">
-              <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
-                <div>
-                  <h2 data-i18n="doe_heading" class="text-sm font-bold">Smart Next-Test Planner (DOE)</h2>
-                  <p data-i18n="doe_sub" class="text-xs text-[var(--muted-foreground)]">Best 5 physical samples to try next for fastest results</p>
-                </div>
-                <button type="button" onclick="downloadDOECSV()" data-i18n="btn_doe_csv" class="text-xs px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">
-                  Download Test Plan CSV
-                </button>
+          <div class="lg:col-span-6 surface p-5 space-y-4 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 data-i18n="doe_heading" class="text-sm font-bold">Next 5 Recommended Lab Tests (DOE)</h2>
               </div>
-
-              <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-2 text-xs">
-                <div class="flex items-center justify-between">
-                  <span data-i18n="lbl_doe_strategy" class="text-[var(--muted-foreground)]">Search Style (Safe vs. New Ideas)</span>
-                  <span id="doe-beta-val" class="font-mono font-bold">Balanced (0.45)</span>
-                </div>
-                <input id="doe-beta" type="range" min="0" max="1" step="0.05" value="0.45"
-                  oninput="updateDOEBeta(this.value)" class="w-full cursor-pointer" />
-                <div class="flex justify-between text-[var(--muted-foreground)]">
-                  <span data-i18n="lbl_doe_exploit">Fine-tune near target</span>
-                  <span data-i18n="lbl_doe_explore">Try untested combinations</span>
-                </div>
-              </div>
-
-              <div id="doe-list" class="space-y-2.5"></div>
+              <button type="button" onclick="downloadDOECSV()" data-i18n="btn_doe_csv" class="text-xs px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">
+                Export CSV
+              </button>
             </div>
+
+            <div class="space-y-1 text-xs">
+              <div class="flex items-center justify-between">
+                <span data-i18n="lbl_doe_strategy" class="text-[var(--muted-foreground)]">Search Strategy</span>
+                <span id="doe-beta-val" class="font-mono font-semibold">Balanced (0.45)</span>
+              </div>
+              <input id="doe-beta" type="range" min="0" max="1" step="0.05" value="0.45"
+                oninput="updateDOEBeta(this.value)" class="w-full cursor-pointer" />
+            </div>
+
+            <div id="doe-list" class="divide-y divide-[var(--card-border)]"></div>
           </div>
         </div>
       </div>
 
       <!-- SUB-VIEW 3C: SAVED VERSIONS COMPARISON -->
-      <div id="view-versions" class="hidden space-y-4">
-        <div class="surface p-4 space-y-4">
+      <div id="view-versions" class="hidden">
+        <div class="surface p-5 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-[var(--card-border)]">
-            <div>
-              <h2 data-i18n="ver_heading" class="text-sm font-bold">Saved Recipes Side-by-Side Comparison</h2>
-              <p data-i18n="ver_sub" class="text-xs text-[var(--muted-foreground)]">Save multiple options (Plan A / B / C) to compare feel, cost, and CO₂</p>
-            </div>
-            <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2 text-xs">
-              <div class="flex gap-2">
-                <input id="ver-name-input" type="text" data-i18n-placeholder="ph_ver_name" placeholder="Name (e.g. Option B - Eco)"
-                  class="flex-1 sm:w-44 px-2.5 py-2 sm:py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
-                <button type="button" onclick="saveCurrentAsVersion()" data-i18n="btn_ver_save" class="px-3 py-2 sm:py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold shrink-0">
-                  + Save Active
-                </button>
-              </div>
-              <div class="grid grid-cols-2 sm:flex gap-2">
-                <button type="button" onclick="downloadVersionsCSV()" data-i18n="btn_ver_csv" class="px-3 py-2 sm:py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">
-                  Export Table CSV
-                </button>
-                <button type="button" onclick="printTechnicalReport()" data-i18n="btn_pdf_print_short" class="px-3 py-2 sm:py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)]">
-                  Print PDF
-                </button>
-              </div>
+            <h2 data-i18n="ver_heading" class="text-sm font-bold">Saved Recipes Comparison</h2>
+            <div class="flex flex-wrap gap-2 text-xs">
+              <input id="ver-name-input" type="text" data-i18n-placeholder="ph_ver_name" placeholder="Name (e.g. Option B)"
+                class="w-40 px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+              <button type="button" onclick="saveCurrentAsVersion()" data-i18n="btn_ver_save" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold">
+                + Save Active
+              </button>
+              <button type="button" onclick="downloadVersionsCSV()" data-i18n="btn_ver_csv" class="px-3 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold">
+                CSV
+              </button>
+              <button type="button" onclick="printTechnicalReport()" data-i18n="btn_pdf_print_short" class="px-3 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--accent)]">
+                PDF
+              </button>
             </div>
           </div>
-
           <div id="versions-table-wrap"></div>
         </div>
       </div>
     </section>
 
     <!-- =================================================================== -->
-    <!-- WORKSPACE 4: MATERIAL LIBRARY & COLLAPSIBLE CUSTOM MATERIAL DRAWER  -->
+    <!-- WORKSPACE 4: MATERIAL LIBRARY                                       -->
     <!-- =================================================================== -->
-    <section id="view-library" class="hidden space-y-4">
-      <div class="surface p-4 space-y-3.5">
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--card-border)]">
-          <div>
-            <h2 data-i18n="lib_heading" class="text-sm font-bold">Material Library (21 Commercial Grades)</h2>
-            <p data-i18n="lib_sub" class="text-xs text-[var(--muted-foreground)]">Spec sheets (TDS): properties, weight, cost, carbon footprint &amp; safety</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+    <section id="view-library" class="hidden">
+      <div class="surface p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 data-i18n="lib_heading" class="text-sm font-bold">Material Library (21 Commercial Grades)</h2>
+          <div class="flex items-center gap-1.5 text-xs">
             <label class="px-2.5 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] font-semibold cursor-pointer">
               <span data-i18n="btn_tds_upload">Import CSV</span>
               <input type="file" accept=".csv" class="hidden" onchange="importMaterialsCSV(event)" />
@@ -707,36 +691,36 @@
           </div>
         </div>
 
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
           <input id="lib-search" type="search" data-i18n-placeholder="ph_lib_search" placeholder="Search material, grade, safety (FDA, UL94)..." oninput="renderLibrary()"
-            class="w-full sm:flex-1 text-xs px-3 py-2 rounded-lg bg-[var(--background)] border border-[var(--border)]" />
+            class="w-full sm:flex-1 text-xs px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)]" />
           <div id="lib-filter-bar" class="flex flex-wrap items-center gap-1"></div>
         </div>
 
         <!-- Collapsible Add Custom Material Drawer -->
         <details id="drawer-custom-mat" class="clean-drawer rounded-xl bg-[var(--background)] border border-[var(--border)]">
-          <summary class="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-bold text-[var(--primary)] select-none">
-            <span data-i18n="drawer_custom_mat">+ Add Your Own Material</span>
+          <summary class="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-[var(--primary)] select-none">
+            <span data-i18n="drawer_custom_mat">+ Add Material</span>
             <span class="drawer-chev text-[var(--muted-foreground)]">▾</span>
           </summary>
-          <form id="custom-mat-form" onsubmit="handleAddCustomMaterial(event)" class="px-3.5 pb-3.5 pt-2 border-t border-[var(--card-border)] space-y-3 text-xs">
+          <form id="custom-mat-form" onsubmit="handleAddCustomMaterial(event)" class="px-3.5 pb-3.5 pt-2.5 border-t border-[var(--card-border)] space-y-3 text-xs">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <label class="block space-y-1">
                 <span data-i18n="lbl_cm_name" class="text-[var(--muted-foreground)]">Material Name</span>
                 <input id="cm-name" type="text" required data-i18n-placeholder="ph_cm_name" placeholder="e.g. Bio-Nylon PA11"
-                  class="w-full px-2.5 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)]" />
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)]" />
               </label>
               <label class="block space-y-1">
-                <span data-i18n="lbl_cm_grade" class="text-[var(--muted-foreground)]">Product Grade / Notes</span>
+                <span data-i18n="lbl_cm_grade" class="text-[var(--muted-foreground)]">Product Grade</span>
                 <input id="cm-grade" type="text" data-i18n-placeholder="ph_cm_grade" placeholder="e.g. Arkema Rilsan PA11"
-                  class="w-full px-2.5 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)]" />
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)]" />
               </label>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <label class="block space-y-1">
                 <span data-i18n="lbl_cm_cat" class="text-[var(--muted-foreground)]">Type</span>
-                <select id="cm-cat" class="w-full px-2 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)]">
+                <select id="cm-cat" class="w-full px-2 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)]">
                   <option value="matrix" data-i18n="opt_cat_matrix">Base Plastic</option>
                   <option value="elastomer" data-i18n="opt_cat_elastomer">Rubber / Elastic</option>
                   <option value="fiber" data-i18n="opt_cat_fiber">Strength Fiber</option>
@@ -746,31 +730,31 @@
               <label class="block space-y-1">
                 <span data-i18n="lbl_cm_density" class="text-[var(--muted-foreground)]">Density (g/cm³)</span>
                 <input id="cm-density" type="number" step="0.05" min="0.5" max="4.0" value="1.15" required
-                  class="w-full px-2.5 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono" />
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono" />
               </label>
               <label class="block space-y-1">
                 <span data-i18n="lbl_cm_cost" class="text-[var(--muted-foreground)]">Cost (₩/kg)</span>
                 <input id="cm-cost" type="number" step="500" min="500" value="14000" required
-                  class="w-full px-2.5 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono" />
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono" />
               </label>
               <label class="block space-y-1">
-                <span data-i18n="lbl_cm_co2" class="text-[var(--muted-foreground)]">Carbon (kgCO₂e/kg)</span>
+                <span data-i18n="lbl_cm_co2" class="text-[var(--muted-foreground)]">Carbon (CO₂)</span>
                 <input id="cm-co2" type="number" step="0.1" min="0.1" value="3.2" required
-                  class="w-full px-2.5 py-2 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono" />
+                  class="w-full px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] font-mono" />
               </label>
             </div>
 
             <div class="flex flex-wrap gap-3">
-              <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="cm-tag" value="RoHS" checked class="w-4 h-4" /> RoHS</label>
-              <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="cm-tag" value="REACH" checked class="w-4 h-4" /> REACH</label>
-              <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="cm-tag" value="FDA" class="w-4 h-4" /> FDA</label>
-              <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="cm-tag" value="UL94-V0" class="w-4 h-4" /> UL94-V0</label>
-              <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="cm-tag" value="ECO" class="w-4 h-4" /> ECO</label>
+              <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="cm-tag" value="RoHS" checked class="w-3.5 h-3.5" /> RoHS</label>
+              <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="cm-tag" value="REACH" checked class="w-3.5 h-3.5" /> REACH</label>
+              <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="cm-tag" value="FDA" class="w-3.5 h-3.5" /> FDA</label>
+              <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="cm-tag" value="UL94-V0" class="w-3.5 h-3.5" /> UL94-V0</label>
+              <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="cm-tag" value="ECO" class="w-3.5 h-3.5" /> ECO</label>
             </div>
 
             <div id="cm-sliders" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1"></div>
 
-            <button type="submit" data-i18n="btn_cm_add" class="w-full sm:w-auto px-5 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold hover:opacity-90">
+            <button type="submit" data-i18n="btn_cm_add" class="px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] font-bold hover:opacity-90">
               + Add Material
             </button>
           </form>
@@ -780,32 +764,33 @@
       </div>
     </section>
 
-    <!-- Subtle Version Footer -->
-    <footer class="pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+    <!-- Quiet Minimal Footer -->
+    <footer class="pt-3 border-t border-[var(--border)] flex items-center justify-between gap-2 text-[11px] text-[var(--muted-foreground)]">
       <div class="flex items-center gap-2 font-mono">
-        <span class="font-bold text-[var(--foreground)]">MatLab Sim Pro</span>
-        <span data-app-version class="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] font-semibold">v2.6.0</span>
-        <span data-app-build>Build 20600</span>
+        <span>MatLab Sim Pro</span>
+        <span data-app-version>v2.7.0</span>
+        <span>·</span>
+        <span data-app-build>Build 20700</span>
       </div>
       <div class="flex items-center gap-3">
-        <span data-i18n="footer_engine">100% Offline Material Blend Engine</span>
-        <button type="button" onclick="checkAppUpdate()" data-i18n="btn_update_full" class="text-[var(--link)] font-semibold hover:underline">Check Updates</button>
+        <button type="button" onclick="toggleTermGuide(true)" data-i18n="btn_guide_full" class="hover:text-[var(--foreground)]">Guide</button>
+        <button type="button" onclick="checkAppUpdate()" data-i18n="btn_update_full" class="text-[var(--link)] font-medium hover:underline">Check Updates</button>
       </div>
     </footer>
   </div>
 
-  <!-- Floating Mobile Live-Match Bar (Find Blend tab only, < lg) -->
+  <!-- Floating Mobile Live-Match Bar (Find tab only, < lg) -->
   <div id="mobile-live-bar" class="mobile-live-bar lg:hidden fixed inset-x-3 z-30 bg-[var(--card)]/95 border border-[var(--border)] rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
     <div class="min-w-0">
       <div class="flex items-center gap-1.5 text-xs">
         <span id="mlb-score" class="font-mono font-bold text-[var(--primary)]">95.6%</span>
         <span id="mlb-blend" class="font-bold truncate">PC 72% + Modifier 22% + TPU 6%</span>
       </div>
-      <div id="mlb-meta" class="text-[11px] text-[var(--muted-foreground)] font-mono truncate">₩6,774/kg · Ready 96/100</div>
+      <div id="mlb-meta" class="text-[11px] text-[var(--muted-foreground)] font-mono truncate">₩252/ea · Ready 96/100</div>
     </div>
     <button type="button" onclick="scrollToSelectedRecipe()" data-i18n="btn_view_result"
       class="px-3 py-1.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold shrink-0">
-      View #1 ↓
+      View Result ↓
     </button>
   </div>
 
@@ -813,7 +798,7 @@
   <nav id="mobile-bottom-nav" class="mobile-bottom-nav md:hidden fixed bottom-0 inset-x-0 z-40 bg-[var(--card)]/95 border-t border-[var(--border)] px-2 pt-1.5" role="tablist">
     <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
       <button id="mnav-recommend" type="button" onclick="switchTab('recommend')" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors">
-        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/></svg>
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg>
         <span data-i18n="mnav_1" class="text-[11px] font-semibold leading-none">Find</span>
       </button>
       <button id="mnav-mixer" type="button" onclick="switchTab('mixer')" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors">
@@ -822,7 +807,7 @@
       </button>
       <button id="mnav-lab" type="button" onclick="switchTab('lab')" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 20h18M6 16v-5m4 5V8m4 8v-3m4 3V5"/></svg>
-        <span data-i18n="mnav_3" class="text-[11px] font-semibold leading-none">Lab</span>
+        <span data-i18n="mnav_3" class="text-[11px] font-semibold leading-none">Verify</span>
       </button>
       <button id="mnav-library" type="button" onclick="switchTab('library')" class="mnav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors">
         <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
